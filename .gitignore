@@ -1,0 +1,9 @@
+/.tools/
+/target/
+/.evidence/
+.DS_Store
+.env
+.env.*
+/.obsidian/
+/.trash/
+__pycache__/

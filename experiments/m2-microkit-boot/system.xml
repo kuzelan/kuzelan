@@ -1,0 +1,5 @@
+<system>
+    <protection_domain name="kuzelan_boot">
+        <program_image path="task.elf" />
+    </protection_domain>
+</system>

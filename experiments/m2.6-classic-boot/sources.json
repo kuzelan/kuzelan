@@ -1,0 +1,37 @@
+{
+  "musllibc": {
+    "revision": "b0005f86fecbd6d0257b15363a5b013446914265",
+    "path": "projects/musllibc",
+    "sha256": "92938199af953e0f54be54b21d5b9d71f76d2490bec0114568f551d5e7556ef3"
+  },
+  "seL4": {
+    "revision": "6afa59fbcddffdb7029ab5559c10a0cad5caaa74",
+    "path": "kernel",
+    "sha256": "e7ec8691a51ed153e44c7bc06c0e57f3f1ceab6529a7c0a41137ba210caea7db"
+  },
+  "seL4_libs": {
+    "revision": "1239a25c9f9e7e05a7cb1172ab655f0b3bdbba94",
+    "path": "projects/seL4_libs",
+    "sha256": "6b19ccec4c2e96187403b5dc6f84efc3130b34f4fab059af18a2cd51c2f3a5f8"
+  },
+  "seL4_tools": {
+    "revision": "6481cc931d18968cd8f93ccce941af01998a6169",
+    "path": "tools/seL4",
+    "sha256": "23968a78329ad661703f1b55e083d40e58eb68533bc28fa7994486e81d1c1102"
+  },
+  "sel4runtime": {
+    "revision": "86489cf6efab9f314964e79468c036e9035394c7",
+    "path": "projects/sel4runtime",
+    "sha256": "1337b274ca1807765770f450fb396bf20e8c6b2b7a75bf347b7ac57bec668141"
+  },
+  "util_libs": {
+    "revision": "ef49a397b7044fc38b609a99a8c6265a97913b8e",
+    "path": "projects/util_libs",
+    "sha256": "38af9f1ad1638b4810bc451cdc03f09d9c9e79d4deb47086a40c7dec866ecb41"
+  },
+  "capdl": {
+    "revision": "55d2ef24aeb6de08f6bfc27ed1942eec54164a62",
+    "path": "projects/capdl",
+    "sha256": "0031bf5ba74b70e47127bfd4b9b15f23db011b02a35731b4475851530bf12a8e"
+  }
+}

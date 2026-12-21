@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16.0)
+project(kuzelan NONE)
+include(tools/seL4/cmake-tool/base.cmake)
+foreach(lib IN ITEMS capdl musllibc seL4_libs sel4runtime util_libs)
+    add_subdirectory(projects/${lib} ${lib})
+endforeach()
+include(projects/capdl/capdl-loader-app/helpers.cmake)
+BuildCapDLApplication(C_SPEC "${CMAKE_SOURCE_DIR}/spec.c"
+    ELF "${CMAKE_SOURCE_DIR}/task.bin" DEPENDS capdl_app_properties OUTPUT classic)
+include(rootserver)
+DeclareRootserver(classic)

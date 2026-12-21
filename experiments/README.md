@@ -1,0 +1,15 @@
+# Run a Kuzelan experiment
+
+Choose a question, then open its directory for the code, setup and expected failure case. Run commands from the repository root. Start with [host setup](../README.md#run-locally) for M1 or [QEMU prerequisites](../README.md#boot-the-m2-task) for the boot experiments.
+
+| Question | Experiment | First check after setup |
+| --- | --- | --- |
+| Can one caller read another tenant’s value? | [M1 · Verified Rust read](m1-verified-read/README.md) | `./m1 demo` |
+| Does a Rust task start on seL4? | [M2 · Microkit boot](m2-microkit-boot/README.md) | `./m2 demo` |
+| Can a different image print the same message? | [M2.5 · Verification boundary](m2.5-verification-boundary/README.md) | Run the [substitution test](m2.5-verification-boundary/README.md) |
+| What changes when we build classic seL4 ourselves? | [M2.6 · Classic boot](m2.6-classic-boot/README.md) | `./m26 demo` |
+| Which kernel configuration has a reproducible proof? | [M2.7 · Kernel proofs](m2.7-kernel-proofs/README.md) | `./m27 check` tests the reader offline |
+
+M1 runs on the host. M2.5 changes a copy of M2. M2.6 builds a second QEMU image and a separate Pi kernel. Only the Pi kernel’s C inputs connect M2.6 to M2.7. The [verification matrix](../docs/verification/placement.md) shows where each result stops.
+
+Keep the implementation and its README together here. The [engineering guide](../docs/README.md) links to research, acceptance criteria, walkthroughs and verification records. The [shared tools](../tools/README.md) support documentation checks, evidence review and optional remote execution. See the [roadmap](../docs/ROADMAP.md) for proposed experiments.

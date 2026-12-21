@@ -1,0 +1,22 @@
+name: ARM64 proof replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./m26 setup
+      - run: ./m27 setup
+      - run: ./m27 all
+      - name: Check the unique fresh local record
+        shell: bash
+        run: |
+          set -euo pipefail
+          records=(.evidence/m27/all-*)
+          test "${#records[@]}" -eq 1
+          python3 -B tools/verification/review_m27.py "${records[0]}"

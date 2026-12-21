@@ -1,0 +1,13 @@
+A reads key 0 -> Value(11)
+B reads key 0 -> Value(22)
+A reads key 2 -> Missing
+No grant, present target -> Denied
+No grant, absent target -> Denied
+A holds B's grant -> Denied
+A holds a grant for the wrong key -> Denied
+A claims B -> Denied
+Forbidden key 1 with grant -> Denied
+Invalid tenant 2 -> Denied
+Invalid tenant 255 -> Denied
+Invalid key 3 -> Denied
+Invalid key 255 -> Denied

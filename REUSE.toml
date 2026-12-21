@@ -1,0 +1,30 @@
+version = 1
+
+# Keep build recipes, proof inputs and exact test fixtures byte-stable.
+[[annotations]]
+path = [
+    ".github/workflows/*.yml", ".gitignore", "Cargo.toml", "Cargo.lock",
+    "rust-toolchain.toml", "m1", "m2", "m26", "m27",
+    "tools/**.py", "tools/aws/*.sh",
+    "experiments/m1-verified-read/Cargo.toml", "experiments/m1-verified-read/demo.expected",
+    "experiments/m1-verified-read/src/*.rs",
+    "experiments/m2-microkit-boot/*.py", "experiments/m2-microkit-boot/*.rs", "experiments/m2-microkit-boot/*.xml",
+    "experiments/m2.5-verification-boundary/*.py",
+    "experiments/m2.6-classic-boot/CMakeLists.txt", "experiments/m2.6-classic-boot/Dockerfile",
+    "experiments/m2.6-classic-boot/*.sh", "experiments/m2.6-classic-boot/*.py", "experiments/m2.6-classic-boot/*.json",
+    "experiments/m2.6-classic-boot/*.c", "experiments/m2.6-classic-boot/*.ld", "experiments/m2.6-classic-boot/*.rs",
+    "experiments/m2.7-kernel-proofs/replay/Dockerfile", "experiments/m2.7-kernel-proofs/replay/*.py", "experiments/m2.7-kernel-proofs/replay/*.sh",
+]
+SPDX-FileCopyrightText = "2026 Kuzelan contributors"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = ["*.md", "docs/**.md", "docs/LICENSE", "experiments/**.md", "tools/README.md"]
+SPDX-FileCopyrightText = "2026 Kuzelan contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The Isabelle session imports l4v's GPL-2.0-only InfoFlowC theory.
+[[annotations]]
+path = "experiments/m2.7-kernel-proofs/replay/audit/**"
+SPDX-FileCopyrightText = "2026 Kuzelan contributors"
+SPDX-License-Identifier = "GPL-2.0-only"

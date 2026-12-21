@@ -1,0 +1,5 @@
+<system>
+    <protection_domain name="kuzelan_boot" budget="10000" period="1000000">
+        <program_image path="task.elf" />
+    </protection_domain>
+</system>

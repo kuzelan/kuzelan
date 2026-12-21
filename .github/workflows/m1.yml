@@ -1,0 +1,47 @@
+name: Kuzelan verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate documentation and development updates
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/documentation/test_docs.py
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python3 -B tools/documentation/check_docs.py
+          else
+            if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+              BASE=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+            fi
+            python3 -B tools/documentation/check_docs.py --base "${BASE:?missing comparison base}"
+          fi
+      - run: ./m1 setup
+      - run: ./m1 all
+      - name: Install QEMU for the Arm boot experiment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-arm
+      - run: ./m2 setup
+      - run: ./m2 all
+      - name: Check M2.5 SDK profiles and image substitution
+        run: python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
+      - name: Compare classic seL4 and the Pi reference kernel
+        run: |
+          ./m26 setup
+          ./m26 all
+      - name: Test the M2.7 evidence checks
+        run: |
+          ./m27 check
+          ./m27 aws test
