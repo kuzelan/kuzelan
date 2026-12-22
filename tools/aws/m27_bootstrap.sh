@@ -7,7 +7,7 @@ trap 'shutdown -P now' EXIT
 systemctl disable --now ssh.socket ssh.service || true
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=3 update
-apt-get -o Acquire::Retries=3 install -y --no-install-recommends docker.io python3-boto3 ca-certificates curl gawk perl libgmp10 libstdc++6 zlib1g fontconfig cpp libc6-dev
+apt-get -o Acquire::Retries=3 install -y --no-install-recommends docker.io python3-boto3 ca-certificates curl gawk perl libgmp10 libstdc++6 zlib1g libzstd1 fontconfig cpp libc6-dev
 # l4v tools/c-parser/isar_install.ML invokes the native preprocessor.
 /usr/bin/cpp -CC /dev/null >/dev/null
 if ! command -v docker; then apt-get install -y docker-cli; fi

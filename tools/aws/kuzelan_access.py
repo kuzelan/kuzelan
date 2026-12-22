@@ -56,9 +56,9 @@ def private(path):
 
 def select_limit(value):
     global LIMIT, LEVELS
-    require(value in ("20", "30"), "unexpected experiment allowance")
+    require(value in ("20", "30", "45"), "unexpected experiment allowance")
     LIMIT = Decimal(value)
-    LEVELS = (5, 10, 15, 20) + ((30,) if value == "30" else ())
+    LEVELS = tuple(level for level in (5, 10, 15, 20, 30, 45) if level <= LIMIT)
 
 
 def settings():
@@ -152,6 +152,7 @@ def create_if_absent(aws, address):
     except RuntimeError as exc:
         if "(NotFoundException)" not in str(exc):
             raise
+    require(LIMIT != 45, "USD 45 requires the existing USD 30 budget and ledger")
     spec = dict(AccountId=aws.account,
                 Budget=dict(BudgetName=budget_name(), BudgetLimit=dict(Amount=str(LIMIT), Unit="USD"),
                             BudgetType="COST", TimeUnit="MONTHLY", CostTypes=COST),
@@ -166,22 +167,32 @@ def create_if_absent(aws, address):
 
 
 def verify_budget(aws, address):
-    args = ("--account-id", aws.account, "--budget-name", budget_name())
+    if LIMIT == 45:
+        # Keep the original five notifications and spend history. An AWS
+        # budget update can temporarily set calculated spend back to zero.
+        previous = verify_monitor(aws, address, budget_name(), 30, LEVELS[:-1])
+        current = verify_monitor(aws, address, budget_name() + "-45", 45, (45,))
+        return max(previous, current)
+    return verify_monitor(aws, address, budget_name(), LIMIT, LEVELS)
+
+
+def verify_monitor(aws, address, name, limit, levels):
+    args = ("--account-id", aws.account, "--budget-name", name)
     budget = aws.call("budgets", "describe-budget", *args)["Budget"]
     now = datetime.now(timezone.utc)
     period = budget["TimePeriod"]
     start, end = (datetime.fromisoformat(period[key].replace("Z", "+00:00")) for key in ("Start", "End"))
     require(start <= now and now + timedelta(hours=12) < end and not budget.get("BillingViewArn")
-            and budget["BudgetName"] == budget_name() and budget["BudgetType"] == "COST"
+            and budget["BudgetName"] == name and budget["BudgetType"] == "COST"
             and budget["TimeUnit"] == "MONTHLY" and budget["BudgetLimit"]["Unit"] == "USD"
-            and Decimal(budget["BudgetLimit"]["Amount"]) == LIMIT
+            and Decimal(budget["BudgetLimit"]["Amount"]) == limit
             and not any(budget.get(k) for k in ("CostFilters", "FilterExpression", "AutoAdjustData",
                                                  "PlannedBudgetLimits"))
             and all(budget["CostTypes"].get(k) is value for k, value in COST.items()),
             "budget does not cover the expected monthly costs")
     alerts = aws.call("budgets", "describe-notifications-for-budget", *args)["Notifications"]
-    require(len(alerts) == len(LEVELS), "wrong number of notifications")
-    for level in LEVELS:
+    require(len(alerts) == len(levels), "wrong number of notifications")
+    for level in levels:
         wanted = notification(level)
         require(sum(all(a.get(k) == v for k, v in wanted.items()) for a in alerts) == 1,
                 "wrong alert threshold or type")

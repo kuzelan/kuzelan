@@ -34,7 +34,7 @@ The [M2 system description](../../experiments/m2-microkit-boot/system.xml) names
 
 ## Which kernel the proofs concern
 
-The [M2.7 recipe](../verification/M2.7.md) regenerates the classic BCM2711 kernel C separately and checks its identity against M2.6 before invoking Isabelle/HOL. The [completed reference replay](../verification/M2.7.md#historical-replay) concerns kernel operations under explicit machine and initial-state assumptions. The [Kuzelan worker replay](../verification/M2.7.md#current-worker-attempt) passed for that same C input. Running Isabelle on [an EC2 worker](../verification/aws.md) changes the trusted proof host. It leaves the BCM2711 target unchanged. Neither QEMU boot uses this configuration. [M15](../milestones/M15.md) would also need evidence for the compiled image, initial authority and the platform.
+The [M2.7 recipe](../verification/M2.7.md) regenerates the classic BCM2711 kernel C separately and checks its identity against M2.6 before invoking Isabelle/HOL. The [completed reference replay](../verification/M2.7.md#historical-replay) concerns kernel operations under explicit machine and initial-state assumptions. The [Kuzelan worker replay](../verification/M2.7.md#current-worker-attempt) passed for that same C input. Running Isabelle on [an EC2 worker](../verification/aws.md) changes the trusted proof host. It leaves the BCM2711 target unchanged. The [E1 experiment](../verification/M2-followup.md#pi-boot) boots that reference ELF on a local 8 GiB Pi model. The Microkit and classic debug images on Arm virt use different inputs. [M15](../milestones/M15.md) would also need evidence for the compiled image, initial authority and the platform.
 
 ## What the kernel would need to enforce
 

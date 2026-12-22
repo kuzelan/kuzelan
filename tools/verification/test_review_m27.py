@@ -1,15 +1,31 @@
 """Offline checks for the replay reader using synthetic records."""
 
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import review_m27
 
 
 class ProofOptions(unittest.TestCase):
+    def test_probe_commands_must_disable_shortcuts(self):
+        out = Path("/work/kuzelan/.evidence/m27/all-01234567")
+        manifest = dict(host=["Linux", "x86_64"], profile="local")
+        cmd = [str(out / "Isabelle2025-2/bin/isabelle"), "build", "-c", "-v",
+               "-o", "quick_and_dirty=false", "-o", "skip_proofs=false",
+               "-d", str(out / "probe"), "KuzelanProbe"]
+        for label in ("positive", "negative", "admitted", "skipped", "restored"):
+            review_m27.check_command(label, cmd, manifest, out)
+            for i in (5, 7):
+                modified = cmd.copy()
+                modified[i] = cmd[i].replace("false", "true")
+                with self.subTest(label=label, i=i), self.assertRaises(ValueError):
+                    review_m27.check_command(label, modified, manifest, out)
+
     def test_conditional_copies_excluded_and_ordinary_theories_finished(self):
         disabled = []
         completed = set()
@@ -72,13 +88,23 @@ class ProofOptions(unittest.TestCase):
 
 
 class SessionEvidence(unittest.TestCase):
-    groups = (("KuzelanProbe",), ("Word_Lib", "UmmTypes"), ("CBaseRefine", "InfoFlowC"))
+    groups = (("KuzelanProbe",), ("Word_Lib", "UmmTypes"),
+              ("CBaseRefine", "InfoFlowC", "CKernel", "KuzelanAudit"))
     identifiers = tuple(f"00000000-0000-4000-8000-{i:012d}" for i in range(3))
+    kernel = b"A" * 128
+    frame = bytes.fromhex("28b52ffd208045000010414101003b0558")  # zstd of kernel
+    report = "".join(name + "\t-\tconditional statement\n" for name in review_m27.FACTS).encode()
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.out = Path(tmp.name).resolve()
+        self.out = Path(tmp.name).resolve() / ".evidence/m27/all-12345678"
+        self.kernel_file = self.out / "l4v/spec/cspec/c/build/AARCH64/kernel_all.c_pp"
+        self.kernel_file.parent.mkdir(parents=True)
+        self.kernel_file.write_bytes(self.kernel)
+        pin = patch.dict(review_m27.runner, C_INPUT=hashlib.sha256(self.kernel).hexdigest())
+        pin.start()
+        self.addCleanup(pin.stop)
         self.logs = self.out / "home/.isabelle/Isabelle2025-2/heaps/polyml-5.9.2_x86_64_32-linux/log"
         self.logs.mkdir(parents=True)
         for group, identifier in zip(self.groups, self.identifiers):
@@ -87,10 +113,73 @@ class SessionEvidence(unittest.TestCase):
                 with db:
                     db.execute("CREATE TABLE isabelle_session_info(session_name TEXT, return_code INTEGER, uuid TEXT)")
                     db.execute("INSERT INTO isabelle_session_info VALUES (?,?,?)", (name, 0, identifier))
+                    self.source_and_export(db, name)
                 db.close()
 
+    def source_and_export(self, db, name):
+        if name in ("CKernel", "UmmTypes"):
+            path, raw, body = self.kernel_file, self.kernel, self.frame
+        elif name == "KuzelanProbe":
+            path = self.out / "probe/KuzelanProbe.thy"
+            raw = body = review_m27.runner["probe_theory"]("restored").encode()
+        elif name == "KuzelanAudit":
+            src = review_m27.runner["SRC"] / "audit/KuzelanAudit.thy"
+            path = self.out.parents[2] / src.relative_to(review_m27.ROOT)
+            raw = body = src.read_bytes()
+        else:
+            return
+        db.execute("CREATE TABLE isabelle_sources(session_name,name,digest,compressed,body)")
+        db.execute("INSERT INTO isabelle_sources VALUES (?,?,?,?,?)",
+                   (name, str(path), hashlib.sha1(raw).hexdigest(), int(body != raw), body))
+        if name in ("KuzelanProbe", "KuzelanAudit"):
+            db.execute("CREATE TABLE isabelle_exports(session_name,theory_name,name,executable,compressed,body)")
+            db.execute("INSERT INTO isabelle_exports VALUES (?,?,?,0,0,?)",
+                       (name, name + "." + name, "kuzelan/audit.tsv",
+                        self.report if name == "KuzelanAudit" else b"probe\t-\tTrue\n"))
+
     def check(self, host=("Linux", "x86_64"), extra=()):
-        review_m27.check_databases(self.out, self.groups + extra, host)
+        return review_m27.check_databases(self.out, self.groups + extra, host)
+
+    def corrupt(self, session, query, params=()):
+        path = self.logs / (session + ".db")
+        before = path.read_bytes()
+        db = sqlite3.connect(path)
+        with db:
+            db.execute(query, params)
+        db.close()
+        with self.subTest(session=session, query=query, params=params), self.assertRaises(ValueError):
+            self.check()
+        path.write_bytes(before)
+
+    def test_require_each_exact_source(self):
+        for name in ("UmmTypes", "CKernel", "KuzelanAudit", "KuzelanProbe"):
+            self.corrupt(name, "DELETE FROM isabelle_sources")
+            self.corrupt(name, "INSERT INTO isabelle_sources SELECT * FROM isabelle_sources")
+            for change in ("session_name='Other'", "name='/elsewhere'||name", "digest='other'",
+                           "compressed=2", "body=zeroblob(1048577)"):
+                self.corrupt(name, "UPDATE isabelle_sources SET " + change)
+        changed = b"B" * len(self.kernel)
+        self.corrupt("CKernel", "UPDATE isabelle_sources SET body=?, digest=?, compressed=0",
+                     (changed, hashlib.sha1(changed).hexdigest()))
+
+    def test_bounded_zstd(self):
+        for bad in (self.frame[:-1], self.frame * 2, b"wrong data"):
+            self.corrupt("UmmTypes", "UPDATE isabelle_sources SET body=?", (bad,))
+        for size in (len(self.kernel) - 1, len(self.kernel) + 1):
+            with self.assertRaises(ValueError):
+                review_m27.decompress(self.frame, size)
+
+    def test_require_audit_export(self):
+        name = "KuzelanAudit"
+        self.corrupt(name, "DELETE FROM isabelle_exports")
+        self.corrupt(name, "INSERT INTO isabelle_exports SELECT * FROM isabelle_exports")
+        self.corrupt(name, "UPDATE isabelle_exports SET theory_name='Other'")
+        for bad in (self.report[:-1], self.report + self.report,
+                    self.report.replace(b"conditional statement", b""),
+                    self.report.replace(b"kernel_m.", b"other."),
+                    self.report.replace(b"\t-\t", b"\tPure.skip_proof\t")):
+            self.corrupt(name, "UPDATE isabelle_exports SET body=?", (bad,))
+        self.corrupt("KuzelanProbe", "UPDATE isabelle_exports SET body=?", (b"probe\t-\tFalse\n",))
 
     def test_reject_wrong_release(self):
         release = self.logs.parents[2]
@@ -120,7 +209,9 @@ class SessionEvidence(unittest.TestCase):
             self.check()
 
     def test_complete_groups(self):
-        self.check()
+        facts = self.check()
+        self.assertEqual([f["name"] for f in facts], list(review_m27.FACTS))
+        self.assertEqual(facts[0]["sha256"], hashlib.sha256(b"conditional statement").hexdigest())
 
     def test_reject_inconsistent_session(self):
         db = sqlite3.connect(self.logs / "CBaseRefine.db")

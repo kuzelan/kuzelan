@@ -22,9 +22,9 @@ The [decision](decisions/0007-roadmap.md) allows conditional models and syntheti
 
 **Reference replay complete.** The [reviewed run](verification/M2.7.md#historical-replay) reproduced the published kernel proofs for the classic single-core BCM2711 configuration. All 14 sessions completed and the audit resolved five named facts. Kuzelan's M2.6 build reproduces the same preprocessed C and configuration header. Neither QEMU boot nor the compiled Pi image inherits the result.
 
-**Kuzelan’s AWS replay passed.** The [12-thread Linux run](verification/M2.7.md#current-worker-attempt) completed all 14 sessions, including KuzelanAudit. The audit checked five facts. The local reader verified the retrieved archive and all controls. [Decision 0009](decisions/0009-remote-replay.md) describes the additional trust and costs.
+**Kuzelan’s AWS replay passed.** The [12-thread Linux run](verification/M2.7.md#current-worker-attempt) completed all 14 sessions, including KuzelanAudit. The audit checked six conditional facts. Local and independent review confirmed the sources, exported statements and five controls. All six facts depend on Isabelle’s code-evaluation oracle. [Decision 0009](decisions/0009-remote-replay.md) describes the additional trust and costs.
 
-The controller lost access after 11 sessions. The worker finished independently. Recovery of the same attempt confirmed the result, removal of temporary resources and settlement of the reservations. The [four-thread local replay and deliberate interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open. Neither blocks M3.
+The controller lost access after six required sessions. The worker finished independently. Recovery of the same attempt confirmed the result, removal of temporary resources and settlement of the reservations. The [four-thread local replay and deliberate interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open. Neither blocks M3.
 
 ## Licensing and K0 review
 
@@ -36,6 +36,14 @@ For K0.6 an independent reviewer reproduced offline checks from the source expor
 
 ## Last checked snapshot
 
+**22 December 2026 · [Six-fact replay](verification/M2.7.md#current-worker-attempt)** on `fee0909710a1` plus the M2-only changes. The AWS profile passed on source SHA-256 `21bc440e0561a761cc0ff4e61cf04ccdff5c21bcc64756a15f0c7c57d8975531`. Both C records and the header matched the Pi build. The new witness still assumes the initial layout. For offline rechecking use `./m27 aws review RUN` with the private run ID and matching sources. Use `./m27 check` and `./m27 aws test` for routine checks.
+
+**21 December 2026 · [M2.7 worker safeguards](verification/aws.md#prepare-once)** on `fee0909710a1` plus the M2 follow-up. The optional USD 45 allowance retains all prior notifications and checks both monthly monitors against the same subscriber. The controller charges the higher reading against the allowance alongside prior ledger entries. Run `./m27 aws test` and `./m27 check`. Billing can lag. The proof inputs, per-run reservations and shutdown controls are unchanged. A controller test cannot validate a new proof replay.
+
+**21 December 2026 · [M2 follow-up](verification/M2-followup.md)** on `fee0909710a1` plus the M2.7 audit and standalone Pi experiment. The local HOL probe accepted the two positive runs and rejected the false goal, admission and skipped proof. The six-fact audit subsequently passed on the AWS worker.
+
+[E1](verification/M2-followup.md#root-task-memory) uses the [shared debugger client](../tools/verification/qemu_remote.py). On the 8 GiB QEMU model, moving one user page raised ordinary untyped memory from 7.83 to 943.83 MiB. The best adjacent image reached 3,940.06 MiB. After [Pi setup](../experiments/e1-pi-boot/README.md#reproduce), run `./e1 all` for the stock regression and `./e1 memory` for allocation and denial. The host, emulator, loader and compiler remain trusted. Hardware behaviour, boot verification and binary correspondence remain open.
+
 The approved K0 source snapshot had SHA-256 `7c7542c6d1ad5a620afce172b576e12957b4b04c01cb14fff774be3f43ffe29c`. The initial commit adds the acceptance record and updates documentation only relative to that snapshot. The snapshot digest includes Markdown, so it differs from the digest of the committed tree. No experiment, proof input or verification tool changed.
 
 The [routine checks](#reproduce) and REUSE audit passed on snapshot `c9efd32716c56da27cf241798540aca43edaf8a57e50f351708e9f448c6687f0` with the cached local builder. The subsequent documentation edits clarify the review and release scope.
@@ -46,9 +54,9 @@ The independent review covered [roadmap](ROADMAP.md) snapshot `3939e832ed2a21ea8
 
 The [experiment index](../experiments/README.md) groups each implementation with its instructions. [Shared tooling](../tools/README.md) covers documentation, evidence review and AWS operations. The root launchers still run from the workspace root. The last pre-move snapshot was `8ac2708820a31452af52c89dacca839012b87fe0db13cf0df24cdfca6198e145`. Its reader revalidated the AWS archive and cleanup before the move.
 
-The Rust read and proof, both boot tasks, SDK and classic source pins, kernel generator and Isabelle audit are byte-for-byte unchanged. The relocated launcher and reader use new input paths. The [archived replay](verification/M2.7.md#rechecking-the-archived-result) remains tied to its original bundle. Only offline checks cover the relocated replay tools.
+At the time of the directory move, the Rust read and proof, both boot tasks, SDK and classic source pins, kernel generator and Isabelle audit were byte-for-byte unchanged. The relocated launcher and reader use new input paths. The [archived replay](verification/M2.7.md#rechecking-the-archived-result) remains tied to its original bundle. The initial checks after the move were offline. The [later probe](verification/M2-followup.md#proof-records) exercised the revised audit on HOL.
 
-The [AWS result](verification/M2.7.md#current-worker-attempt) belongs to launch snapshot `c59a47e8c3f76efbb362221bf110cb5b2aec0f176b1a046d75d163250008cbf0`. The controller safeguards and recovery notes preserved the exact worker bundle at that time. The recovery edits after snapshot `d6dc2b6a5995ef816d6b978a6607daf85c5f7a8d473d8cc151c6b07d07c5b314` record recovery and review only.
+The [earlier AWS result](verification/M2.7.md#earlier-aws-replay) belongs to launch snapshot `c59a47e8c3f76efbb362221bf110cb5b2aec0f176b1a046d75d163250008cbf0`. The controller safeguards and recovery notes preserved the exact worker bundle at that time. The recovery edits after snapshot `d6dc2b6a5995ef816d6b978a6607daf85c5f7a8d473d8cc151c6b07d07c5b314` record recovery and review only.
 
 The reference snapshot `9139f44c22886ab8eb87a8ea55750200a6a48fbe7f0e8a661f4dcebcd568eb0c` preceded the AWS controller. The controller change added a worker and updated the launcher and reader. The kernel pins, generator, audit theory and target configuration are unchanged. Seventeen replay tests and 64 offline AWS tests passed. These checks exercise the tools only.
 
@@ -78,7 +86,7 @@ The initial K0 review independently repeated the routine checks on Apple Silicon
 
 ## Reproduce
 
-From a clean checkout, follow [setup](../README.md#run-locally). On a new machine run `./m1 setup` and `./m2 setup` with network access first. The classic build requires a trusted local Docker daemon and separate `./m26 setup`.
+From a clean checkout, follow [setup](../README.md#run-locally). On a new machine run `./m1 setup` and `./m2 setup` with network access first. The classic build requires a trusted local Docker daemon and separate `./m26 setup`. The [M2.7 checks](../experiments/m2.7-kernel-proofs/README.md#check-the-tools) require libzstd 1.x.
 
 ```sh
 python3 -B tools/documentation/check_docs.py
@@ -87,6 +95,7 @@ python3 -B tools/documentation/test_docs.py
 ./m2 all
 python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
 ./m26 all
+./e1 check
 ./m27 check
 ./m27 aws test
 ```

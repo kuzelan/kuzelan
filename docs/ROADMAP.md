@@ -21,11 +21,11 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 | [M2 · Rust boot](milestones/M2.md) | Partial | **[Rust started on seL4](verification/M2.md#reproduction-and-results)** in QEMU. The checker rejected a missing ready marker and accepted the identical rebuild. |
 | [M2.5 · Proof scope](milestones/M2.5.md) | Partial | **[Image substitution detected](verification/M2.5.md#review-and-reproduction-record).** Changing task priority changed the image hash but left the serial output identical. The test compares every byte of all three traces. |
 | [M2.6 · Classic seL4](milestones/M2.6.md) | Partial | **[Classic and Microkit boots compared](verification/M2.6.md#what-verification-changes).** The separate Pi 4B build now checks both the kernel C and configuration header against the proof inputs. |
-| [M2.7 · Reference kernel proof replay](milestones/M2.7.md) | **Complete** | **[Kernel proofs reproduced](verification/M2.7.md#current-worker-attempt).** All 14 Isabelle sessions passed on the AWS worker. KuzelanAudit checked five named facts. |
+| [M2.7 · Reference kernel proof replay](milestones/M2.7.md) | **Complete** | **[Kernel proofs reproduced](verification/M2.7.md#current-worker-attempt).** All 14 Isabelle sessions passed on the AWS worker. KuzelanAudit checked six named facts. |
 
 The status column tracks milestone acceptance. A **partial** milestone can already have a verified result within a narrower scope. The [verification matrix](verification/placement.md) shows exactly what was tested, proved or assumed.
 
-Neither QEMU guest runs the M1 service or inherits the Pi kernel proof. The [AWS result](verification/M2.7.md#rechecking-the-archived-result) belongs to the archived worker bundle. The relocated tools have offline test coverage only. The [four-thread local replay and live interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open and do not block M3. Apply the [replay policy](verification/README.md#kernel-replay-policy) before reusing evidence.
+[E1](verification/M2-followup.md#pi-boot) boots the unchanged Pi reference on a local 8 GiB model and [tests frame allocation](verification/M2-followup.md#root-task-memory). No QEMU guest runs the M1 service or inherits the Pi kernel proof. The [updated audit](verification/M2-followup.md#proof-records) passed a fresh AWS replay after the directory move. The [earlier result](verification/M2.7.md#rechecking-the-archived-result) remains tied to the archived bundle. The [four-thread local replay and live interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open and do not block M3. Apply the [replay policy](verification/README.md#kernel-replay-policy) before reusing evidence.
 
 ## Phase 2 · Isolation and communication
 

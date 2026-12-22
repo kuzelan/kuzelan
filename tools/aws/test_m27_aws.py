@@ -160,6 +160,7 @@ class MonthlyBudget(unittest.TestCase):
     address = "alerts@example.invalid"
 
     def setUp(self):
+        self.expected_name = "Kuzelan-Monthly"
         self.costs = dict(IncludeTax=True, IncludeCredit=False, IncludeRefund=False,
                           IncludeSubscription=True, IncludeSupport=True, IncludeOtherSubscription=True,
                           IncludeRecurring=True, IncludeUpfront=True, IncludeDiscount=True,
@@ -180,7 +181,7 @@ class MonthlyBudget(unittest.TestCase):
     def respond(self, service, operation, *args):
         self.assertEqual(service, "budgets")
         self.assertEqual(args[args.index("--account-id") + 1], ACCOUNT)
-        self.assertEqual(args[args.index("--budget-name") + 1], "Kuzelan-Monthly")
+        self.assertEqual(args[args.index("--budget-name") + 1], self.expected_name)
         if operation == "describe-budget":
             return dict(Budget=self.budget)
         if operation == "describe-notifications-for-budget":
@@ -209,6 +210,45 @@ class MonthlyBudget(unittest.TestCase):
         self.targets[30] = self.targets[20]
         self.check()
         self.assertCountEqual(self.checked, [5, 10, 15, 20, 30])
+
+    def test_45_preserves_all_prior_alerts_and_uses_higher_spend(self):
+        import kuzelan_access as access
+        self.addCleanup(access.select_limit, "20")
+        access.select_limit("45")
+        self.budget["BudgetLimit"]["Amount"] = "30"
+        self.notifications.append(access.notification(30))
+        self.targets[30] = self.targets[20]
+        self.budget["CalculatedSpend"]["ActualSpend"]["Amount"] = "8.20"
+        extra = MonthlyBudget()
+        extra.setUp()
+        extra.expected_name = "Kuzelan-Monthly-45"
+        extra.budget.update(BudgetName=extra.expected_name, BudgetLimit=dict(Amount="45", Unit="USD"))
+        extra.notifications = [access.notification(45)]
+        extra.targets = {45: self.targets[20]}
+
+        def respond(service, operation, *args):
+            name = args[args.index("--budget-name") + 1]
+            if name == "Kuzelan-Monthly":
+                return self.respond(service, operation, *args)
+            self.assertEqual(name, "Kuzelan-Monthly-45")
+            return extra.respond(service, operation, *args)
+
+        self.aws.call.side_effect = respond
+        self.assertEqual(str(access.verify_budget(self.aws, self.address)), "8.20")
+        self.assertCountEqual(self.checked + extra.checked, [5, 10, 15, 20, 30, 45])
+        extra.budget["CalculatedSpend"]["ActualSpend"]["Amount"] = "9.10"
+        self.assertEqual(str(access.verify_budget(self.aws, self.address)), "9.10")
+        for budget in (self, extra):
+            for alert in budget.notifications:
+                with mock.patch.dict(alert, Threshold=1), self.assertRaises(ValueError):
+                    self.check()
+            with mock.patch.dict(budget.targets, clear=True), self.assertRaises(ValueError):
+                self.check()
+            with mock.patch.dict(budget.budget, BudgetName="Other"), self.assertRaises(ValueError):
+                self.check()
+        self.aws.call.side_effect = RuntimeError("missing (NotFoundException)")
+        with self.assertRaises(ValueError):
+            access.create_if_absent(self.aws, self.address)
 
     def test_all_four_recipients_checked(self):
         self.check()
