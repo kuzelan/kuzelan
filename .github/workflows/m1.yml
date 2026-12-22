@@ -32,7 +32,7 @@ jobs:
       - name: Install QEMU for the Arm boot experiment
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-arm
+          sudo apt-get install -y --no-install-recommends qemu-system-arm libzstd1
       - run: ./m2 setup
       - run: ./m2 all
       - name: Check M2.5 SDK profiles and image substitution
@@ -41,6 +41,8 @@ jobs:
         run: |
           ./m26 setup
           ./m26 all
+      - name: Test Pi observation checks offline
+        run: ./e1 check
       - name: Test the M2.7 evidence checks
         run: |
           ./m27 check

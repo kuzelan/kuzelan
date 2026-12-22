@@ -55,7 +55,7 @@ For A with an A0 grant, the input (A, 0) selects slot [0][0] and returns `Value(
 
 [M2](milestones/M2.md) is a separate QEMU image. The [Microkit loader and initialiser](architecture/kernel.md) bring up a monitor and one application protection domain. Its Rust callback writes a fixed line through the debug console or, in the separate live build, emits numbered heartbeats. It has no data service, tenant identity or application network path. See [observed startup and coverage](verification/M2.md).
 
-[M2.6](milestones/M2.6.md) starts a Rust child with the upstream C capDL loader and classic seL4. The [Pi kernel reference](verification/M2.6.md) is a separate compile. Both boot paths remain independent of M1.
+[M2.6](milestones/M2.6.md) starts a Rust child with the upstream C capDL loader and classic seL4. The [Pi kernel reference](verification/M2.6.md) is a separate compile. [E1](verification/M2-followup.md#pi-boot) loads that kernel and a synthetic root task directly on a local 8 GiB QEMU model. All three boot paths remain independent of M1.
 
 The [verification architecture review](decisions/0003-verification-architecture.md) retains Microkit for synthetic experiments. Before implementing IPC, [M3](milestones/M3.md) must compare the rights actually installed on the one-task baseline with an independent policy. If essential state is unobservable, revisit the initialiser and [classic path](decisions/0004-classic-comparison.md).
 

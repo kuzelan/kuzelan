@@ -39,9 +39,10 @@ class ReservationTests(unittest.TestCase):
 
     def test_settings_cannot_raise_an_existing_ledger(self):
         self.addCleanup(kuzelan_access.select_limit, "20")
-        kuzelan_access.select_limit("30")
-        with self.assertRaisesRegex(ValueError, "wrong account or budget"):
-            reserve_run(ACCOUNT, RUN, 0, True)
+        for limit in ("30", "45"):
+            kuzelan_access.select_limit(limit)
+            with self.assertRaisesRegex(ValueError, "wrong account or budget"):
+                reserve_run(ACCOUNT, RUN, 0, True)
 
     def test_missing_record(self):
         (Path.home() / ".aws/kuzelan/m27-budget.json").unlink()

@@ -42,6 +42,25 @@ class SessionTests(unittest.TestCase):
                 with self.subTest(name=name, replacement=replacement), self.assertRaises(ValueError):
                     check_sessions(SUCCESS.replace(line, replacement), 0, REQUIRED)
 
+    def test_complete_isabelle_resources_format(self):
+        check_sessions("Finished A (0:00:01 elapsed time)\nFinished at Mon ...", 0, ("A",))
+        check_sessions("Finished A (0:00:02 elapsed time, 0:00:04 cpu time)", 0, ("A",))
+        for bad in (". elapsed time", "::: elapsed time", "0:00:60 elapsed time",
+                    "0:00:01 elapsed time, junk", "0:00:01 elapsed time, 0:00:05 cpu time, factor ."):
+            line = "Finished Access (" + bad + ")\n"
+            for log in (line, line + finished("Access")):
+                with self.subTest(log=log), self.assertRaises(ValueError):
+                    check_sessions(log, 0, ("Access",))
+
+    def test_whitespace_cannot_hide_a_failure(self):
+        for line in ("  KuzelanProbe FAILED", "KuzelanProbe  SKIPPED", "\tOther\tCANCELLED",
+                     "  Unfinished session(s): KuzelanProbe", "Unfinished\t session(s): Other",
+                     "  *** Other diagnostic"):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                check_sessions(SUCCESS + line + "\n", 0, REQUIRED)
+            with self.subTest(control=line), self.assertRaises(ValueError):
+                check_control(CONTROL + line + "\n", 1)
+
     def test_contradictory_results(self):
         for failure in ("CRefine FAILED", "Refine SKIPPED", "InfoFlowC CANCELLED",
                         "Unfinished session(s): Access", '*** Consumer thread failure: "Isabelle.Session.manager"'):
@@ -50,6 +69,22 @@ class SessionTests(unittest.TestCase):
 
 
 class ControlTests(unittest.TestCase):
+    def test_must_reject_admission_at_the_right_command(self):
+        for label, diagnostic, command in (
+                ("admitted", "Cheating requires quick_and_dirty mode!", "sorry"),
+                ("skipped", "Kuzelan audit rejected skipped proof\n*** ", "ML_val")):
+            log = ('KuzelanProbe FAILED\n*** ' + diagnostic +
+                   f'\n*** At command "{command}" (line 28 of "/tmp/KuzelanProbe.thy")\n'
+                   'Unfinished session(s): KuzelanProbe\n')
+            check_control(log, 1, label)
+            for bad in (log.replace(diagnostic, "Other failure"), log.replace(command, "by"),
+                        log.replace("/tmp/KuzelanProbe", "/tmp/Other"), log + "*** extra\n",
+                        log + "  Other FAILED\n", log + "  *** Other diagnostic\n",
+                        log.replace("KuzelanProbe FAILED", "KuzelanProbe  FAILED"),
+                        log + "  Finished KuzelanProbe (0:00:01 elapsed time)\n"):
+                with self.subTest(label=label, bad=bad), self.assertRaises(ValueError):
+                    check_control(bad, 1, label)
+
     def test_actual_goal_and_expected_exit_required(self):
         check_control(CONTROL, 1)
         for status in (0, -9, 2, 124):

@@ -17,6 +17,7 @@ import time
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "experiments/m2.7-kernel-proofs/replay"
+READER = ROOT / "tools/verification/review_m27.py"
 sys.path.insert(0, str(SRC))
 from gate import check_control, check_sessions, require
 
@@ -76,9 +77,13 @@ def releases(host):
     }
 
 
-def inputs(setup):
+def inputs(setup, probe_only=False):
     host = (platform.system(), platform.machine())
     downloads = releases(host)
+    if probe_only:
+        checksum = downloads["release.tar.gz"][1]
+        require(sha(CACHE / "release.tar.gz") == checksum, "bad Isabelle release")
+        return dict(archives={"release.tar.gz": checksum}, isabelle=RELEASE, host=host)
     CACHE.mkdir(parents=True, exist_ok=True)
     for name, (url, checksum) in downloads.items():
         dest = CACHE / name
@@ -171,17 +176,38 @@ def environment(out, profile):
     return tool, env
 
 
+def probe_theory(label):
+    # Exercise the actual exporter and skip detector in HOL without importing l4v.
+    audit = (SRC / "audit/KuzelanAudit.thy").read_text()
+    body, separator, _ = audit.partition("ML_val")
+    require(separator and "fun kuzelan_audit " in body, "missing audit implementation")
+    theory = 'theory KuzelanProbe imports Main begin\n' + body.split("begin\n", 1)[1]
+    if label == "skipped":
+        proof = r'ML_val \<open>kuzelan_audit @{context} [("probe", Skip_Proof.make_thm @{theory} @{prop False})]\<close>'
+    elif label == "admitted":
+        proof = 'lemma probe: "False" sorry'
+    elif label == "negative":
+        proof = 'lemma probe: "False" by (rule TrueI)'
+    else:
+        require(label in ("positive", "restored"), "unknown probe")
+        proof = ('lemma probe: "True" by (rule TrueI)\n'
+                 r'ML_val \<open>kuzelan_audit @{context} [("probe", Proof_Context.get_thm @{context} "probe")]\<close>')
+    return theory + proof + "\nend\n"
+
+
 def probes(out, tool, env):
     probe = out / "probe"
     probe.mkdir()
     (probe / "ROOT").write_text("session KuzelanProbe = HOL +\n  theories KuzelanProbe\n")
-    for label, goal in (("positive", "True"), ("negative", "False"), ("restored", "True")):
-        (probe / "KuzelanProbe.thy").write_text(
-            f'theory KuzelanProbe imports Main begin\nlemma probe: "{goal}" by (rule TrueI)\nend\n')
-        result = run(out, label, [tool, "build", "-c", "-v", "-d", probe, "KuzelanProbe"],
+    for label in ("positive", "negative", "admitted", "skipped", "restored"):
+        source = probe_theory(label)
+        (probe / (label + ".txt")).write_text(source)
+        (probe / "KuzelanProbe.thy").write_text(source)
+        result = run(out, label, [tool, "build", "-c", "-v", "-o", "quick_and_dirty=false",
+                                  "-o", "skip_proofs=false", "-d", probe, "KuzelanProbe"],
                      probe, env, timeout=1800, allow_failure=True)
-        if label == "negative":
-            check_control(*result)
+        if label in ("negative", "admitted", "skipped"):
+            check_control(*result, label)
         else:
             check_sessions(*result, ("KuzelanProbe",))
 
@@ -190,11 +216,15 @@ def replay(info, probe_only):
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(dir=EVIDENCE, prefix="probe-" if probe_only else "all-"))
     print(f"Evidence {out}", flush=True)
-    info.update(runner=sha(ROOT / "m27"), sources=files(SRC))
+    info.update(runner=sha(ROOT / "m27"), reader=sha(READER), sources=files(SRC))
     save(out / "manifest.json", info)
     tool, env = environment(out, info["profile"])
     probes(out, tool, env)
+    sys.path.insert(0, str(READER.parent))
+    import review_m27
     if probe_only:
+        review_m27.check_databases(out, (("KuzelanProbe",),), info["host"])
+        print("HOL export verified. False goal, sorry and skip-proof dependency rejected.")
         return
     work = out / "work"
     work.mkdir()
@@ -224,9 +254,13 @@ def replay(info, probe_only):
                  "-o", "document=false", "-o", "quick_and_dirty=false", "-o", "skip_proofs=false",
                  "-d", repo, "-d", SRC / "audit", *REQUIRED], repo, env, timeout=86400)
     check_sessions(*result, REQUIRED)
+    review_m27.check_shortcuts(result[0])
+    statements = review_m27.check_databases(out, review_m27.GROUPS, info["host"])
     require(files(repo) == before, "upstream inputs changed during replay")
-    require(sha(ROOT / "m27") == info["runner"] and files(SRC) == info["sources"], "runner changed")
-    save(out / "verified.json", dict(checked=REQUIRED, c_sha256=sha(c_input),
+    require(sha(ROOT / "m27") == info["runner"] and sha(READER) == info["reader"]
+            and files(SRC) == info["sources"], "replay tools changed")
+    require(statements, "missing audit statements")
+    save(out / "verified.json", dict(checked=REQUIRED, audit=statements, c_sha256=sha(c_input),
                                      log_sha256=sha(out / "replay.log")))
 
 
@@ -244,7 +278,7 @@ def main():
             subprocess.run([sys.executable, "-B", test], cwd=ROOT, check=True)
     if action == "check":
         return
-    info = inputs(action == "setup")
+    info = inputs(action == "setup", action == "probe")
     info["profile"] = "aws" if args.aws_worker else "local"
     if args.aws_worker:
         require(ROOT == Path("/opt/kuzelan") and info["host"] == ("Linux", "x86_64"), "wrong worker")

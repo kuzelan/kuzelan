@@ -17,7 +17,7 @@ The [M2 record](M2.md) shows how to separate a tested boot path from kernel veri
 
 The [M2.5 evidence](M2.5.md) tests whether a serial transcript can identify an image and records the proof assumptions for the next target decision.
 
-The [M2.6 comparison](M2.6.md) separates two QEMU experiments from a Pi 4B reference kernel. The [M2.7 reference replay](M2.7.md#historical-replay) succeeded for that C input. The [Kuzelan AWS replay](M2.7.md#current-worker-attempt) independently completed the same obligations with KuzelanAudit. Validation applies to the recorded execution profile.
+The [M2.6 comparison](M2.6.md) separates two QEMU experiments from a Pi 4B reference kernel. The [M2.7 reference replay](M2.7.md#historical-replay) succeeded for that C input. The [Kuzelan AWS replay](M2.7.md#current-worker-attempt) independently completed the same obligations with KuzelanAudit. Validation applies to the recorded execution profile. The [updated audit](M2-followup.md#proof-records) resolved six facts on the AWS profile. [E1](M2-followup.md#pi-boot) separately tests startup and memory allocation using the reference ELF.
 
 The source digest covers the complete working snapshot including documentation. The local review inventory is stored outside the repository. Do not use a positive historical result to fill a gap for a changed image or proof runner.
 

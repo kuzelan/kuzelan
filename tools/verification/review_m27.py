@@ -1,6 +1,9 @@
 """Offline consistency review of an M2.7 output directory, never a proof replay."""
 
 import argparse
+import ctypes
+import ctypes.util
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -14,6 +17,11 @@ check_control = runner["check_control"]
 check_sessions = runner["check_sessions"]
 require = runner["require"]
 sha = runner["sha"]
+GROUPS = (runner["REQUIRED"], ("Word_Lib", "Simpl-VCG", "CParser", "UmmTypes"), ("KuzelanProbe",))
+PROBE_FAILURES = ("negative", "admitted", "skipped")
+FACTS = ("kernel_m.seL4_fastpath_refinement", "kernel_m.true_fp_refinement",
+         "Syscall_AC.call_kernel_integrity", "Syscall_AC.call_kernel_pas_refined",
+         "valid_initial_state_C.xnonleakage_C", "init_C_layout.Init_C_non_empty")
 
 # Pinned proof/ROOT and spec/ROOT declare duplicate entry points under
 # unsafe options. Only the conditional copies should be skipped.
@@ -50,7 +58,7 @@ def check_manifest(manifest):
     kernel = json.loads((ROOT / "experiments/m2.6-classic-boot/sources.json").read_text())["seL4"]
     require(manifest["kernel"] == kernel and kernel["revision"] == runner["KERNEL"] and
             manifest["l4v"] == runner["L4V"], "wrong revision")
-    require(manifest["runner"] == sha(ROOT / "m27") and
+    require(manifest["runner"] == sha(ROOT / "m27") and manifest["reader"] == sha(Path(__file__)) and
             manifest["sources"] == runner["files"](runner["SRC"]), "runner sources changed")
     builder = manifest["builder"]
     require(builder["recipe"] == sha(runner["SRC"] / "Dockerfile") and all(
@@ -61,8 +69,9 @@ def check_command(label, cmd, manifest, out):
     bundle = runner["RELEASE"] + (".app" if manifest["host"][0] == "Darwin" else "")
     replay = out.parents[2] / runner["SRC"].relative_to(ROOT)
     tool = str(out / bundle / "bin/isabelle")
-    if label in ("positive", "negative", "restored"):
-        expected = [tool, "build", "-c", "-v", "-d", str(out / "probe"), "KuzelanProbe"]
+    if label in ("positive", *PROBE_FAILURES, "restored"):
+        expected = [tool, "build", "-c", "-v", "-o", "quick_and_dirty=false",
+                    "-o", "skip_proofs=false", "-d", str(out / "probe"), "KuzelanProbe"]
     elif label == "settings":
         expected = [tool, "getenv", "ISABELLE_HOME_USER", "ML_PLATFORM", "ML_OPTIONS",
                     "L4V_ARCH", "L4V_PLAT"]
@@ -95,8 +104,70 @@ RUNTIMES = {
 }
 
 
-def check_databases(out, groups, host):
+def decompress(frame, size):
+    """One zstd frame. Never allocate from untrusted frame metadata."""
+    require(0 < len(frame) <= size <= 1 << 20, "invalid zstd frame size")
+    library = ctypes.util.find_library("zstd")
+    require(library, "libzstd required to check compressed Isabelle sources")
+    zstd = ctypes.CDLL(library)
+    zstd.ZSTD_findFrameCompressedSize.argtypes = (ctypes.c_char_p, ctypes.c_size_t)
+    zstd.ZSTD_findFrameCompressedSize.restype = ctypes.c_size_t
+    require(zstd.ZSTD_findFrameCompressedSize(frame, len(frame)) == len(frame), "bad zstd frame")
+    zstd.ZSTD_decompress.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t)
+    zstd.ZSTD_decompress.restype = ctypes.c_size_t
+    buf = ctypes.create_string_buffer(size)
+    require(zstd.ZSTD_decompress(buf, size, frame, len(frame)) == size, "wrong zstd content size")
+    return buf.raw
+
+
+def check_source(db, session, filename, expected):
+    """Match the prover's own source index to the independently measured file."""
+    require(0 < len(expected) <= 1 << 20, "unexpected source size")
+    rows = db.execute(
+        "SELECT session_name, name, digest, compressed, substr(body, 1, ?) "
+        "FROM isabelle_sources WHERE name=? OR name GLOB ? LIMIT 2",
+        (len(expected) + 1, filename.name, "*/" + filename.name)).fetchall()
+    require(len(rows) == 1 and rows[0][:2] == (session, str(filename)),
+            f"missing, misplaced or ambiguous {session} source {filename.name}")
+    _, _, digest, compressed, body = rows[0]
+    require(compressed in (0, 1) and isinstance(body, bytes) and 0 < len(body) <= len(expected),
+            f"invalid {session} source encoding")
+    raw = decompress(body, len(expected)) if compressed else body
+    # SHA-1 is the Isabelle source index field. Check actual bytes as well.
+    require(raw == expected and hashlib.sha1(raw).hexdigest() == digest,
+            f"wrong {session} source {filename.name}")
+
+
+def audit_export(db, session, names):
+    rows = db.execute(
+        "SELECT session_name, theory_name, executable, compressed, substr(body,1,1048577) "
+        "FROM isabelle_exports WHERE name='kuzelan/audit.tsv' LIMIT 2").fetchall()
+    require(len(rows) == 1 and rows[0][:4] == (session, session + "." + session, 0, 0),
+            f"missing or malformed {session} export")
+    body = rows[0][4]
+    require(isinstance(body, bytes) and len(body) <= 1 << 20 and body.endswith(b"\n"),
+            "incomplete audit export")
+    lines = body.decode("utf-8")[:-1].split("\n")
+    require(len(lines) == len(names), "wrong number of audited facts")
+    facts = []
+    for name, line in zip(names, lines):
+        fields = line.split("\t")
+        require(len(fields) == 3 and fields[0] == name, "wrong audited fact")
+        _, dependencies, prop = fields
+        oracles = [] if dependencies == "-" else dependencies.split(", ")
+        require(oracles == sorted(set(oracles)) and all(
+            re.fullmatch(r"[\w.']+", n) and n.split(".")[-1] != "skip_proof" for n in oracles),
+            "invalid or skipped oracle")
+        require(prop.strip() and prop.isprintable(), "invalid proposition")
+        facts.append(dict(name=name, proposition=prop, oracles=oracles,
+                          sha256=hashlib.sha256(prop.encode()).hexdigest()))
+    return facts
+
+
+def check_databases(out, groups, host, original=None):
+    original = original or out
     logs = out / "home/.isabelle" / runner["RELEASE"] / "heaps" / RUNTIMES[host] / "log"
+    audit = None
     used = set()
     for group in groups:
         builds = set()
@@ -112,12 +183,27 @@ def check_databases(out, groups, host):
                 row = db.execute("SELECT session_name, return_code, uuid FROM isabelle_session_info LIMIT 2").fetchall()
                 require(len(row) == 1 and row[0][:2] == (session, 0) and row[0][2], f"invalid {session} result")
                 builds.add(row[0][2])
+                if session in ("CKernel", "UmmTypes"):
+                    path = Path("l4v/spec/cspec/c/build/AARCH64/kernel_all.c_pp")
+                    require(sha(out / path) == runner["C_INPUT"], "wrong C for source comparison")
+                    check_source(db, session, original / path, (out / path).read_bytes())
+                elif session == "KuzelanAudit":
+                    src = runner["SRC"] / "audit/KuzelanAudit.thy"
+                    path = original.parents[2] / src.relative_to(ROOT)
+                    check_source(db, session, path, src.read_bytes())
+                    audit = audit_export(db, session, FACTS)
+                elif session == "KuzelanProbe":
+                    check_source(db, session, original / "probe/KuzelanProbe.thy",
+                                 runner["probe_theory"]("restored").encode())
+                    probe, = audit_export(db, session, ("probe",))
+                    require(probe["proposition"] == "True" and not probe["oracles"], "wrong probe result")
             except sqlite3.Error as exc:
                 raise ValueError(f"bad session database for {session}") from exc
             finally:
                 db.close()
         require(len(builds) == 1 and builds.isdisjoint(used), "mixed or reused build records")
         used.update(builds)
+    return audit
 
 
 def original_path(out, manifest, run):
@@ -141,7 +227,7 @@ def review(out, run=None):
         check_command(label, row["command"], manifest, original)
         path = out / f"{label}.log"
         require(row["sha256"] == sha(path), f"{label} log changed")
-        require(row["exit"] == (1 if label == "negative" else 0), f"bad exit for {label}")
+        require(row["exit"] == (1 if label in PROBE_FAILURES else 0), f"bad exit for {label}")
         return path.read_text(), row["exit"]
 
     manifest = read("manifest")
@@ -159,10 +245,14 @@ def review(out, run=None):
     require(settings == [f"ISABELLE_HOME_USER={original}/home/.isabelle/{runner['RELEASE']}",
                          "ML_PLATFORM=", "ML_OPTIONS=" + ml, "L4V_ARCH=AARCH64", "L4V_PLAT=bcm2711"],
             "wrong settings")
-    check_sessions(*log("positive"), ("KuzelanProbe",))
-    check_control(*log("negative"))
-    check_sessions(*log("restored"), ("KuzelanProbe",))
-    print("HOL control confirmed, exits 0/1/0")
+    for label in ("positive", *PROBE_FAILURES, "restored"):
+        require((out / "probe" / (label + ".txt")).read_bytes() == runner["probe_theory"](label).encode(),
+                "wrong " + label + " probe source")
+        if label in PROBE_FAILURES:
+            check_control(*log(label), label)
+        else:
+            check_sessions(*log(label), ("KuzelanProbe",))
+    print("HOL, sorry and skipped-proof controls confirmed, exits 0/1/1/1/0")
     log("prepare")
     repo = out / "l4v"
     require(sha(out / "work/gen_config.h") == runner["HEADER"], "wrong BCM2711 configuration")
@@ -180,8 +270,9 @@ def review(out, run=None):
     replay, status = log("replay")
     check_sessions(replay, status, expected)
     check_shortcuts(replay)
-    groups = (expected, ("Word_Lib", "Simpl-VCG", "CParser", "UmmTypes"), ("KuzelanProbe",))
-    check_databases(out, groups, tuple(manifest["host"]))
+    audit = check_databases(out, GROUPS, tuple(manifest["host"]), original)
+    require(audit and result["audit"] == audit, "audit disagrees with session export")
+    print("Matched both C records, audit source and six exported propositions")
     print("Consistent", manifest["profile"], "record for", ", ".join(expected))
 
 
