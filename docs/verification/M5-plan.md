@@ -1,0 +1,58 @@
+---
+title: M5 · Shared-kernel test plan and open gates
+type: verification
+status: proposed
+tags: [capabilities, isolation, sel4, testing]
+milestones: [M1, M3, M4, M5]
+---
+
+# M5 · Shared-kernel test plan and open gates
+
+[Milestone](../milestones/M5.md) · [Candidate decision](../decisions/0020-m5-shared-kernel.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
+
+## Baseline and status
+
+Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c88d`, with M4 PR #6 merged. `research/m5` was created at exactly that commit in a clean worktree. No M5 kernel image, proof, installed-right inventory, live read or progress measurement exists at this planning revision. M4's independently repeated A0/B0/A2 record at `336b316` belongs to **three VMs and a trusted host relay**. M4 remains partial, with its patched-kernel and upstream gaps. Its request history is the comparison input only.
+
+| Call order | M4 route `(port, generation, number)` | Untrusted pair `(claim, key)` | Trusted data grant | M4 result | M5 comparison |
+| --- | --- | --- | --- | --- | --- |
+| A0 | `(7, 0, 0)` | `(A, 0)` | `(A, 0)` | Value(11) to A | A's installed call badge and kernel reply |
+| B0 | `(9, 0, 0)` | `(B, 0)` | `(B, 0)` | Value(22) to B | B's distinct installed badge and kernel reply |
+| A2 | `(7, 0, 1)` | `(A, 2)` | `(A, 2)` | Missing to A | A's installed call badge and kernel reply |
+
+The port tuple is M4 history, not an M5 identifier. The M5 endpoint IDs and full badges remain to be derived from the exact image.
+
+The requested GPT-6.3 Astra specification reviewer failed to start twice with agent-service HTTP 403, “Daybreak isn't available for this model.” This is a tooling blocker to the requested independent review, not a security-sensitive refusal. The coordinator's design challenge is provisional; no completed M5 slice can claim independent acceptance until a fresh reviewer actually runs.
+
+## Falsifiers and checks in order
+
+| Gate | Required observation or falsifier | Acceptance affected |
+| --- | --- | --- |
+| Startup before transport | Enumerate all setup orders and one failure at each transition. Show no unfinished runnable user and no route from any released user to setup authority. Tie the model to compiled setup calls, actual initial state and live stops. Deliberately release one user early and require rejection. | Layout acceptance; M5.1–M5.5 |
+| Image and platform | Pin the exact kernel, source edit or upstream replacement, builder, configuration, loader, role ELFs and load bytes. Repeat default and broken controls if using the M4 patch. Inspect each domain's processor settings before and after switches, named traps, memory and notification enforcement. | Layout acceptance; M5.1–M5.5 |
+| M5.1 | On one kernel, A0 returns Value(11) to A, B0 Value(22) to B, and A2 Missing to A. Observe the endpoint/badge, service input, grant, store result, kernel reply and both clients' buffers on the pinned image. Repeat with A/B overlap and reverse completion where supported. | M5.1 |
+| M5.2 | A claims B with B0 present and absent; absent grant and mismatched grant deny present and absent targets. Wrong key and malformed label, length, upper bits and extra caps reject before lookup within a declared operation bound. No client byte selects identity or grant. | M5.2 |
+| M5.3 | Compare intended rights with generated capDL and instantiated TCB roots, CNodes, endpoint badges and rights, frame mappings, aliases, IPC buffers, reply objects, monitor/setup retention, possible transfers and scheduling authority. Direct store read/write, other binding use, cap mint/transfer and direct syscall controls fail at named kernel or service checks. | M5.3 |
+| M5.4 | In a disposable build give A an unintended B-badged call right or enable a notification path. Ordinary A0/B0 may still pass; the independent authority comparison must name the surplus right. Restore clean source and repeat on a new image. | M5.4 |
+| M5.5 | In a disposable build map one service store frame into A. Require a named frame-alias mismatch before any read is credited. Restore cleanly. Then saturate A's budget while B issues B0. Declare a virtual-time and scheduling bound before running; record both issue and receipt times and repeat. Separate confidentiality, interference and availability conclusions. | M5.5 |
+
+Every live gate needs a fresh ignored `.evidence/` record with complete source and image hashes, QEMU command, endpoint configuration, raw observations, derived comparison and negative-control results. Run the relevant check in an export without inherited `PYTHONPATH`. A failed boot, missing sample, source mismatch or observer error is **unknown**, never evidence of denial. Keep raw logs and build products outside published source.
+
+## M1 assumption map to check on the actual path
+
+| M1 context premise | Candidate owner or open requirement |
+| --- | --- |
+| Authenticated caller | Kernel-provided invocation badge, whose exact installed capability and exclusive holder must be observed. Remote-user authentication is outside M5. |
+| Optional one-key grant | Service-owned trusted table and issuer; record configuration and any authority able to replace it. Client bytes carry no grant. |
+| Store ownership and immutability during a read | Service-only frame mappings and an immutable borrow in the service read body; inspect aliases and possible remaps. |
+| Only two untrusted request bytes | Exact label, length, extra-cap and upper-bit validation before lookup. Test direct kernel calls. |
+| Reply to current invoker | Protected-call reply state, inspected pending route and client buffer. Check fault, cancellation and interleaving paths. |
+| Sequential read result | Recheck the unchanged M1 policy on the service's compiled path. Scheduling, timing and resource exhaustion need separate evidence. |
+
+## Reproduction at this revision
+
+For the plan, from `research/m5` run `python3 -B tools/documentation/check_docs.py --base c66246a` and `python3 -B tools/documentation/test_docs.py`. No executable M5 gate exists yet. The next implementation command must be added beside its experiment and recorded here before claiming an acceptance ID. The existing `./kuzelan m3 all` and `./kuzelan m3 compare` remain historical controls, not M5 qualification. Run them again if shared startup or observation code changes.
+
+On 22 December 2026, the coordinator ran the two documentation commands locally: the structural check accepted 107 Markdown files and all 15 documentation tests passed. `git diff --check` passed. Self-review compared the M4 route tuple to [M4.1](M4.1.md#observations), the clean restoration to [M4.5](M4.5.md), the single-user proof boundary to [M3](M3-single.md#m32p--proof-and-limits), and the source-kernel dependency to [Decision 0017](../decisions/0017-source-kernel.md). These are document checks and source readings, not an independent review, a fresh M3 rerun or M5 implementation evidence.
+
+The known dependency is the absence of a reviewed multi-user startup construction tied to an exact image. A model can investigate it, but M5.1 and later live acceptance wait for the startup and image gates. The requested independent Astra review also remains outstanding while the agent service returns 403.
