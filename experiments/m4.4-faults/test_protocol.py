@@ -37,7 +37,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.gate.snapshot().dispatched, ())
         observed = self.gate.dispatch(route, 303, 33)
         self.assertEqual((observed.accepted, observed.reason),
-                         (True, "service_inbox_observed"))
+                     (True, "service_write_authorized"))
         self.assertEqual(self.gate.snapshot().dispatched, (route,))
         self.assertEqual(self.gate.dispatch(route, 303, 33).reason,
                          "duplicate_dispatch")
@@ -134,6 +134,39 @@ class GateTests(unittest.TestCase):
         self.assertTrue(self.gate.drop(lost_reply).accepted)
         self.assertEqual(self.gate.deliver(lost_reply, 202, 22).reason, "stale_route")
         self.assertEqual(self.gate.drop(lost_reply).reason, "stale_route")
+
+    def test_service_fault_retires_all_live_routes_without_revealing_values(self):
+        a0 = self.issue(101, 11, 0)
+        self.offer(a0, 11)
+        b0 = self.issue(202, 22, 0)
+        a1 = self.gate.issue(101, 11, 1).route  # Issued, not dispatched.
+        before = self.gate.snapshot()
+        self.assertEqual(self.gate.fail_service(303, 34).reason, "wrong_service")
+        self.assertEqual(self.gate.snapshot(), before)
+
+        fault = self.gate.fail_service(303, 33)
+        self.assertEqual((fault.action, fault.accepted, fault.reason,
+                          fault.expired, fault.value),
+                         ("fail_service", True, "service_failed", (a0, a1, b0), None))
+        after = self.gate.snapshot()
+        self.assertEqual((after.pending, after.dispatched, after.deferred),
+                         ((), (), ()))
+        self.assertNotIn("service", dict(after.observations))
+        self.assertEqual(self.gate.dispatch(a1, 303, 33).reason, "wrong_service")
+        self.assertEqual(self.gate.offer_reply(b0, 22, 303, 33).reason,
+                         "wrong_service")
+        self.assertEqual(self.gate.deliver(a0, 101, 11).reason, "stale_route")
+        self.assertEqual(self.gate.issue(101, 11, 0).reason, "id_exhausted")
+        self.assertEqual(self.gate.issue(202, 22, 0).reason, "id_exhausted")
+        self.assertEqual(self.gate.fail_service(303, 33).reason, "wrong_service")
+
+        self.assertTrue(self.gate.observe("service", 304, 34).accepted)
+        b1 = self.gate.issue(202, 22, 1).route
+        self.assertTrue(self.gate.dispatch(b1, 304, 34).accepted)
+        self.assertEqual(self.gate.offer_reply(b1, 222, 303, 33).reason,
+                         "wrong_service")
+        self.assertTrue(self.gate.offer_reply(b1, 222, 304, 34).accepted)
+        self.assertEqual(self.gate.deliver(b1, 202, 22).value, 222)
 
     def test_old_b_reply_after_cold_restart_and_reused_id(self):
         old = self.issue(202, 22, 0)

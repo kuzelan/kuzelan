@@ -1,7 +1,7 @@
 """Bounded, trusted-host route gate for M4.4 fault experiments.
 
-The host calls ``issue`` before forwarding a request, ``dispatch`` after the
-service inbox write and readback, and ``deliver`` before writing a reply to a
+The host calls ``issue`` before forwarding a request, ``dispatch`` before the
+service inbox write, and ``deliver`` before writing a reply to a
 client. Only ``observe`` may bind a
 reviewed process/socket to a role. Request bytes, grants and service policy
 stay outside this module. Each call returns one immutable event for an
@@ -141,7 +141,7 @@ class HostGate:
         return self._event("issue", True, "issued", route, identity)
 
     def dispatch(self, route, pid, socket):
-        """Record the trusted host's service inbox write and readback."""
+        """Authorize one service inbox write for a live observed route."""
         identity = self._identity(pid, socket)
         if self._observed.get("service") != identity or identity is None:
             return self._event("dispatch", False, "wrong_service", route, identity)
@@ -153,7 +153,7 @@ class HostGate:
                                identity)
         role = "A" if route.port == 7 else "B"
         self._slots[role][route.id] = Pending(route, slot.deadline, True)
-        return self._event("dispatch", True, "service_inbox_observed", route,
+        return self._event("dispatch", True, "service_write_authorized", route,
                            identity)
 
     def offer_reply(self, route, value, pid, socket):
@@ -206,6 +206,22 @@ class HostGate:
             return self._event("drop", False, "stale_route", route)
         self._retire(route)
         return self._event("drop", True, "dropped", route)
+
+    def fail_service(self, pid, socket):
+        """Retire every live route after the observed service has failed."""
+        identity = self._identity(pid, socket)
+        if self._observed.get("service") != identity or identity is None:
+            return self._event("fail_service", False, "wrong_service",
+                               identity=identity, role="service")
+        retired = []
+        for role in PORTS:
+            for slot in self._slots[role]:
+                if isinstance(slot, Pending):
+                    retired.append(slot.route)
+                    self._retire(slot.route)
+        self._observed.pop("service")
+        return self._event("fail_service", True, "service_failed",
+                           identity=identity, expired=retired, role="service")
 
     def advance(self, ticks=1):
         if type(ticks) is not int or ticks < 1:

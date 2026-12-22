@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 
-def evidence(probe_guest, directory, *, misbind=False):
+def evidence(probe_guest, directory, *, misbind=False, exchange=None):
     from probe import require
     parent = directory.parents[2] / "m40-build"
     candidates = sorted(parent.glob("*/probe.json"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -36,7 +36,7 @@ def evidence(probe_guest, directory, *, misbind=False):
                 for (role, extra), (image, _) in images.items()), "role image mismatch")
     trials = {role: guests.trials(directory, tools["command"], m2_source["ENV"], images, role)
               for role in guests.STORE}
-    exchanges = (misbinding.exercise if misbind else relay.exercise)(
+    exchanges = (exchange or (misbinding.exercise if misbind else relay.exercise))(
         directory, tools["command"], m2_source["ENV"], images)
     require(before == m3["source_hashes"]() and inputs["sources"] == sources()
             and sha(manifest) == manifest_hash, "input changed during live run")
