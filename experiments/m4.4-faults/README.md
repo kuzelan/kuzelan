@@ -20,7 +20,7 @@ After [M4.0 setup](../m4.0-platform/README.md#repeat-the-single-task-probe), run
 ./kuzelan m4.4 all
 ```
 
-`all` checks the offline suites, M4.2 service proof and input table, the source-built role images and seven live scenarios plus a fresh restoration. Require exit 0 and inspect the printed private `.evidence/m4.4/*/faults.json`. Check its source hashes and M4.0 manifest against the fresh probe. A candidate or partial record is not acceptance. The [local result and scenario counts](../../docs/verification/M4.4.md#local-observations) are tied to `336b316`: 88 role trials, seven scenarios, three clean restoration calls and 23 rejected actual-record alterations. The older `321516e` local and `b731934` independent records remain historical; M4.5 independent repetition on the changed source is pending.
+`all` checks the offline suites, M4.2 service proof and input table, the source-built role images and seven live scenarios plus a fresh restoration. Require exit 0 and inspect the printed private `.evidence/m4.4/*/faults.json`. Check its source hashes and M4.0 manifest against the fresh probe. A candidate or partial record is not acceptance. The [local result and scenario counts](../../docs/verification/M4.4.md#local-observations) are tied to `336b316`: 88 role trials, seven scenarios, three clean restoration calls and 23 rejected actual-record alterations. The older `321516e` local and `b731934` independent records remain historical; The separate [M4.5 independent repeat](../../docs/verification/M4.5.md#post-review-independent-repeat-at-336b316) on the changed source passed with fresh private evidence.
 
 ## Contract for a live host adapter
 
