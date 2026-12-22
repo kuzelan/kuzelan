@@ -177,6 +177,11 @@ After `./kuzelan m1 setup` and `./kuzelan m2 setup` run `./kuzelan m3 all`. The 
 
 For historical comparison, `./kuzelan m3 compare` runs the v2 tests, inspection and [scheduler-dependent proof](docs/verification/M3-scheduling.md). The original `./kuzelan m3 release` and `./kuzelan m3 prove` commands still target v2.
 
+## Reproduce the first two M4 experiments
+
+- [M4.0](experiments/m4.0-platform/README.md) builds a provisional seL4 kernel from source. After M1, M2 and M4.0 setup, run `./kuzelan m4.0 all` to reproduce the four build cases and the one-task QEMU checks. Review [when to remove the patch and what to repeat](docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge).
+- [M4.1](experiments/m4.1-callers/README.md) models two callers sharing a service. After M1 setup, run `./kuzelan m4.1 all` for the verified Rust transitions and reply traces in both orders. The model assumes intact port bindings. The three-VM transport remains open.
+
 ## What the proof covers
 
 The [M1 specification](docs/milestones/M1.md) defines a single immutable read. Verus checks that the [executable function](experiments/m1-verified-read/src/core.rs) implements the policy and that changing the other tenant's row cannot affect the result. The fixture supplies identity and grants. The proof does not establish authentication or isolation of hostile native code.

@@ -39,6 +39,8 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | V3 proof generated from the two clean plans | `531cb2c37ccb4d9c37d8684cb3940881c0fc835a5e3240b179f2937ad382da3f` |
 | V2 standalone proof | `3859835d78a2ee1c53516c81cb9667dde745f737694f46efb804f54044fd2272` |
 | V2 combined proof | `589f0d3b50b214d14455833268d7d255b188d9fd209fa205b508dd6ccb2b0b24` |
+| M4.0 and M4.1 together · 54 v3 files | `e0a0200bfab0a0702c5c7b2ad39560249a7be626d5cb1cffa9a2e15058fac9f2` |
+| M4.0 and M4.1 together · 43 v2 files | `762712d889f46805f5b6e0460a9b5b10bd8e3bfd601f506896f3b74a81c5feca` |
 | M4.0 observer on `5b3ac95` plus changes · 54 v3 files | `c21a36b6b27d22887c88a70e52b27ea347c3466306e4932937725f430a6e6dc2` |
 | M4.0 observer on `5b3ac95` plus changes · 43 v2 files | `e3808685332dc3bf6ddcc8bdf291bf736287e38efb29cbe257803d545ece59b7` |
 | Unified command at `fa8b788` · 53 v3 files with the unified command | `14e446eed039a16b572f060901e498b527fda26b14d76e47eb4296defcfba19e` |

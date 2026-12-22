@@ -15,6 +15,7 @@ EXPERIMENTS = {
     "e1": "e1-pi-boot",
     "m3": "m3-permissions",
     "m4.0": "m4.0-platform",
+    "m4.1": "m4.1-callers",
 }
 
 

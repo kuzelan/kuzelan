@@ -14,7 +14,9 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.0 · Single-task baseline](verification/M4.0.md).** On `5b3ac95` plus the observer changes, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and the decision for actual communicating images remain open.
+**[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and the decision for actual communicating images remain open.
+
+**[M4.1 · Bounded caller model](../experiments/m4.1-callers/README.md).** [Route proof and host traces](verification/M4.1.md) at `e8e5a39` require intact messages and serialized endpoint state. Run `./kuzelan m4.1 all` after M1 setup. Live binding, restart and communication remain open.
 
 **[M3 complete for one task on one virtual CPU](milestones/M3.md).** M3.1 defined the contract. [M3.2](verification/M3.md) rejected the debug image. [M3.2a–m](verification/M3-scheduling.md) established the two-thread comparison. [M3.2n–q](verification/M3-single.md) proved safe handover for one user thread under arbitrary scheduling delays. [M3.3](verification/M3-grant.md) and [M3.4](verification/M3-reproduction.md) detected and reproduced an extra right on the [v3 baseline](decisions/0015-v3-baseline.md). [M3.5](verification/M3-enforcement.md) tested the effect of that right. The [M3.6–M3.9 review](verification/M3-review.md) required a restricted v3 kernel, complete boot and fault checks and successful call histories in both proofs. **[M4 is in progress](milestones/M4.md).** The [assumption rule](verification/README.md#assumption-rule) applies throughout [M4–M15](ROADMAP.md). See the [verification matrix](verification/placement.md).
 
@@ -37,6 +39,8 @@ The [milestone history](research/milestone-history.md) maps both earlier plans t
 For K0.6 an independent reviewer reproduced offline checks from the source export. Fresh Rust, Verus and Microkit setup passed on the same host. The classic build used a cached Docker builder. The first [hosted Linux run](https://github.com/kuzelan/kuzelan/actions/runs/50758226091) passed the routine K0 gates. Independent reproduction of the full research sequence remains open. K0.7 covered reuse, contribution terms and private reporting. The [source release check](research/provenance.md#source-release-check) found no blocker for the reviewed source files. Recheck the actual package before publication. External code submissions remain closed.
 
 ## Last checked snapshot
+
+**22 December 2026 · M4 integration.** Combining `784faef` and `e8e5a39` changes the launcher digest. Use the [combined M3 manifests](verification/M3-review.md#reproduce) for this checkout. The [M2.7 command migration](verification/M2.7.md#command-migration) still applies to historical evidence. The proof inputs, guest instructions and kernel source edit are unchanged by integration. Local M1, M2, M2.5, M2.6, both M3 gates, the full M4.0 probe, M4.1, E1 offline checks and both M2.7 offline suites passed. The independent integration review confirmed both M3 manifests, the caller proof and the recorded grant, memory and signal outcomes. No cloud run or full kernel replay took place. Hosted verification is pending.
 
 **22 December 2026 · Unified command on `0a3ae9d5dd9e`.** Run `./kuzelan --help` from the repository root. Each [experiment](../experiments/README.md) now owns its runner. Commands shown beside earlier results are present-day equivalents unless explicitly labelled as historical. The original runs used separate root launchers. Earlier observations retain their original paths, source digests and proof scope. Use the [matching checkout](verification/M2.7.md#command-migration) to review archived records. The [merged M3 PR](https://github.com/kuzelan/kuzelan/pull/3) passed both [push](https://github.com/kuzelan/kuzelan/actions/runs/51005421882) and [PR verification](https://github.com/kuzelan/kuzelan/actions/runs/51005469890) with the previous layout. Hosted verification of the unified command remains open.
 
@@ -143,10 +147,12 @@ python3 -B tools/command/test_command.py
 ./kuzelan m2.7 aws test
 ./kuzelan m3 all
 ./kuzelan m3 compare
+./kuzelan m4.0 check
+./kuzelan m4.1 all
 ```
 
 Before committing a change run `python3 -B tools/documentation/check_docs.py --base HEAD`. Full kernel replay follows the [manual policy](verification/README.md#kernel-replay-policy). Use the [AWS review procedure](verification/aws.md#review-and-recovery) to check existing evidence offline.
 
 ## Next action
 
-Start with `./kuzelan --help`. Run `./kuzelan m3 all` after [M1 and M2 setup](../README.md#run-locally). Use `./kuzelan m3 enforce` for the [restricted v3 and stock trials](verification/M3-review.md) and `./kuzelan m3 compare` for historical v2. Run `./kuzelan m4.0 all` to qualify the [source-built probe](verification/M4.0.md). [M4.1](milestones/M4.md#acceptance-criteria) models two callers and a service independently. Identify the owner of each port and live request before choosing a transport. Record the [platform decision](milestones/M4.md#platform-prerequisite) before building any M4 image or implementing transport or IPC. Recheck v3 startup, processor settings, authority and enforcement for every changed guest.
+Run `./kuzelan m4.1 all` for the [bounded model](verification/M4.1.md). For the provisional baseline, follow [M4.0 setup and checks](../experiments/m4.0-platform/README.md#repeat-the-single-task-probe). The next experiment is [M4.2](milestones/M4.md#acceptance-criteria). Keep the same caller and grant history. Review the [platform and transport decision](milestones/M4.md#platform-prerequisite) before implementing communication or building the three guests. Record what the relay can redirect and how the receiver authenticates its peer. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.

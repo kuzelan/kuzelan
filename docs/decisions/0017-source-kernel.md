@@ -37,3 +37,12 @@ Trust the compiler, loader, runtime ABI, kernel semantics, QEMU, observer and ho
 3. Repeat the historical M3 primary and v2 comparison as controls. Repeat the **source-built** M4.0 checks above from scratch, including boot, proofs, grant restoration, direct processor and memory trials and restart. Recheck changed observers with missing or malformed readings. Require independent reproduction.
 4. Replay M4.1 and every implemented M4.2–M4.5 test against the new inputs. Rebuild each affected guest, repeat port and rights inspection, reversed replies, impersonation, misbinding, loss, cancellation, duplicate and stale replies across restart, and clean restoration. Mark unimplemented cases open. Preserve both sets of traces and update the [matrix](../verification/placement.md).
 5. Re-evaluate the exact proof configuration and follow the [kernel replay policy](../verification/README.md#kernel-replay-policy) before claiming coverage. Upstream inclusion alone changes no proof status. If upstream differs, rejects or replaces the fix, reopen this decision.
+
+After reviewing the replacement recipe and pins, run the following in a fresh worktree. Use [M4.0 setup](../../experiments/m4.0-platform/README.md#repeat-the-single-task-probe) with the new inputs. Require all four commands to exit zero. Attach each new source identity and the comparison with the previous run to the verification record. Add future live commands as they become available.
+
+```sh
+./kuzelan m3 all
+./kuzelan m3 compare
+./kuzelan m4.0 all
+./kuzelan m4.1 all
+```
