@@ -10,7 +10,7 @@ milestones: [M1, M3, M4, M5]
 
 [Milestone](../milestones/M5.md) · [Candidate decision](../decisions/0020-m5-shared-kernel.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
 
-The [M5.0 generated-graph probe](M5.0.md) is a necessary feasibility check with a rejected stock platform. It supplies no installed-state or live M5 acceptance evidence.
+The [M5.0 generated-graph probe](M5.0.md) is a necessary feasibility check with a rejected stock platform. A subsequent restricted image packaging check matches the provisional source-built kernel load bytes in a new three-domain loader. Neither supplies installed-state or live M5 acceptance evidence.
 
 ## Baseline and status
 
@@ -22,7 +22,7 @@ Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c8
 | B0 | `(9, 0, 0)` | `(B, 0)` | `(B, 0)` | Value(22) to B | B's distinct installed badge and kernel reply |
 | A2 | `(7, 0, 1)` | `(A, 2)` | `(A, 2)` | Missing to A | A's installed call badge and kernel reply |
 
-The port tuple is M4 history, not an M5 identifier. The M5 endpoint IDs and full badges remain to be derived from the exact image.
+The port tuple is M4 history, not an M5 identifier. The generated M5 graph has A and B full badges `0x8000000000000003` and `0x8000000000000004`, respectively. Their actual installed values remain to be observed on the restricted image.
 
 The requested GPT-6.3 Astra specification reviewer failed to start twice with agent-service HTTP 403, “Daybreak isn't available for this model.” This is a tooling blocker to the requested independent review, not a security-sensitive refusal. The coordinator's design challenge is provisional; no completed M5 slice can claim independent acceptance until a fresh reviewer actually runs.
 

@@ -8,6 +8,7 @@ import platform
 from pathlib import Path
 import runpy
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,142 @@ def must_reject(spec, expected):
         require(expected in str(exc), f"wrong rejection: {exc}")
         return str(exc)
     raise Mismatch(f"control was accepted: {expected}")
+
+
+def kernel_payload(elf, loader):
+    """Match the source-built ELF load segment to bytes in this new image."""
+    require(elf[:4] == b"\x7fELF" and elf[4:6] == b"\x02\x01",
+            "unexpected kernel ELF format")
+    table, = struct.unpack_from("<Q", elf, 32)
+    entry_size, count = struct.unpack_from("<HH", elf, 54)
+    require(entry_size == 56 and count == 2, "unexpected kernel program headers")
+    segments = [struct.unpack_from("<II6Q", elf, table + i * entry_size)
+                for i in range(count)]
+    loads = [entry for entry in segments if entry[0] == 1]
+    require(len(loads) == 1, "unexpected kernel load segments")
+    _, _, offset, virtual, physical, size, memory, _ = loads[0]
+    require((virtual, physical) == (0xffc0000000, 0x60000000)
+            and 0 < size <= memory and offset + size <= len(elf),
+            "unexpected kernel load region")
+    payload = elf[offset:offset + size].ljust(memory, b"\0")
+    start = loader.find(payload)
+    require(start >= 0 and loader.find(payload, start + 1) < 0,
+            "source-built kernel payload absent or ambiguous in M5 loader")
+    return dict(offset=start, size=len(payload), sha256=sha256(payload).hexdigest())
+
+
+def restricted_checks(m40_path):
+    """Build a three-user image from a freshly controlled M4.0 kernel input."""
+    require(platform.system() == "Darwin" and platform.machine() == "arm64",
+            "restricted local image pins cover Apple Silicon only")
+    require(sha(XML) == PINS["xml"], "changed system description")
+    m40_path = Path(m40_path).resolve()
+    m40 = runpy.run_path(str(ROOT / "experiments/m4.0-platform/run.py"))
+    manifest_path = m40_path / "manifest.json"
+    probe_path = m40_path / "probe.json"
+    manifest = json.loads(manifest_path.read_text())
+    probe = json.loads(probe_path.read_text())
+    require(manifest["revision"] == m40["REVISION"]
+            and manifest["sources"] == m40["sources"]()
+            and probe["build_sha256"] == sha(manifest_path),
+            "M4.0 source/build provenance changed")
+    require(probe["baseline"]["comparison"]["verdict"] == "PASS"
+            and probe["extra"]["comparison"]["verdict"] == "REJECT"
+            and probe["restored"]["comparison"]["verdict"] == "PASS"
+            and len(probe["grant_controls"]) == 52
+            and len(probe["rejected"]) == 95,
+            "M4.0 local one-task controls incomplete")
+    source = m40_path / "restricted"
+    for name, digest in m40["DISABLED"].items():
+        require(sha(source / name) == digest
+                and manifest["cases"]["restricted"]["sha256"][name] == digest,
+                f"restricted source artifact changed: {name}")
+    require(probe["baseline"]["kernel_sha256"] == m40["DISABLED"]["kernel.elf"],
+            "M4.0 live baseline used another kernel")
+
+    m2 = runpy.run_path(str(M2 / "run.py"))
+    _, _, sdk_archive_pin = m2["HOSTS"][("Darwin", "arm64")]
+    archive = m2["ARCHIVE"]
+    require(archive.is_file() and sha(archive) == sdk_archive_pin,
+            "run ./kuzelan m2 setup before M5.0")
+    before = source_hashes()
+    evidence_root = ROOT / ".evidence/m50-restricted"
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    evidence = Path(tempfile.mkdtemp(dir=evidence_root))
+    with tempfile.TemporaryDirectory(dir=evidence) as tmp:
+        work = Path(tmp)
+        subprocess.run(["tar", "-xzf", str(archive), "-C", str(work),
+                        "microkit-sdk-2.4.0/bin/microkit",
+                        "microkit-sdk-2.4.0/board/qemu_virt_aarch64/release",
+                        "microkit-sdk-2.4.0/VERSION"], check=True, timeout=60)
+        sdk = work / "microkit-sdk-2.4.0"
+        board = sdk / "board/qemu_virt_aarch64/release"
+        require(sha(sdk / "bin/microkit") == PINS["microkit"]
+                and sha(board / "elf/sel4.elf") == PINS["kernel"],
+                "changed SDK builder or stock input")
+        for name, target in (("kernel.elf", "elf/sel4.elf"),
+                             ("gen_config.h", "include/kernel/gen_config.h"),
+                             ("gen_config.json", "include/kernel/gen_config.json"),
+                             ("invocations_all.json", "invocations_all.json"),
+                             ("platform_gen.json", "platform_gen.json")):
+            require((board / target).is_file(), f"SDK missing {target}")
+            shutil.copyfile(source / name, board / target)
+            require(sha(board / target) == m40["DISABLED"][name],
+                    f"packaged {target} differs")
+        config = (board / "include/kernel/gen_config.h").read_text()
+        require(all(f"/* disabled: {name} */" in config for name in
+                    ("CONFIG_AARCH64_USER_CACHE_ENABLE", "CONFIG_EXPORT_PCNT_USER",
+                     "CONFIG_EXPORT_PTMR_USER")), "restricted platform flags absent")
+        lib = board / "lib"
+        m2["run"]("rustc", "--edition", "2024", "--target", m2["TARGET"],
+                  "-D", "warnings", "-C", "panic=abort", "-C", "opt-level=s",
+                  "-C", f"link-arg=-T{lib}/microkit.ld", "-L", f"native={lib}",
+                  "-l", "static=microkit", M2 / "task.rs", "-o", work / "task.elf",
+                  cwd=work)
+        require(sha(work / "task.elf") == PINS["task"], "changed role probe ELF")
+        xml = XML.read_text()
+        clean = build(sdk, m2, work / "clean", xml)
+        result = inspect(clean)
+        require(sha(work / "clean/capdl.json") == PINS["capdl"],
+                "restricted graph differs from checked baseline")
+        payload = kernel_payload((board / "elf/sel4.elf").read_bytes(),
+                                 (work / "clean/loader.img").read_bytes())
+        notify_xml = xml.replace('pd="A" id="1" pp="true" notify="false"',
+                                 'pd="A" id="1" pp="true" notify="true"')
+        mapped_xml = xml.replace('<program_image path="task.elf" />',
+                                 '<program_image path="task.elf" />\n    '
+                                 '<map mr="store" vaddr="0x40000000" perms="rw" />', 1)
+        require(notify_xml != xml and mapped_xml != xml, "controls not applied")
+        notify = must_reject(build(sdk, m2, work / "notify", notify_xml),
+                             "unintended CSpace right")
+        mapped = must_reject(build(sdk, m2, work / "mapped", mapped_xml),
+                             "forbidden store mapping")
+        restored = build(sdk, m2, work / "restored", xml)
+        require(inspect(restored) == result
+                and (work / "restored/loader.img").read_bytes()
+                == (work / "clean/loader.img").read_bytes(),
+                "restricted restoration differs")
+        record = dict(base_revision="c66246aba95f5bb17c32cfd42f0155c442f1c88d",
+                      sources=before, m40_manifest=sha(manifest_path),
+                      m40_probe=sha(probe_path), source_kernel=sha(source / "kernel.elf"),
+                      sdk_archive=sha(archive), builder=sha(sdk / "bin/microkit"),
+                      initialiser=sha(board / "elf/initialiser.elf"),
+                      task=sha(work / "task.elf"),
+                      clean=dict(loader=sha(work / "clean/loader.img"),
+                                 capdl=sha(work / "clean/capdl.json"),
+                                 kernel_payload=payload, generated=result),
+                      controls=dict(notification=notify, mapping=mapped,
+                                    restored_loader=sha(work / "restored/loader.img")),
+                      installed_state="UNOBSERVED", startup="UNOBSERVED",
+                      live_read="UNIMPLEMENTED")
+        require(source_hashes() == before and m40["sources"]() == manifest["sources"],
+                "source changed during restricted image build")
+        (evidence / "record.json").write_text(json.dumps(record, indent=2) + "\n")
+    print("Evidence", evidence.relative_to(ROOT))
+    print("Restricted loader", record["clean"]["loader"], "kernel payload",
+          record["clean"]["kernel_payload"]["sha256"])
+    print("Controls:", notify, ";", mapped)
+    print("PASS M5.0 restricted image packaging; startup and installed state UNOBSERVED")
 
 
 def all_checks():
@@ -148,9 +285,14 @@ def all_checks():
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m5.0", description=__doc__)
-    parser.add_argument("action", choices=("all",))
-    parser.parse_args()
-    all_checks()
+    parser.add_argument("action", choices=("all", "restricted"))
+    parser.add_argument("--m40", help="fresh M4.0 evidence directory for restricted")
+    args = parser.parse_args()
+    if args.action == "restricted":
+        require(args.m40 is not None, "restricted requires --m40 evidence directory")
+        restricted_checks(args.m40)
+    else:
+        all_checks()
 
 
 if __name__ == "__main__":

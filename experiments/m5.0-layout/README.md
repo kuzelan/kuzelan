@@ -29,6 +29,23 @@ the original bytes. A malformed or missing observation cannot count as a
 denial. The generated capDL is still **builder output**. M5.3 requires
 independent inspection of installed seL4 state and live prohibited attempts.
 
+For the provisional restricted kernel, first run `./kuzelan m4.0 all` in this
+worktree. Pass the directory printed by that run, for example:
+
+```sh
+env -u PYTHONPATH ./kuzelan m5.0 restricted --m40 .evidence/m40-build/REPLACE_WITH_FRESH_DIRECTORY
+```
+
+The restricted action validates the M4.0 source-build manifest, one-task
+control record and exact restricted kernel artifacts. It copies them only into
+a fresh SDK extraction, builds the three-domain image, checks its generated
+graph and negative controls, and finds the complete source-built kernel load
+segment inside the new loader. Its record is under ignored
+`.evidence/m50-restricted/`. The M4.0 one-task controls establish the kernel
+input; they do not establish three-user startup, installed authority or live
+reads. The unchanged M2 task is still only a stand-in. QEMU serial silence on
+the local release image is uninformative; no boot result is claimed.
+
 The pinned [Microkit builder](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/tool/microkit/src/capdl/builder.rs#L1229-L1276)
 creates the endpoint caps. The [runtime](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/libmicrokit/src/main.c#L156-L189)
 uses the low six badge bits. The [pinned capDL initialiser](https://github.com/seL4/rust-sel4/blob/c819c27b076130cba9821c4555f23773e4b0bffd/crates/sel4-capdl-initializer/src/initialize.rs#L83-L112)
