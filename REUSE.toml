@@ -8,6 +8,7 @@ path = [
     "experiments/m1-verified-read/run.py", "experiments/m2.7-kernel-proofs/run.py",
     "experiments/m3-permissions/*.py", "experiments/m3-permissions/*.json",
     "experiments/m3-permissions/*.rs", "experiments/m3-permissions/*.ld",
+    "experiments/m4.0-platform/*.py", "experiments/m4.0-platform/*.sh",
     "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
     "tools/**.py", "tools/aws/*.sh",
     "experiments/m1-verified-read/Cargo.toml", "experiments/m1-verified-read/demo.expected",
