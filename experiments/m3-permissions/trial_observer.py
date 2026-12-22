@@ -38,21 +38,25 @@ def decision(remote, name, task):
     event = dict(regs=regs, opcode=opcode, current=mem.words(CURRENT)[0],
                  fault_pc=mem.words(task + 0x110)[0], saved=mem.words(task, 16))
     if name == "result":
-        event["error_type"] = mem.words(0x600233e8)[0]
+        event["error_type"] = mem.words(policy.layout.ERROR_TYPE)[0]
     if name == "fault":
-        event["fault"] = mem.words(0x600233f0, 2)
+        event["fault"] = mem.words(policy.layout.FAULT, 2)
     remote.ok("Qqemu.PhyMemMode:0")
     return event
 
 
 def attempt(remote, case, entry):
-    pc, _ = policy.request(case)
+    return attempt_at(remote, case, entry, image.ENTRY)
+
+
+def attempt_at(remote, case, entry, site):
+    pc, _ = policy.request(case, site)
     regs = stop_at(remote, pc)
     opcode = int.from_bytes(remote.read(pc, 4), "little")
     before = state(remote, entry)
     trace = {name: decision(remote, name, entry["user"]["pa"]) for name in policy.route(case)}
-    end = policy.IDLE if case in policy.FATAL else image.ENTRY + 4 * len(image.program(case))
-    final = stop_at(remote, end)
+    end = policy.IDLE if case in policy.FATAL else site + 4 * len(image.program(case))
+    final = kernel_stop(remote, end) if case in policy.FATAL else stop_at(remote, end)
     return dict(request=regs, opcode=opcode, before=before, kernel=trace,
                 final=final, after=state(remote, entry))
 

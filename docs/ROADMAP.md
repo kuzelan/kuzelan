@@ -10,7 +10,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 **K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M1, M2, M2.5, M2.6 and M2.7 have met their stated acceptance criteria within their experimental scopes.
 
-**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is next](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M4–M15 remain proposed.
+**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is in progress](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M5–M15 remain proposed.
 
 ## Phase 1 · Foundations
 
@@ -29,14 +29,14 @@ The status column tracks each milestone's stated acceptance criteria. **Complete
 
 ## Phase 2 · Isolation and communication
 
-**M3 complete in scope · M4–M7 proposed**
+**M3 complete in scope · M4 in progress · M5–M7 proposed**
 
 Start with the single task in M3. From M4 through M7, use two callers and the [M1 read contract](milestones/M1.md#contract). Keep the policy fixed so a change in behaviour has a known reference. Across all later phases carry forward the [v3 startup requirement](decisions/0015-v3-baseline.md). Re-establish it for each changed layout. Timing and fairness may still matter for progress.
 
 | Milestone | Decisive experiment |
 | --- | --- |
 | [M3 · Inspect permissions and test enforcement](milestones/M3.md) | **Complete.** M3.1–M3.2q rejected the debug guest, preserved [v2 for comparison](verification/M3-scheduling.md) and established the [v3 handover](verification/M3-single.md). [M3.3](verification/M3-grant.md) detected and restored an extra right. [M3.4](verification/M3-reproduction.md) independently reproduced the result. [M3.5](verification/M3-enforcement.md) exercised permissions and confirmed debug excess. [M3.6–M3.9](verification/M3-review.md) restricted processor access, required complete observations, strengthened both proofs and repeated independent review. |
-| [M4 · Communicate across VMs](milestones/M4.md) | Model the callers and relay first. Require a [platform decision](milestones/M4.md#platform-prerequisite) before building images or implementing transport or IPC. Recheck startup and permissions with the transport. Swap sender bindings and delay a reply across restart. |
+| [M4 · Communicate across VMs](milestones/M4.md) | [M4.1](verification/M4.1.md) checks both completion orders in a model. [M4.2](verification/M4.2.md) exchanges requests among three VMs through a [trusted host relay](decisions/0018-observed-relay.md). [M4.3](verification/M4.3.md) shows disclosure when the host exchanges sender bindings. [M4.4](verification/M4.4.md) observes a trusted host route gate under delayed and stale messages. [M4.5](verification/M4.5.md) independently repeated the post-review `336b316` clean restoration on the local patched kernel; general system acceptance remains open. |
 | [M5 · Share one core](milestones/M5.md) | Establish safe startup with multiple users on one kernel under arbitrary scheduling delays. Check endpoints, forbidden mappings and peer progress. |
 | [M6 · Reuse a verified service](milestones/M6.md) | Have another developer integrate the unchanged service into a second workload. Vary the workload and transport separately. |
 | [M7 · Compose services](milestones/M7.md) | Misconnect a broker while the read still satisfies its contract. Determine whether a wrong reply was prevented or only detected. |

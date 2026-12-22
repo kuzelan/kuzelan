@@ -29,7 +29,7 @@ def bind_boot(boot):
         rights = ["read", "write", "execute"] if i < 5 else ["read", "write"]
         require(p["rights"] == rights and p["cached"] is True and slots[slot]["pa"] == p["pa"]
                 and slots[slot]["va"] == va and slots[slot]["asid"] == 1
-                and p["pa"] not in frames and not 0x60250000 <= p["pa"] < 0x60260000,
+                and p["pa"] not in frames and not policy.layout.BASE <= p["pa"] < policy.layout.BASE + (1 << policy.layout.BITS),
                 "initialiser boot frame")
         frames.add(p["pa"])
 

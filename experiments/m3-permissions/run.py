@@ -140,21 +140,29 @@ def comparison(m2, before, *, prove=False):
         print("Kernel correspondence and A64 semantics remain trusted. V2 is comparison only.")
 
 
-def measure_single(m2, before, *, extra=False):
+def sdk_guest(m2, work):
     import cpu_profile
     import single_build
+
+    _, board, tools = prepare(m2, work, "release", guest_abi.KERNEL)
+    guest_abi.profile((board / "include/kernel/gen_config.h").read_bytes())
+    single_build.build(m2, work)
+    image = work / "loader.img"
+    image.write_bytes(cpu_profile.restrict(image.read_bytes()))
+    return dict(**tools, config_sha256=guest_abi.HEADER, kernel_payload_sha256=cpu_profile.KERNEL)
+
+
+def measure_single(m2, before, *, extra=False, guest=sdk_guest):
+    import cpu_profile
     import single_observer
     import single_policy
     import single_proof
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        _, board, tools = prepare(m2, work, "release", guest_abi.KERNEL)
-        guest_abi.profile((board / "include/kernel/gen_config.h").read_bytes())
-        single_build.build(m2, work)
+        tools = guest(m2, work)
         image = work / "loader.img"
-        payload = cpu_profile.restrict(image.read_bytes())
-        image.write_bytes(payload)
+        payload = image.read_bytes()
         if extra:
             import grant
             payload, spec = grant.specimen(payload)
@@ -177,9 +185,9 @@ def measure_single(m2, before, *, extra=False):
         challenge_single(live, spec)
         proof = single_proof.prove(runpy.run_path(str(HOST_RUNNER)), payload, live["boot"])
     require(source_hashes() == before, "sources changed during handover")
-    return dict(**tools, sources=before, builds=builds, config_sha256=guest_abi.HEADER,
+    return dict(**tools, sources=before, builds=builds,
                 loader_sha256=digest, contract_sha256=single_policy.CONTRACT,
-                platform_sha256=cpu_profile.CONTRACT, kernel_payload_sha256=cpu_profile.KERNEL,
+                platform_sha256=cpu_profile.CONTRACT,
                 embedded=spec, live=live, comparison=verdict, proof=proof)
 
 
@@ -227,7 +235,7 @@ def handover(m2, before, *, exercise_grant):
 
 def enforce(m2, before, baseline):
     import enforcement
-    result = enforcement.run(m2, prepare, baseline)
+    result = enforcement.run(m2, prepare, baseline, sdk_guest)
     require(source_hashes() == before, "sources changed during M3.5")
     parent = ROOT / ".evidence/m3"
     parent.mkdir(exist_ok=True, parents=True)

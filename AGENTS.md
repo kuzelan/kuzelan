@@ -10,6 +10,8 @@ Use a separate Git worktree and branch for each new change. Check the current up
 
 ## Small changes
 
+- When local commits are authorised, commit each independently checked milestone increment as it passes, for example M4.1 and M4.2 separately. Split a larger increment into reviewable decisions, builds and evidence where practical. Include the acceptance ID and updated documentation. Keep pushes and publication subject to separate authorisation.
+
 - State behaviour, invariants, trust boundaries, acceptance IDs and reproduction steps first. Prefer one coherent change. Record consequential choices, alternatives and costs. Update docs/STATUS.md after each slice with last checked revision, open assumptions, blockers and exact next verification command.
 - Separate policy and I/O. Use narrow interfaces, explicit errors and least privilege. Validate input, bound resources and define failures at privileged boundaries. Avoid unsafe Rust. Exceptions require a documented safety invariant, minimal scope, targeted tests and independent review.
 - Start with a failing example where practical. Cover success, denial, limits and regressions deterministically. Exhaust small domains where feasible. Save random seeds.

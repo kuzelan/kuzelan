@@ -63,30 +63,7 @@ def build(clean, case):
     return image[:-2*PAGE] + task.ljust(PAGE, b"\0") + INITIAL
 
 
-IMAGES = {
-    "private": "b0f465a94b063846f4a89920dd4c6a2cbbebf1f43d3a76bc66276a86dff6bd30",
-    "write": "c6e1bfe738820b26e6484ed8e61d02eb0f409b09588b7ffb6e6082294262897c",
-    "execute": "a3cd0000778f70d06232422cbcb3ce9bb6cf12e79e7608b8174384500bf51f95",
-    "unmapped": "73b145a2bdcb166fbc80fb5f28abdc9d761c573f4cf8ca16bf29ca9023862c2b",
-    "empty": "41de97762a17eb0af4a906d8d243d3cedb54a39be4e61838de20c730fa0a5954",
-    "signal": "9267cdddbd3b264e6040f5b955824a8a411fc39d67290d7fc69c551498846e7f",
-    "extra": "7fc83107ccdfaaf32caed398ec2b35fd518926f3560f01492e4df371487dc533",
-    "halt": "5789689e8479884abb0548887d40b5a33cf0bf42a863f3ec49afa514f3ae1188",
-    "dc_cvau": "e3970398eed24221f32628cb819ca942fae99807da8979a3ade8efe703bb2ac5",
-    "dc_civac": "4181e990eb66e262c7ce86041d35260208ad7cbe392aa8088755be4922da23f2",
-    "dc_cvac": "c554cc99ce3a45a5351f0a8c2bbab5423a850bd115aa7d6daef5fd6aee054e70",
-    "ic_ivau": "6cb4bb04ee5f07c08b8abd2710f4e65bef32ea9f8c4371a2884c015936faaf62",
-    "ctr": "9b18c4682c769af838f65b10c741e634f90b0729df79ea2f3203dfa51490d98d",
-    "cntpct": "9fd29f2f2958cde414521dbcdc6d77cc60d49e1f210cb9397451a6a493ff9bb8",
-    "cntfrq": "e0fad1eb6f7297414969611149afa4616392dccb367cff35bdd05250d9f4b8d0",
-    "cntp_ctl": "30f4957901f7272086c84086dee504a973f285948d65b2b7e6a575d16ec97459",
-    "cntp_cval": "9d65fa5bf432964422d2d733d9448dad078732a71ef637ba2768041ede9ce701",
-    "cntp_tval": "2d26bd3ee1eeed151ce5e498df576d3c4d7493ffe2d4407fbdd8ab61e3a1a046",
-    "write_ctl": "084a5528a7effc8c0d555816d06641014951ffe956f41bfb7b100fcaea3c8bd1",
-    "write_cval": "9a282949eb4ea0b6e8ce9289d89fdd3cdfdd21ea484ba4cbe1bf8e7dfcca54b9",
-    "write_tval": "446c69812a17bc86d8123bada38b040d539b85a59f44e43c6b442f362210ecea",
-}
-IMAGES["restored"] = IMAGES["signal"]
+IMAGES = guest_abi.layout.IMAGES
 
 
 def inspect(image, case, proof):
