@@ -22,7 +22,14 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             python3 -B tools/documentation/check_docs.py
           else
-            if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push ]] &&
+               { [[ "$BASE" == 0000000000000000000000000000000000000000 ]] ||
+                 ! git cat-file -e "${BASE}^{commit}" 2>/dev/null ||
+                 ! git merge-base --is-ancestor "$BASE" HEAD; }; then
+              if [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]]; then
+                echo "Cannot compare a rewritten default branch to its previous head" >&2
+                exit 1
+              fi
               BASE=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
             fi
             python3 -B tools/documentation/check_docs.py --base "${BASE:?missing comparison base}"

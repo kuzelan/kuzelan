@@ -8,7 +8,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Kuzelan roadmap
 
-**K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M2.7 achieved its reference replay objective. M1, M2, M2.5 and M2.6 remain partial.
+**K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M1, M2, M2.5, M2.6 and M2.7 have met their stated acceptance criteria within their experimental scopes.
 
 **[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is next](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M4–M15 remain proposed.
 
@@ -17,13 +17,13 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 | Milestone | Status | Result |
 | --- | --- | --- |
 | [K0 · Open research foundations](milestones/K0.md) | **Complete** | Local checks and the [source-only review](research/provenance.md#source-release-check) passed. Both independent review findings were fixed and retested. |
-| [M1 · Host read](milestones/M1.md) | Partial | **[Read contract proved](verification/M1.md#claim-boundary).** Changing another tenant’s row cannot change the caller’s result. Swapping rows broke both the test and the proof. |
-| [M2 · Rust boot](milestones/M2.md) | Partial | **[Rust started on seL4](verification/M2.md#reproduction-and-results)** in QEMU. The checker rejected a missing ready marker and accepted the identical rebuild. |
-| [M2.5 · Proof scope](milestones/M2.5.md) | Partial | **[Image substitution detected](verification/M2.5.md#review-and-reproduction-record).** Changing task priority changed the image hash but left the serial output identical. The test compares every byte of all three traces. |
-| [M2.6 · Classic seL4](milestones/M2.6.md) | Partial | **[Classic and Microkit boots compared](verification/M2.6.md#what-verification-changes).** The separate Pi 4B build now checks both the kernel C and configuration header against the proof inputs. |
+| [M1 · Host read](milestones/M1.md) | **Complete** | **[Read contract proved](verification/M1.md#claim-boundary).** Changing another tenant’s row cannot change the caller’s result. Swapping rows broke both the test and the proof. |
+| [M2 · Rust boot](milestones/M2.md) | **Complete** | **[Rust started on seL4](verification/M2.md#reproduction-and-results)** in QEMU. The checker rejected a missing ready marker and accepted the identical rebuild. |
+| [M2.5 · Proof scope](milestones/M2.5.md) | **Complete** | **[Image substitution detected](verification/M2.5.md#review-and-reproduction-record).** Changing task priority changed the image hash but left the serial output identical. [M3 later inspected](verification/M3.md#inspection-result) the original M2 guest's installed rights and rejected the policy match. The changed-priority guest's running priority was not measured. |
+| [M2.6 · Classic seL4](milestones/M2.6.md) | **Complete** | **[Classic and Microkit boots compared](verification/M2.6.md#what-verification-changes).** The separate Pi 4B build now checks both the kernel C and configuration header against the proof inputs. |
 | [M2.7 · Reference kernel proof replay](milestones/M2.7.md) | **Complete** | **[Kernel proofs reproduced](verification/M2.7.md#current-worker-attempt).** All 14 Isabelle sessions passed on the AWS worker. KuzelanAudit checked six named facts. |
 
-The status column tracks milestone acceptance. A **partial** milestone can already have a verified result within a narrower scope. The [verification matrix](verification/placement.md) shows exactly what was tested, proved or assumed.
+The status column tracks each milestone's stated acceptance criteria. **Complete** applies to the bounded experiment or review, not to a deployed system or every dependency it identified. The [verification matrix](verification/placement.md) shows exactly what was tested, proved or assumed.
 
 [E1](verification/M2-followup.md#pi-boot) boots the unchanged Pi reference on a local 8 GiB model and [tests frame allocation](verification/M2-followup.md#root-task-memory). No QEMU guest runs the M1 service or inherits the Pi kernel proof. The [updated audit](verification/M2-followup.md#proof-records) passed a fresh AWS replay after the directory move. The [earlier result](verification/M2.7.md#rechecking-the-archived-result) remains tied to the archived bundle. The [four-thread local replay and live interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open. Apply the [replay policy](verification/README.md#kernel-replay-policy) before reusing evidence.
 
