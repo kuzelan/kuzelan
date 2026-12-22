@@ -30,6 +30,7 @@ jobs:
       - run: python3 -B tools/command/test_command.py
       - run: ./kuzelan m1 setup
       - run: ./kuzelan m1 all
+      - run: ./kuzelan m4.1 all
       - name: Install QEMU for the Arm boot experiment
         run: |
           sudo apt-get update
