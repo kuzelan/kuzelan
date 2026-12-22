@@ -9,26 +9,35 @@ import tempfile
 import host
 
 
-def build_sources(m3):
-    paths = [host.HERE / name for name in ("roles.py", "service.rs", "service.ld")]
-    return {**m3["source_hashes"](), **host.inputs(),
+def build_sources():
+    paths = [host.HERE / name for name in ("roles.py", "service.rs", "service.ld", "guests.py", "relay.py", "oracle.py", "m4_2_helpers.py")]
+    return {**host.inputs(),
             **{str(p.relative_to(host.ROOT)): host.sha256(p.read_bytes()).hexdigest() for p in paths}}
 
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m4.2", description=__doc__)
-    parser.add_argument("action", choices=("check", "host", "build"))
+    parser.add_argument("action", choices=("check", "host", "build", "all"))
     action = parser.parse_args().action
     record = host.run(full=action != "check")
     directory = Path(tempfile.mkdtemp(dir=host.ROOT / ".evidence/m4.2"))
-    if action == "build":
-        m3 = runpy.run_path(str(host.HERE.parent / "m3-permissions/run.py"))
-        m2 = runpy.run_path(str(m3["BOOT_RUNNER"]))
-        import roles
-        before = build_sources(m3)
+    if action in ("build", "all"):
+        before = build_sources()
         with tempfile.TemporaryDirectory(dir=directory) as tmp:
-            roles.checked(m2, Path(tmp))
-        host.require(before == build_sources(m3), "build sources changed")
+            work = Path(tmp)
+            if action == "all":
+                import sys
+                sys.path.insert(0, str(host.HERE.parent / "m3-permissions"))
+                sys.path.insert(0, str(host.HERE.parent / "m4.0-platform"))
+                import probe_guest
+                from m4_2_helpers import evidence
+                record["live"] = evidence(probe_guest, work)
+            else:
+                m2 = runpy.run_path(str(host.HERE.parent / "m2-microkit-boot/run.py"))
+                import roles
+                roles.checked(m2, work)
+        host.require(before == build_sources(), "build sources changed")
+        import roles
         record.update(build_sources=before, runtime=roles.PINS)
     path = directory / "ingress.json"
     path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")

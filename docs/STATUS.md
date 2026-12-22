@@ -14,7 +14,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [host checks](verification/M4.2.md) passed at `47230b3`. With the runtime change, `./kuzelan m4.2 build` also reproduced the client and service code twice. The host must preserve the original input. VM enforcement remains open.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [host checks](verification/M4.2.md) passed at `47230b3`. With the runtime change, `./kuzelan m4.2 build` also reproduced the client and service code twice. The host must preserve the original input. The [three-VM live check](verification/M4.2.md#three-vm-enforcement) passed on the M4.2 branch after `fddd029`. Run `./kuzelan m4.2 all` after `./kuzelan m4.0 all`. The host relay is trusted. The upstream kernel rerun and independent production transport remain open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 

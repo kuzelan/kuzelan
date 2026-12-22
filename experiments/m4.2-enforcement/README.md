@@ -25,3 +25,7 @@ the host gate. [Build both roles](roles.py) twice from the same
 [entry and service source](service.rs). Require the two pinned 3,584-byte
 suffixes and check every trial instruction at its designated site.
 These are executable page fragments. Boot and relay evidence is separate.
+
+## Run the three guests
+
+Run `./kuzelan m4.0 all` first, then `./kuzelan m4.2 all`. The latter needs the local QEMU and source-built kernel evidence. It checks every role image against pinned page hashes, runs 22 embedded permission trials per role, and observes the service result and both client buffers over three fresh three-VM scenarios. Keep the printed `ingress.json` in private `.evidence/`. The debugger sockets are trusted test transport.
