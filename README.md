@@ -22,7 +22,7 @@ The seL4 community has produced machine-checked mathematical proofs of correctne
 
 ### Reusable services with checkable guarantees
 
-Imagine choosing a pre-built storage service, message broker or resource allocator and getting a precise statement of what it does, the conditions it relies on and a way to check the proof yourself.
+Imagine choosing a pre-built storage service, message broker or resource allocator and getting a precise statement of what it does, [the permissions it requires](docs/decisions/0010-permission-contract.md), the conditions it relies on and a way to check the proof yourself.
 
 A storage service might prove that changing another user's data cannot affect the result of your read. A broker might prove that a reply goes only to the request that created it. An allocator might prove that it never hands out more memory than a component's budget allows.
 
@@ -64,7 +64,9 @@ The [M2.7 reference replay](docs/verification/M2.7.md#historical-replay) reprodu
 
 ## Research questions
 
-The [roadmap](docs/ROADMAP.md) starts with the read and boot experiments. The next step is to [inspect the permissions actually installed](docs/milestones/M3.md). Then we can compare the same two callers and service in [separate VMs](docs/milestones/M4.md) and [on a shared core](docs/milestones/M5.md).
+The [roadmap](docs/ROADMAP.md) starts with the read and boot experiments. [M3](docs/milestones/M3.md) uncovered a startup problem. The [debug task](docs/verification/M3.md) sees its code as read-only, yet setup can still write to the same physical memory. The [restricted v3 guest](docs/verification/M3-review.md) passes the current inspection. The task runs with one receive-only capability, and setup has no shared pages with it. The [handover](docs/decisions/0015-v3-baseline.md) uses just one thread. If setup is interrupted, the task has no separate thread on which to start early. Our [assumption rule](docs/verification/README.md#assumption-rule) blocks dependent work when a counterexample remains unresolved.
+
+[M3.3](docs/verification/M3-grant.md) gave a disposable task permission to send as well as receive. It started normally. Inspection caught the extra right and a fresh clean build restored the original permissions. [M3.4](docs/verification/M3-reproduction.md) independently reproduced all three boots. In [M3.5](docs/verification/M3-enforcement.md) the task tried to send. The kernel denied it, accepted it with that extra right and denied it again after restoration. The [independent review](docs/verification/M3-review.md) found a second route to authority. A receive-only task could still change a guest timer. Restricted v3 disables the tested cache and timer operations at boot. The next experiments compare the same callers and service in [separate VMs](docs/milestones/M4.md) and [on a shared core](docs/milestones/M5.md). Before building M4 images or implementing transport, [decide how each guest will enforce its processor policy](docs/milestones/M4.md#platform-prerequisite).
 
 Can another developer [reuse the read service](docs/milestones/M6.md)? Can an independent check catch a [misconnected broker](docs/milestones/M7.md) when both components pass their own tests? The proposed [converter experiment](docs/milestones/M9.md) brings these questions together. We would first convert a document successfully, then substitute hostile code and test what it can read, where it can reply and how the system recovers.
 
@@ -156,6 +158,17 @@ Run `./e1 check` for offline tests. On Apple Silicon with the [E1 prerequisites]
 The [Kuzelan AWS replay](docs/verification/M2.7.md#current-worker-attempt) passed all 14 sessions, including the [six-fact audit](docs/verification/M2-followup.md#proof-records). The result covers the 12-thread Linux proof profile. A full four-thread local replay remains open. The reader requires [libzstd](experiments/m2.7-kernel-proofs/README.md#check-the-tools). After `./m26 setup`, run `./m27 setup` to prepare the local Isabelle environment. Run `./m27 probe` for five HOL controls or `./m27 all` for the resource-intensive classic BCM2711 replay. Review the resulting directory with `python3 -B tools/verification/review_m27.py DIRECTORY` and follow the [independent checks and limitations](docs/verification/M2.7.md#reproduce).
 
 If your machine lacks the memory or time for this replay, an [optional AWS worker](docs/verification/aws.md) can run Isabelle on a disposable Linux host. Run `./m27 aws test` offline to exercise the controller. A live launch requires a dedicated account, an explicit spending limit and a separate [review of the returned evidence](docs/verification/aws.md#review-and-recovery). The classic Pi kernel remains the proof target.
+
+## Inspect permissions and test enforcement in M3
+
+After `./m1 setup` and `./m2 setup` run `./m3 all`. The [primary experiment](experiments/m3-permissions/README.md) runs the unit tests, debug regression, three-boot restricted v3 comparison and live permission trials. It derives a local kernel image from the pinned SDK and keeps the original kernel as a control. See [M3.6–M3.9](docs/verification/M3-review.md) for the current hashes and proof limits.
+
+- `./m3 inspect` reproduces the [original debug rejection](docs/verification/M3.md) and returns 2.
+- `./m3 grant` reproduces [M3.3](docs/verification/M3-grant.md). Expect PASS → REJECT → PASS. Both clean boots must pass inspection and proof. The middle boot must expose extra send in task slot 1. Follow the [M3.4 procedure](docs/verification/M3-reproduction.md#reproduce) to check the traces and challenge a missing observation.
+- `./m3 enforce` repeats the [live trials](docs/verification/M3-enforcement.md). Check direct memory accesses, the empty slot, the signal result, processor traps and debug authority in disposable VMs.
+- `./m3 single` runs just the [clean v3 baseline](docs/verification/M3-single.md), including the handover proof and controls.
+
+For historical comparison, `./m3 compare` runs the v2 tests, inspection and [scheduler-dependent proof](docs/verification/M3-scheduling.md). The original `./m3 release` and `./m3 prove` commands still target v2.
 
 ## What the proof covers
 

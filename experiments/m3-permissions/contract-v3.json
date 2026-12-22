@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "target": "Microkit 2.4.0 release kernel and runtime, qemu_virt_aarch64, one vCPU, single user TCB",
+  "behaviour": "Enter Rust with clean integer state. Set the private marker once and wait directly on slot 1.",
+  "at": ["return from self-Configure", "task entry", "idle after init"],
+  "unlisted": "deny",
+  "incomplete": "unknown",
+  "handover": {
+    "threads": 1,
+    "return_pc": "0x4000c0",
+    "entry_pc": "0x400200",
+    "entry_sp": "0xffffffe000",
+    "clear_before_entry": ["x0-x30", "NZCV", "TPIDR_EL0"],
+    "failure": "no task entry",
+    "old_cspace_and_vspace": "detached and unreachable"
+  },
+  "task": {
+    "slots": {"1": {"object": "notification", "rights": ["receive"], "badge": 0}},
+    "bindings": ["cspace", "vspace", "ipc_buffer", "scheduling_context"],
+    "pages": {
+      "text": ["0x400000", "rx"],
+      "data": ["0x401000", "rw"],
+      "stack_low": ["0xffffffc000", "rw"],
+      "stack_high": ["0xffffffd000", "rw"],
+      "ipc_buffer": ["0xfffffff000", "rw"]
+    },
+    "priority": 0, "maximum_priority": 0, "budget_us": 1000, "period_us": 1000
+  },
+  "forbidden": ["second user TCB", "notification binding", "send", "address-space invocation", "debug calls", "fault handlers", "shared user frames", "writable executable pages", "return to setup authority"]
+}

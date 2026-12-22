@@ -35,6 +35,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-arm libzstd1
       - run: ./m2 setup
       - run: ./m2 all
+      - name: Check M3 debug and stock rejection, restricted v3 proofs, grant restoration and live enforcement
+        run: ./m3 all
       - name: Check M2.5 SDK profiles and image substitution
         run: python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
       - name: Compare classic seL4 and the Pi reference kernel
@@ -47,3 +49,19 @@ jobs:
         run: |
           ./m27 check
           ./m27 aws test
+  comparison:
+    name: M3 historical v2 comparison
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./m1 setup
+      - name: Install QEMU for the Arm comparison
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-arm
+      - run: ./m2 setup
+      - run: ./m3 compare

@@ -16,6 +16,8 @@ Use this method within the relevant milestone. In [M4](../milestones/M4.md) and 
 
 ## Common experiment
 
+Start with the [v3 handover](../decisions/0015-v3-baseline.md) and [platform policy](../decisions/0016-platform-authority.md). Check effective processor state for each user and context switch. For every later layout, inventory the principals that can run while authority changes. Re-establish safe entry under arbitrary scheduling delays at boot, restart and reassignment. Record which proof obligations change with a new peer, core or device. Use [v2](../verification/M3-scheduling.md) for comparison only.
+
 Write the expected policy independently of the configuration generator and the transport. Record the caller, authorised object, invocation, return route, message and queue bounds, execution budget and who can change each binding. Use synthetic data. Keep workload, policy and total resource budget fixed where possible. Record unavoidable differences, including the cost of extra kernels and relays.
 
 Use the [M1 table](../milestones/M1.md#contract) as an oracle for the data operation. For each communicating layout, reproduce A0 → 11, B0 → 22, and A2 → Missing. Require Denied when A claims B, both with B0 present and with B0 absent. Swap the sender bindings. For a broker, run the [M7 misbinding control](../milestones/M7.md#misbinding-control) and require the independent check to name the wrong connection. Restore the policy and repeat. Distinguish preventing a disclosure from detecting one after delivery.

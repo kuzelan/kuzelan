@@ -19,7 +19,14 @@ Kuzelan explores how formally verified seL4 configurations, reusable services an
 | Where is the code and how do I run it? | [Experiment index](../experiments/README.md) → [Shared tools](../tools/README.md) → [Local checks](STATUS.md#reproduce) |
 | What are we building? | [Vision](VISION.md) → [Architecture](ARCHITECTURE.md) → [Roadmap](ROADMAP.md) |
 | What would a pre-built service need to demonstrate? | [Evidence for a component](verification/README.md#evidence-for-a-pre-built-component) → [Worked host example](verification/M1.md) |
-| How can I check installed permissions? | [Capabilities](architecture/capabilities.md) → [One-task baseline and M3](milestones/M3.md) |
+| Which assumptions block progress? | [Project rule](verification/README.md#assumption-rule) → [Scheduling example](verification/M3-scheduling.md#assumption-review) |
+| How was the two-thread comparison verified? | [Decision 0012](decisions/0012-initialiser-proof.md) → [Initialiser proof](verification/M3-initialiser.md) → [Scheduling proof](verification/M3-scheduling.md) |
+| Can setup avoid depending on scheduler order? | [V3 baseline](decisions/0015-v3-baseline.md) → [Single-thread proof and comparison](verification/M3-single.md) |
+| Can startup look normal with excess permissions? | [M3.3 extra grant and restoration](verification/M3-grant.md) |
+| Can another reviewer reproduce the result and catch a missing observation? | [M3.4 independent reproduction](verification/M3-reproduction.md) |
+| What happened when the task tried a forbidden operation? | [M3.5 live trials](verification/M3-enforcement.md) → [Acceptance criteria](milestones/M3.md#demonstrate-permission-enforcement) |
+| Can a task do anything without a capability? | [Processor authority](decisions/0016-platform-authority.md) → [M3.6–M3.9 review, results and current hashes](verification/M3-review.md) |
+| How can I check installed permissions? | [Capabilities](architecture/capabilities.md) → [M3](milestones/M3.md) → [Debug rejection](verification/M3.md) → [V3 inspection](verification/M3-single.md) |
 | How does the service identify its caller? | [M4 VM relay](milestones/M4.md) → [M5 local endpoints](milestones/M5.md) |
 | Can I reuse a service safely? | [M6 independent integration](milestones/M6.md) → [M7 misbinding control](milestones/M7.md#misbinding-control) |
 | What if the converter is compromised? | [M9 workload](milestones/M9.md) → [Threat model](security/THREAT-MODEL.md) |

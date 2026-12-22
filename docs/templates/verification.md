@@ -19,7 +19,7 @@ Give the revision or digest, target, toolchain, procedure and expected failure c
 
 ## Placement and assumptions
 
-Give the current acceptance ID, [execution layout](../research/placement.md), trust boundary and dependency versions. For each assumed property name its provider, a failure control and the conclusion that remains open. Link the [matrix](../verification/placement.md) and distinguish a conditional model result from observations on the running system.
+Give the current acceptance ID, [execution layout](../research/placement.md), trust boundary and dependency versions. Apply the [assumption rule](../verification/README.md#assumption-rule). For each premise name its owner, supported range, failure control and affected acceptance IDs. Record the proof or removal of design premises, the external gaps and the evidence needed to unblock any counterexample. Link the [matrix](../verification/placement.md) and distinguish a conditional model result from observations on the running system.
 
 ## Observations
 

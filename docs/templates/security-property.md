@@ -19,4 +19,4 @@ Link a specific verification record. Describe a concrete violation and the check
 
 ## Assumptions and exclusions
 
-Link the threat model and explain the consequence of a failed assumption. List unresolved risks and the next check.
+Link the threat model and apply the [assumption rule](../verification/README.md#assumption-rule). Identify every dependent claim blocked by a counterexample. List unresolved risks and the next check.

@@ -21,6 +21,10 @@ The [M2.6 comparison](M2.6.md) separates two QEMU experiments from a Pi 4B refer
 
 The source digest covers the complete working snapshot including documentation. The local review inventory is stored outside the repository. Do not use a positive historical result to fill a gap for a changed image or proof runner.
 
+The [M3.2 inspection](M3.md#inspection-result) rejected the original debug image even though the installed task and monitor matched the embedded configuration. `./m3 inspect` returns 2. The [M3.2a–e release baseline](M3-release.md) passes with a separate v2 policy and static setup. `./m3 release` returns 0. The [M3.2f–i proof](M3-initialiser.md) covers the compiled initialiser, construction and retirement for this one release image. The [M3.2j–m extension](M3-scheduling.md) derives eligibility from the pinned scheduling rules. The [v3 baseline](M3-single.md) removes the choice between two runnable users. `./m3 all` requires the debug rejection, [M3.3](M3-grant.md) and [M3.5](M3-enforcement.md). Both clean v3 proofs must pass, with a measured rejection of extra send in between. [M3.4](M3-reproduction.md) independently reproduced the comparison and confirmed that a missing observation leaves the result unknown. `./m3 compare` separately reproduces v2. [Decision 0015](../decisions/0015-v3-baseline.md) records the boundary for subsequent milestones.
+
+Use [M3.6–M3.9](M3-review.md) for current image and proof identities. The same primary gate now requires the original processor excess and its denial on restricted v3. Both models bind successful calls to their effects. The observer checks the live trace separately. Each clean run requires the [reviewed proof input](M3-review.md#proof-inputs) and a successful Verus result. The [platform policy](../decisions/0016-platform-authority.md) applies alongside the component contract.
+
 ## How to classify a claim
 
 | Label | What a reviewer should be able to check |
@@ -31,24 +35,41 @@ The source digest covers the complete working snapshot including documentation. 
 | Assumed | A dependency such as authentication or grant issuance must behave correctly. Explain what breaks if it does not. |
 | Unverified | No adequate evidence exists for the proposed claim. Identify the next check. |
 
+## Assumption rule
+
+Apply this rule to every claim and milestone. Record each premise, its owner, the configuration, how it could fail, the evidence and the dependent acceptance IDs. Recheck them when any input or trust boundary changes.
+
+| Source | Required action |
+| --- | --- |
+| External technology | Cite the matching guarantee and its limits. If coverage is missing, record the gap and leave that dependency unverified. |
+| Environment | Define the supported range, justify it and validate it wherever possible. State what the checks cannot see. Reject unsupported configurations. |
+| Kuzelan design | Eliminate the premise or prove it from the lower-level contract before accepting the dependent result. A successful test alone cannot discharge it. |
+| Known counterexample | Block dependent milestones until the design is corrected or the trace is proved unreachable under the justified contract. Retain the failing example, a positive witness and an independent recheck. |
+
+A counterexample can complete an investigation with a negative result. It cannot close a dependent safety claim. Do not remove a supported case, weaken the property or rename a design choice as an environmental restriction to make a proof pass. When an example violates a genuine platform requirement, demonstrate the boundary and keep any configuration admitting it blocked.
+
+For example, [M3.2j–m](M3-scheduling.md#assumption-review) derives setup eligibility, retains examples outside the supported fault and clock model and leaves kernel correspondence explicit. [M3.2n–q](M3-single.md) eliminates this ordering premise for one user thread.
+
 ## Working with incomplete dependencies
 
 A missing upstream proof limits the claim that depends on it. Continue with an explicit model, synthetic tests or a comparison of designs when these can answer a narrower question. Preserve the original acceptance criteria. Describe the assumption, its provider, what could falsify it and the strongest conclusion still blocked. Record any failed assumption even if all local proof obligations pass.
 
-Use the [milestone matrix](placement.md) and [comparison method](../research/placement.md). The matrix uses **Open** for an unverified claim. Track a protocol proof separately from evidence that the implementation, transport and installed permissions realise it. For example, losing every reply could satisfy a no-duplicates rule. Require a successful delivery under stated conditions and bounded failure outside them. Keep all existing proof gates and the pre-IPC [permission check](../milestones/M3.md).
+Use the [milestone matrix](placement.md) and [comparison method](../research/placement.md). The matrix uses **Open** for an unverified claim. Track a protocol proof separately from evidence that the implementation, transport and installed permissions realise it. For example, losing every reply could satisfy a no-duplicates rule. Require a successful delivery under stated conditions and bounded failure outside them. Keep all existing proof gates and the pre-IPC [inspection and enforcement checks](../milestones/M3.md).
 
 ## Evidence for a pre-built component
 
 Assess each claim separately. A service can have a proved read function, a tested parser and an unverified recovery path. Record trust separately from proof status. A trusted dependency is one whose failure can invalidate the claim. Treat untrusted application code as potentially hostile even if it passes all its tests.
 
-For a reusable service, a reviewer should be able to answer four questions.
+For a reusable service, a reviewer should be able to answer six questions.
 
 1. **What is guaranteed?** Name the operation, successful outcome, failure behaviour and exclusions. Include the exact contract and a counterexample it rules out.
 2. **Under what conditions?** List the assumed caller identity, grants, memory model, runtime, resource limits and platform where relevant. Name who establishes each condition and how a reviewer can check it.
 3. **What was checked?** Link the specification, implementation or model, revision, proof tools, reproduction commands, negative controls and outstanding evidence gaps.
-4. **What was installed?** Relate the source to build inputs, binary digest, deployed permissions and update path. A matching checksum establishes byte identity with a reference. A source-level proof still depends on the compiler and build unless separate correspondence evidence covers them.
+4. **Which permissions does it require?** Include [the permission contract](../decisions/0010-permission-contract.md), prohibited access, runtime dependencies and who can change each binding.
+5. **What was installed?** Relate the source to build inputs, binary digest, deployed permissions and update path. A matching checksum establishes byte identity with a reference. A source-level proof still depends on the compiler and build unless separate correspondence evidence covers them.
+6. **What enforces each permission?** Name the enforcement point and show a permitted effect, a specific denial and the result after changing and restoring the right. [M3.5](M3.md#enforcement-evidence) defines the evidence required for the first guest.
 
-For example, [M1](M1.md) proves that changing only the other row cannot affect the result of the executable read. If a broker supplies the wrong identity and a matching grant, the function can follow its contract and still return the wrong person's data. [M3](../milestones/M3.md) checks installed permissions. [M4](../milestones/M4.md) and [M5](../milestones/M5.md) investigate the binding. [M6](../milestones/M6.md) asks a second developer to reuse the service. [M7](../milestones/M7.md) deliberately breaks the binding while checking the local contracts. [M15](../milestones/M15.md) checks deployment. These studies remain open.
+For example, [M1](M1.md) proves that changing only the other row cannot affect the result of the executable read. If a broker supplies the wrong identity and a matching grant, the function can follow its contract and still return the wrong person's data. [M3](../milestones/M3.md) has inspected the original debug and separate release guests. [Live enforcement](M3-enforcement.md) has been tested on the disposable one-task guests. [M4](../milestones/M4.md) and [M5](../milestones/M5.md) investigate the binding. [M6](../milestones/M6.md) asks a second developer to reuse the service. [M7](../milestones/M7.md) deliberately breaks the binding while checking the local contracts. [M15](../milestones/M15.md) checks deployment. These studies remain open.
 
 ## Kernel replay policy
 

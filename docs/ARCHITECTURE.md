@@ -33,6 +33,10 @@ milestones:
 
 The [charter](VISION.md) asks what a compromised application could do on a machine its operator controls. In the proposed [M9 experiment](milestones/M9.md), a broker would identify one synthetic document, a restricted guest would compute one thumbnail and a separate service would check each read. The operator must be able to detect additional rights installed by a loader or an update.
 
+## Component contracts
+
+A component declares both its behaviour and the access it needs. Review permitted objects, operations, forbidden paths and who can change them. Bind those requirements to each deployment and check what was installed. [Decision 0010](decisions/0010-permission-contract.md) records why these are separate inputs. The [M3.1 graph](architecture/capabilities.md#the-m31-contract) and [M3.2 comparison](verification/M3.md#inspection-result) illustrate the difference.
+
 ## When services are connected
 
 A proof for a service is conditional on its inputs and environment. For each condition identify who establishes it and what evidence the operator can check. These examples start with the integer read and explore what a converter would need.
@@ -57,13 +61,15 @@ For A with an A0 grant, the input (A, 0) selects slot [0][0] and returns `Value(
 
 [M2.6](milestones/M2.6.md) starts a Rust child with the upstream C capDL loader and classic seL4. The [Pi kernel reference](verification/M2.6.md) is a separate compile. [E1](verification/M2-followup.md#pi-boot) loads that kernel and a synthetic root task directly on a local 8 GiB QEMU model. All three boot paths remain independent of M1.
 
-The [verification architecture review](decisions/0003-verification-architecture.md) retains Microkit for synthetic experiments. Before implementing IPC, [M3](milestones/M3.md) must compare the rights actually installed on the one-task baseline with an independent policy. If essential state is unobservable, revisit the initialiser and [classic path](decisions/0004-classic-comparison.md).
+The [verification architecture review](decisions/0003-verification-architecture.md) retains Microkit for synthetic experiments. The [v2 comparison](decisions/0011-release-baseline.md) uses the SDK loader, release kernel and runtime with Kuzelan setup. The [initialiser proof](verification/M3-initialiser.md) and [scheduler model](verification/M3-scheduling.md) show that setup remains eligible until self-suspension and outranks the child in the pinned configuration. The [v3 baseline](decisions/0015-v3-baseline.md) builds directly from the SDK and replaces the caller’s own permissions and memory before entering the task. [Its proof](verification/M3-single.md) permits arbitrary scheduling delays. New peers and cores require fresh evidence of safe startup. [M3.3](verification/M3-grant.md) detected and restored a changed permission on v3. [M3.4](verification/M3-reproduction.md) independently reproduced all three observations. [M3.5](verification/M3-enforcement.md) observed the release kernel deny, accept and again deny the same request as that right changed. If essential state is unobservable, revisit the initialiser and [classic path](decisions/0004-classic-comparison.md).
+
+The [restricted v3 baseline](decisions/0016-platform-authority.md) adds an independent processor policy. The SDK kernel remains a control. A locally derived kernel removes the tested cache and timer exports at boot. [M3.6–M3.9](verification/M3-review.md) checks effective settings, repeats the trials and binds both model proofs to the sequence of successful operations.
 
 ## Component placement
 
 Use the [same comparison method](research/placement.md) for the [M4 virtual machines](milestones/M4.md) and [M5 shared core](milestones/M5.md). Keep the caller, permitted operation and reply owner fixed. For example, A's request for B0 must still be denied when the service moves from a separate virtual machine to a protection domain sharing A's core. The two layouts may rely on different mechanisms to establish A's identity.
 
-We can model communication while a platform guarantee remains an explicit assumption. Record what the model requires, how to test that assumption and what fails if it is false. The [evidence matrix](verification/placement.md) separates these results from evidence about each running configuration. Repeat the permission inspection in each configuration.
+We can model communication while a platform guarantee remains an explicit assumption. Record what the model requires, how to test that assumption and what fails if it is false. The [evidence matrix](verification/placement.md) separates these results from evidence about each running configuration. Repeat the permission inspection and enforcement tests in each configuration.
 
 ## Proposed request path
 

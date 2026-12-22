@@ -26,4 +26,4 @@ Identify upstream components, applicable proofs, licences and reasons to adapt o
 
 ## Exit and limits
 
-Name the independent reproduction procedure and what evidence would support, refute or leave the claim open. Identify remaining assumptions, any reusable result and whether it belongs upstream. Link the roadmap and relevant decisions.
+Name the independent reproduction procedure and what evidence would support, refute or leave the claim open. Apply the [assumption rule](../verification/README.md#assumption-rule) and identify blocked acceptance IDs. Record any reusable result and whether it belongs upstream. Link the roadmap and relevant decisions.

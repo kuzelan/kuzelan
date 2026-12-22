@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "target": "Microkit 2.4.0 release kernel and runtime, qemu_virt_aarch64, single vCPU, static Kuzelan setup",
+  "behaviour": "Rust init changes its private marker once and returns. Wait directly for notifications.",
+  "at": ["task entry", "idle after init"],
+  "unlisted": "deny",
+  "incomplete": "unknown",
+  "task": {
+    "slots": {"1": {"object": "notification", "rights": ["receive"], "badge": 0}},
+    "bindings": ["cspace", "vspace", "ipc_buffer", "scheduling_context"],
+    "pages": {
+      "text": ["0x200000", "rx"],
+      "data": ["0x201000", "rw"],
+      "stack_low": ["0xffffffc000", "rw"],
+      "stack_high": ["0xffffffd000", "rw"],
+      "ipc_buffer": ["0xfffffff000", "rw"]
+    },
+    "priority": 0, "maximum_priority": 0, "budget_us": 1000, "period_us": 1000
+  },
+  "initialiser": {
+    "state": "inactive",
+    "slots": {"1": {"object": "own_tcb", "rights": ["thread_control"]}},
+    "bindings": ["cspace", "vspace", "ipc_buffer", "scheduling_context"],
+    "pages": {
+      "text": ["0x400000", "rx"],
+      "plan": ["0x401000", "r"],
+      "stack": ["0x402000", "rw"],
+      "ipc_buffer": ["0x405000", "rw"],
+      "boot_info": ["0x406000", "rw"]
+    },
+    "boot_cnode": "unreachable from all user roots"
+  },
+  "forbidden": ["notification binding", "send", "address-space invocation", "debug calls", "fault handlers", "shared user frames", "writable executable pages", "resuming setup"],
+  "changes": {
+    "construction": ["initialiser before retirement", "kernel", "observer"],
+    "after_retirement": ["kernel", "observer"],
+    "wait_state": ["task via kernel receive"]
+  }
+}

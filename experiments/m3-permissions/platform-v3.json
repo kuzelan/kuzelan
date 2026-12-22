@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "scope": "Single user thread, no VCPU object, one virtual Cortex-A53. Apply alongside contract-v3.json.",
+  "at": ["boot", "before", "landing", "entry", "wait"],
+  "unlisted": "unassessed",
+  "incomplete": "unknown",
+  "deny_el0": [
+    "dc_cvau", "dc_civac", "dc_cvac", "ic_ivau", "ctr",
+    "cntpct", "cntfrq", "cntp_ctl", "cntp_cval", "cntp_tval",
+    "write_ctl", "write_cval", "write_tval"
+  ],
+  "registers": {
+    "SCTLR_EL1": "0x30d51824",
+    "CNTKCTL_EL1": "0x0",
+    "CNTHCTL_EL2": "0x0",
+    "HCR_EL2": "0xce38103b",
+    "PMUSERENR_EL0": "0x0",
+    "CNTP_CTL_EL0": "0x0",
+    "CNTP_CVAL_EL0": "0x0"
+  }
+}

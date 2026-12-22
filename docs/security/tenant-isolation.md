@@ -34,7 +34,7 @@ The [threat model](THREAT-MODEL.md) assumes a trustworthy issuer. A falsely issu
 
 | Larger claim | Missing evidence |
 | --- | --- |
-| A client cannot bypass the read | Apply the [M3 permission comparison](../milestones/M3.md) to [M4 VM channels](../milestones/M4.md) and [M5 local endpoints](../milestones/M5.md). Check the [kernel boundary](../architecture/kernel.md) in each layout. |
+| A client cannot bypass the read | Preserve the [v3 baseline and single-thread proof](../verification/M3-single.md), retain the [independently reproduced inspection](../verification/M3-reproduction.md) and repeat the [live enforcement tests](../verification/M3-enforcement.md) for the actual service. Apply the [M3 permission comparison](../milestones/M3.md) to [M4 VM channels](../milestones/M4.md) and [M5 local endpoints](../milestones/M5.md). Check the [kernel boundary](../architecture/kernel.md) in each layout. |
 | A reused service still reads for the intended caller | [M6 service contract](../milestones/M6.md) and [M7 check for a wrong binding](../milestones/M7.md) |
 | A later invocation cannot reuse an earlier grant or receive its reply | [Guest lifetime](../architecture/guest-runtime.md) and [M8 failure cases](../milestones/M8.md) |
 | A compromised converter cannot read a second document | [M9 experiment](../milestones/M9.md) with allowed conversion and denied access |
