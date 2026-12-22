@@ -32,6 +32,7 @@ jobs:
       - run: ./kuzelan m1 all
       - run: ./kuzelan m4.0 check
       - run: ./kuzelan m4.1 all
+      - run: ./kuzelan m4.2 host
       - name: Install QEMU for the Arm boot experiment
         run: |
           sudo apt-get update

@@ -181,6 +181,7 @@ For historical comparison, `./kuzelan m3 compare` runs the v2 tests, inspection 
 
 - [M4.0](experiments/m4.0-platform/README.md) builds a provisional seL4 kernel from source. After M1, M2 and M4.0 setup, run `./kuzelan m4.0 all` to reproduce the four build cases and the one-task QEMU checks. Review [when to remove the patch and what to repeat](docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge).
 - [M4.1](experiments/m4.1-callers/README.md) models two callers sharing a service. After M1 setup, run `./kuzelan m4.1 all` for the verified Rust transitions and reply traces in both orders. The model assumes intact port bindings. The three-VM transport remains open.
+- [M4.2](experiments/m4.2-enforcement/README.md) checks every two-byte request against the service policy. Run `./kuzelan m4.2 host` after M1 setup.
 
 ## What the proof covers
 

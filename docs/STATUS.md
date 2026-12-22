@@ -14,7 +14,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** Starting from `87fcaef`, retain the trusted host and one user per VM. The relay and guest tests are pending. Recheck the baseline with `./kuzelan m4.0 all`.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** On `83c26be` plus the [host checks](verification/M4.2.md), the service input proof and three failure controls passed. Run `./kuzelan m4.2 host`. The host must preserve the original input. VM enforcement remains open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 
