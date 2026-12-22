@@ -12,6 +12,7 @@ path = [
     "experiments/m4.2-enforcement/*.py", "experiments/m4.2-enforcement/*.rs", "experiments/m4.2-enforcement/*.ld",
     "experiments/m4.1-callers/*.py", "experiments/m4.1-callers/*.rs",
     "experiments/m5.0-layout/*.py", "experiments/m5.0-layout/*.xml",
+    "experiments/m5.1-read/*.py", "experiments/m5.1-read/*.rs", "experiments/m5.1-read/*.xml",
     "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
     "tools/**.py", "tools/aws/*.sh",
     "experiments/m1-verified-read/Cargo.toml", "experiments/m1-verified-read/demo.expected",

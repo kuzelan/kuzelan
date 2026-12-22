@@ -16,7 +16,9 @@ def require(condition, message):
         raise Mismatch(message)
 
 
-def inspect(spec):
+def inspect(spec, priorities=None):
+    if priorities is None:
+        priorities = {"A": 1, "B": 1, "service": 2}
     objects = spec["objects"]
     names = {item["name"]: i for i, item in enumerate(objects)}
     require(len(names) == len(objects), "duplicate object name")
@@ -45,7 +47,8 @@ def inspect(spec):
     require(objects[service_ep]["object"] == "Endpoint", "wrong service endpoint type")
 
     users = {}
-    for role, receiver_id, priority in (("A", 3, 1), ("B", 4, 1), ("service", None, 2)):
+    for role, receiver_id in (("A", 3), ("B", 4), ("service", None)):
+        priority = priorities[role]
         root = slots(f"cnode_{role}_root", "CNode")
         require(set(root) == {0} and cap(root, 0, "CNode", role)["object"] == names[f"cnode_{role}"],
                 f"{role}: unexpected root CSpace")

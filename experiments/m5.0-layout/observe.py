@@ -95,8 +95,10 @@ def entry_authority(remote, snapshot, role):
         remote.ok("Qqemu.PhyMemMode:0")
 
 
-def installed(remote, expected_states=None):
+def installed(remote, expected_states=None, priorities=None):
     """Decode effective kernel caps and mappings before the first resume."""
+    if priorities is None:
+        priorities = {"A": 1, "B": 1, "service": 2}
     remote.ok("Qqemu.PhyMemMode:1")
     try:
         walker = Walker(remote.read)
@@ -155,13 +157,14 @@ def installed(remote, expected_states=None):
                         "unexpected user leaf CNode")
                 leaf = walker.slots(child_root["pa"], 1 << child_root["radix"])
                 leaf_root = child_root
-                if priority == 2:
+                if 75 not in leaf:
                     role = "service"
                 else:
-                    require(priority == 1 and leaf[75]["type"] == "endpoint",
-                            "unexpected client priority or call cap")
+                    require(leaf[75]["type"] == "endpoint",
+                            "unexpected client call cap")
                     role = {3: "A", 4: "B"}.get(leaf[75]["badge"] & 63)
                     require(role is not None, "unexpected installed call badge")
+                require(priority == priorities[role], f"{role}: wrong priority")
             require(role not in children, "duplicate installed role")
             space = walker.space(internal[1]["pa"])["pages"]
             require(space[ipc]["pa"] == internal[2]["pa"]
@@ -248,8 +251,11 @@ def qemu_command(qemu_sha):
                "-chardev", "stdio,id=dbg,signal=off", "-gdb", "chardev:dbg"]
 
 
-def capture(directory, qemu_sha):
+def capture(directory, qemu_sha, priorities=None, role_images=None):
     command = qemu_command(qemu_sha)
+    if role_images is None:
+        role_images = {"A": "task.elf", "B": "task.elf",
+                       "service": "task.elf", "monitor": "monitor.elf"}
     client, guest = socket.socketpair()
     with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
                                          stdout=guest, stderr=subprocess.PIPE) as vm:
@@ -259,9 +265,8 @@ def capture(directory, qemu_sha):
             remote.deadline = time.monotonic() + 30
             remote.stop("?")
             breakpoint(remote, START_THREADS)
-            snapshot = installed(remote)
-            fingerprints = {role: entry_bytes(directory / ("monitor.elf" if role == "monitor"
-                                                                 else "task.elf"))
+            snapshot = installed(remote, priorities=priorities)
+            fingerprints = {role: entry_bytes(directory / role_images[role])
                             for role in snapshot["children"]}
             entries = []
             for _ in range(4):
@@ -291,7 +296,7 @@ def capture(directory, qemu_sha):
             vm.kill()
 
 
-def inject_resume_failure(directory, qemu_sha, ordinal, baseline):
+def inject_resume_failure(directory, qemu_sha, ordinal, baseline, priorities=None):
     """Replace one resume CPtr with zero immediately before its kernel call."""
     command = qemu_command(qemu_sha)
     client, guest = socket.socketpair()
@@ -303,7 +308,8 @@ def inject_resume_failure(directory, qemu_sha, ordinal, baseline):
             remote.deadline = time.monotonic() + 30
             remote.stop("?")
             breakpoint(remote, START_THREADS)
-            require(installed(remote) == baseline, "different pre-failure installed state")
+            require(installed(remote, priorities=priorities) == baseline,
+                    "different pre-failure installed state")
             order = ("A", "B", "monitor", "service")
             seen = []
             for i in range(ordinal + 1):
@@ -324,7 +330,7 @@ def inject_resume_failure(directory, qemu_sha, ordinal, baseline):
             require(result[0] == 2, "invalid CPtr did not propagate kernel error")
             states = {role: (2 if i < ordinal else 0)
                       for i, role in enumerate(order)}
-            after = installed(remote, states)
+            after = installed(remote, states, priorities)
             for role in order:
                 before_child = baseline["children"][role].copy()
                 after_child = after["children"][role].copy()
