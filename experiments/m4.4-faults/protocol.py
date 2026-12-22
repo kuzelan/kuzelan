@@ -88,6 +88,8 @@ class HostGate:
         return Identity(pid, socket)
 
     def _role(self, identity):
+        if identity is None:
+            return None
         for role in PORTS:
             if self._observed.get(role) == identity:
                 return role

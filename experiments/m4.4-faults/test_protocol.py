@@ -202,6 +202,60 @@ class GateTests(unittest.TestCase):
                          "missing_observation")
         self.assertFalse(self.gate.observe("B", 5000, 5000).accepted)
 
+    def test_malformed_identity_cannot_claim_fresh_unobserved_a(self):
+        fresh = HostGate()
+        initial = fresh.snapshot()
+        route = Route(7, 0, 0)
+        for pid, socket in ((0, 11), (101, -1), ("101", 11),
+                            (True, 11), (101, False)):
+            with self.subTest(pid=pid, socket=socket):
+                issued = fresh.issue(pid, socket, 0)
+                self.assertEqual((issued.accepted, issued.reason),
+                                 (False, "missing_observation"))
+                for operation in (fresh.deliver, fresh.cancel):
+                    denied = operation(route, pid, socket)
+                    self.assertEqual((denied.accepted, denied.reason, denied.value),
+                                     (False, "wrong_owner", None))
+                self.assertEqual(fresh.snapshot(), initial)
+
+    def test_malformed_identity_cannot_claim_unobserved_b_after_restart(self):
+        old = self.issue(202, 22, 0)
+        self.offer(old, 22)
+        self.assertTrue(self.gate.restart_b().accepted)
+        gap = self.gate.snapshot()
+        self.assertNotIn("B", dict(gap.observations))
+        route = Route(9, 1, 0)
+        issued = self.gate.issue(202, -1, 0)
+        self.assertEqual((issued.accepted, issued.reason),
+                         (False, "missing_observation"))
+        for operation in (self.gate.deliver, self.gate.cancel):
+            denied = operation(route, 202, -1)
+            self.assertEqual((denied.accepted, denied.reason, denied.value),
+                             (False, "wrong_owner", None))
+        self.assertEqual(self.gate.snapshot(), gap)
+        self.assertEqual(self.gate.deliver(old, 202, -1).reason, "wrong_owner")
+        self.assertTrue(self.gate.observe("B", 204, 24).accepted)
+        new = self.issue(204, 24, 0)
+        self.offer(new, 222)
+        self.assertEqual(self.gate.deliver(new, 204, 24).value, 222)
+
+    def test_malformed_identity_cannot_reopen_exhausted_b(self):
+        for generation in range(1, 256):
+            self.assertTrue(self.gate.restart_b().accepted)
+            self.assertTrue(self.gate.observe("B", 1000 + generation,
+                                              1000 + generation).accepted)
+        self.assertEqual(self.gate.restart_b().reason, "generation_exhausted")
+        exhausted = self.gate.snapshot()
+        route = Route(9, 255, 0)
+        self.assertEqual(self.gate.issue(1255, -1, 0).reason,
+                         "missing_observation")
+        for operation in (self.gate.deliver, self.gate.cancel):
+            denied = operation(route, 1255, -1)
+            self.assertEqual((denied.accepted, denied.reason, denied.value),
+                             (False, "wrong_owner", None))
+        self.assertEqual(self.gate.snapshot(), exhausted)
+        self.assertTrue(self.gate.issue(101, 11, 0).accepted)
+
     def test_missing_wrong_and_colliding_observations(self):
         fresh = HostGate()
         self.assertEqual(fresh.issue(101, 11, 0).reason, "missing_observation")
