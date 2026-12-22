@@ -38,3 +38,7 @@ env -u PYTHONPATH ./kuzelan m4.2 all
 ```
 
 The live runner selects the newest M4.0 `probe.json`. Match its manifest digest to the fresh build and to `live.m40_manifest_sha256` in the printed `ingress.json`. Compare the runtime hashes with the standalone build. Check 22 trials on each of four images and 23 exchanges for each of the present, absent and restored stores. Compare the service result and both client buffers. Keep raw records private. The debugger sockets are trusted test transport. Follow the [upstream checklist](../../docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when replacing the temporary patch.
+
+## Swapped port control
+
+After `./kuzelan m4.0 all`, run `./kuzelan m4.2 misbind` for [M4.3](../../docs/verification/M4.3.md). The command reuses the pinned guests and host proof. It runs the unchanged requests through clean and exchanged port assignments with B0 present and absent, then restores the clean assignment. Inspect both wrong connections, every result and both client buffers in the private record. The clients cannot identify the host binding from the raw replies. The independent host comparison reports the mistake after delivery.

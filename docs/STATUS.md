@@ -14,6 +14,8 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
+**[M4.3 · Swapped ports](verification/M4.3.md).** On `research/m4-3` based on `331b2da`, a fresh local `./kuzelan m4.2 misbind` run after `./kuzelan m4.0 all` exchanged the host socket assignments with the same guest images and request bytes. All five 23-request scenarios passed the independent comparison, including clean restoration. A received B0's value or its absence, and B received A0's value. The host comparison identified both wrong connections after delivery; the clients did not. All 16 altered records were rejected. The M4.2 build and live regressions passed on this candidate. Independent read-only review found no material defect in the source and recorded trace. The host observer is trusted.
+
 **[M4.2 · Enforcement](decisions/0018-observed-relay.md).** A [fresh independent repeat](verification/M4.2.md#independent-repeat-after-the-ci-fix) passed at `fcaa7b6` after the standalone CI build fix. The reviewer ran `env -u PYTHONPATH ./kuzelan m4.2 build`, `./kuzelan m4.0 all` and `env -u PYTHONPATH ./kuzelan m4.2 all`, then checked the source-built kernel, role images and 69 live transfers. Hosted verification is pending. The relay trusts the host to preserve the input. The [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) now includes both M4.2 gates. A production transport remains open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
@@ -149,13 +151,15 @@ python3 -B tools/command/test_command.py
 ./kuzelan m2.7 aws test
 ./kuzelan m3 all
 ./kuzelan m3 compare
-./kuzelan m4.0 check
+./kuzelan m4.0 all
 ./kuzelan m4.1 all
 ./kuzelan m4.2 build
+./kuzelan m4.2 all
+./kuzelan m4.2 misbind
 ```
 
 Before committing a change run `python3 -B tools/documentation/check_docs.py --base HEAD`. Full kernel replay follows the [manual policy](verification/README.md#kernel-replay-policy). Use the [AWS review procedure](verification/aws.md#review-and-recovery) to check existing evidence offline.
 
 ## Next action
 
-Use `./kuzelan m4.2 build` to reproduce the CI step after M1 and M2 setup. The next experiment is [M4.3](milestones/M4.md#acceptance-criteria), which swaps the relay bindings. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.
+The next experiment is [M4.4](milestones/M4.md#acceptance-criteria), which challenges delayed, dropped, duplicated and stale replies across restart. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands. The local M4.3 counterexample does not qualify a hostile host or production transport.

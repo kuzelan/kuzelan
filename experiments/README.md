@@ -14,6 +14,7 @@ Choose a question, then open its directory for the code, setup and expected fail
 | Can a source build enforce the processor policy? | [M4.0 · Provisional platform](m4.0-platform/README.md) | `./kuzelan m4.0 check` |
 | Can a delayed reply reach the wrong caller? | [M4.1 · Bounded caller model](m4.1-callers/README.md) | `./kuzelan m4.1 all` |
 | Can a forged request reveal B0? | [M4.2 · Enforcement](m4.2-enforcement/README.md) | `./kuzelan m4.2 build` |
+| What happens if the host swaps caller ports? | [M4.3 · Swapped bindings](m4.2-enforcement/README.md#swapped-port-control) | `./kuzelan m4.2 misbind` after M4.0 |
 
 M1 runs on the host. M2.5 changes a copy of M2. M2.6 builds a second QEMU image and a separate Pi kernel. E1 boots the Pi kernel with a synthetic root task. The M2.7 replay covers the matching kernel C under its assumptions. M3 inspects the quiet M2 image and separately tests a restricted one-task guest. The [verification matrix](../docs/verification/placement.md) shows where each result stops.
 

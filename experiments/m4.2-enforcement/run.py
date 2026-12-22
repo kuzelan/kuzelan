@@ -11,27 +11,28 @@ import host
 
 
 def build_sources():
-    paths = [host.HERE / name for name in ("roles.py", "service.rs", "service.ld", "guests.py", "relay.py", "oracle.py", "m4_2_helpers.py")]
+    paths = [host.HERE / name for name in ("roles.py", "service.rs", "service.ld", "guests.py",
+                                           "relay.py", "oracle.py", "m4_2_helpers.py", "misbinding.py")]
     return {**host.inputs(),
             **{str(p.relative_to(host.ROOT)): host.sha256(p.read_bytes()).hexdigest() for p in paths}}
 
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m4.2", description=__doc__)
-    parser.add_argument("action", choices=("check", "host", "build", "all"))
+    parser.add_argument("action", choices=("check", "host", "build", "all", "misbind"))
     action = parser.parse_args().action
     record = host.run(full=action != "check")
     directory = Path(tempfile.mkdtemp(dir=host.ROOT / ".evidence/m4.2"))
-    if action in ("build", "all"):
+    if action in ("build", "all", "misbind"):
         sys.path.insert(0, str(host.HERE.parent / "m3-permissions"))
         before = build_sources()
         with tempfile.TemporaryDirectory(dir=directory) as tmp:
             work = Path(tmp)
-            if action == "all":
+            if action in ("all", "misbind"):
                 sys.path.insert(0, str(host.HERE.parent / "m4.0-platform"))
                 import probe_guest
                 from m4_2_helpers import evidence
-                record["live"] = evidence(probe_guest, work)
+                record["live"] = evidence(probe_guest, work, misbind=action == "misbind")
             else:
                 m2 = runpy.run_path(str(host.HERE.parent / "m2-microkit-boot/run.py"))
                 import roles

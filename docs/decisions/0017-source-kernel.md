@@ -47,6 +47,7 @@ After revising and reviewing the replacement recipe and pins, run the following 
 ./kuzelan m4.1 all
 env -u PYTHONPATH ./kuzelan m4.2 build
 env -u PYTHONPATH ./kuzelan m4.2 all
+env -u PYTHONPATH ./kuzelan m4.2 misbind
 ```
 
-For M4.2 compare the standalone and live runtime hashes, the reviewed clean and extra guest pins, all 88 role trials, the 69 present, absent and restored exchanges, both client buffers, service grants and the six altered trace controls. Have another reviewer repeat the build and live checks from the new revision. Keep raw records private.
+For M4.2 compare the standalone and live runtime hashes, the reviewed clean and extra guest pins, all 88 role trials, the 69 present, absent and restored exchanges, both client buffers, service grants and the six altered trace controls. For M4.3 repeat the clean, exchanged and restored bindings with both stores, identify each wrong socket assignment and distinguish disclosure from detection. Have another reviewer repeat the build and live checks from the new revision. Keep raw records private.

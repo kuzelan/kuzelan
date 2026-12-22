@@ -44,14 +44,17 @@ def transfer(sender, size, frame, ports, service, clients):
                 result=(regs[20], *regs[:3]), receive=(sender.vm.pid, received[0]), buffers=buffers)
 
 
-def scenario(directory, command, env, images, fixture):
+def scenario(directory, command, env, images, fixture, *, binding="clean", check=oracle.verify):
+    require(binding in ("clean", "swapped"), "unknown port binding")
     with ExitStack() as stack:
         def start(role):
             return stack.enter_context(guests.boot(directory, command, env, role, images))
 
         service = start(fixture)
         clients = {"A": start("A"), "B": start("B")}
-        ports = {clients["A"].remote.stream.fileno(): 7, clients["B"].remote.stream.fileno(): 9}
+        expected_ports = (7, 9) if binding == "clean" else (9, 7)
+        ports = {clients["A"].remote.stream.fileno(): expected_ports[0],
+                 clients["B"].remote.stream.fileno(): expected_ports[1]}
         require(len(ports) == 2, "aliased client sockets")
         all_vms = dict(service=service, **clients)
         identities = {name: dict(vm.identity, port=ports.get(vm.remote.stream.fileno()))
@@ -70,9 +73,9 @@ def scenario(directory, command, env, images, fixture):
         for vm in all_vms.values():
             vm.finish()
         records = {name: vm.record for name, vm in all_vms.items()}
-    oracle.verify(fixture == "present", identities, events)
-    print(fixture, len(events), "exchanges. B0", events[1]["receive"][1],
-          "A claiming B", events[3]["receive"][1], flush=True)
+    check(fixture == "present", identities, events)
+    print(fixture, binding, len(events), "exchanges. A/B disclosure candidates",
+          events[4]["receive"][1], events[8]["receive"][1], flush=True)
     return dict(identities=identities, events=events, guests=records)
 
 
