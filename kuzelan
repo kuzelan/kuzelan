@@ -20,6 +20,7 @@ EXPERIMENTS = {
     "m4.4": "m4.4-faults",
     "m5.0": "m5.0-layout",
     "m5.1": "m5.1-read",
+    "m5.2": "m5.2-adversarial",
 }
 
 
