@@ -5,9 +5,9 @@ Two callers ask for key 0. Can changing B’s row affect A’s answer? The host 
 From the repository root with the [host prerequisites](../../README.md#run-locally), run
 
 ```sh
-./m1 setup
-./m1 demo
-./m1 all
+./kuzelan m1 setup
+./kuzelan m1 demo
+./kuzelan m1 all
 ```
 
 A gets `Value(11)`, B gets `Value(22)` and A claiming to be B gets `Denied`. The full check swaps the row in a temporary copy. It must compile, return 22 where 11 was expected and fail the read postcondition. The unchanged original must pass again.
@@ -18,4 +18,4 @@ A gets `Value(11)`, B gets `Value(22)` and A claiming to be B gets `Denied`. The
 
 The theorem concerns return values. It assumes caller identity and grant issuance. It says nothing about timing, IPC or deployed code. The QEMU tasks run separately.
 
-[Launcher](../../m1) · [Milestone](../../docs/milestones/M1.md) · [Wrong-row walkthrough](../../docs/experiments/wrong-row.md) · [Evidence](../../docs/verification/M1.md) · [All experiments](../README.md)
+[Launcher](run.py) · [Milestone](../../docs/milestones/M1.md) · [Wrong-row walkthrough](../../docs/experiments/wrong-row.md) · [Evidence](../../docs/verification/M1.md) · [All experiments](../README.md)

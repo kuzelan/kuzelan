@@ -153,5 +153,5 @@ def selected():
     check(record["recipe"] == sha(Path(__file__)) and record["executable"] == sha(binary)
           and record["archives"] == {k: v[1] for k, v in ARCHIVES.items()}
           and record["sources"] == {k: sha(work / VERSION / "hw/arm" / k) for k in ORIGINAL},
-          "QEMU build drift, rerun ./e1 setup-8g")
+          "QEMU build drift, rerun ./kuzelan e1 setup-8g")
     return binary, record

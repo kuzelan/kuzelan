@@ -16,7 +16,7 @@ milestones:
 
 ## Reproduce
 
-After [local setup](../../README.md#run-locally), run `./m1 negative-control` to isolate the violation or `./m1 all` for the complete before-and-after check. The [runner](../../m1) changes only the selected row in a disposable copy. It leaves the [policy](../milestones/M1.md) intact.
+After [local setup](../../README.md#run-locally), run `./kuzelan m1 negative-control` to isolate the violation or `./kuzelan m1 all` for the complete before-and-after check. The [runner](../../experiments/m1-verified-read/run.py) changes only the selected row in a disposable copy. It leaves the [policy](../milestones/M1.md) intact.
 
 | Observation | Meaning |
 | --- | --- |

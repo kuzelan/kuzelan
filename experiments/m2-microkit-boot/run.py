@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build and observe one Rust Microkit protection domain. Only setup downloads."""
 
 import argparse
@@ -16,7 +15,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 BOOT = Path("experiments/m2-microkit-boot")
 sys.path.insert(0, str(ROOT / BOOT))
 from serial_observer import BootError, CONTROL, READY
@@ -161,7 +160,7 @@ def boot(sdk, evidence, label):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./kuzelan m2", description=__doc__)
     parser.add_argument("action", choices=["setup", "run", "demo", "negative-control", "all"],
                         help="run streams the live serial console until Ctrl+C. demo checks one boot.")
     action = parser.parse_args().action
@@ -183,7 +182,7 @@ def execute(action):
     if action == "setup":
         setup(suffix, checksum)
         return
-    require(ARCHIVE.is_file() and sha(ARCHIVE) == checksum, "missing or invalid SDK, run ./m2 setup")
+    require(ARCHIVE.is_file() and sha(ARCHIVE) == checksum, "missing or invalid SDK, run ./kuzelan m2 setup")
     rustc = run("rustc", "--version", "--verbose")
     require(rustc.startswith(f"rustc {RUST} "), "unexpected Rust version")
     run("rustfmt", "--version")
@@ -208,7 +207,7 @@ def execute(action):
         parent.mkdir(parents=True, exist_ok=True)
         evidence = Path(tempfile.mkdtemp(prefix=action + "-", dir=parent))
         print("Evidence:", evidence.relative_to(ROOT), flush=True)
-        inputs = ["m2"] + [str(BOOT / name) for name in (
+        inputs = ["kuzelan", str(BOOT / "run.py")] + [str(BOOT / name) for name in (
             "task.rs", "system.xml", "serial_observer.py", "test_observe.py", "live.xml", "test_live.py")]
         sources = {p: sha(ROOT / p) for p in inputs}
         if action == "all":

@@ -27,28 +27,29 @@ jobs:
             fi
             python3 -B tools/documentation/check_docs.py --base "${BASE:?missing comparison base}"
           fi
-      - run: ./m1 setup
-      - run: ./m1 all
+      - run: python3 -B tools/command/test_command.py
+      - run: ./kuzelan m1 setup
+      - run: ./kuzelan m1 all
       - name: Install QEMU for the Arm boot experiment
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-arm libzstd1
-      - run: ./m2 setup
-      - run: ./m2 all
+      - run: ./kuzelan m2 setup
+      - run: ./kuzelan m2 all
       - name: Check M3 debug and stock rejection, restricted v3 proofs, grant restoration and live enforcement
-        run: ./m3 all
+        run: ./kuzelan m3 all
       - name: Check M2.5 SDK profiles and image substitution
-        run: python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
+        run: ./kuzelan m2.5 check
       - name: Compare classic seL4 and the Pi reference kernel
         run: |
-          ./m26 setup
-          ./m26 all
+          ./kuzelan m2.6 setup
+          ./kuzelan m2.6 all
       - name: Test Pi observation checks offline
-        run: ./e1 check
+        run: ./kuzelan e1 check
       - name: Test the M2.7 evidence checks
         run: |
-          ./m27 check
-          ./m27 aws test
+          ./kuzelan m2.7 check
+          ./kuzelan m2.7 aws test
   comparison:
     name: M3 historical v2 comparison
     if: github.event_name == 'workflow_dispatch'
@@ -58,10 +59,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: ./m1 setup
+      - run: ./kuzelan m1 setup
       - name: Install QEMU for the Arm comparison
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-arm
-      - run: ./m2 setup
-      - run: ./m3 compare
+      - run: ./kuzelan m2 setup
+      - run: ./kuzelan m3 compare

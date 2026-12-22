@@ -189,8 +189,8 @@ def main():
                    cpp=subprocess.check_output(["/usr/bin/cpp", "--version"], text=True).splitlines()[0],
                    docker=subprocess.check_output(["docker", "--version"], text=True).strip()))
         setup_kernel(monitor)
-        monitor.run("setup", ["./m27", "setup"])
-        monitor.run("all", ["./m27", "all", "--aws-worker"])
+        monitor.run("setup", ["./kuzelan", "m2.7", "setup"])
+        monitor.run("all", ["./kuzelan", "m2.7", "all", "--aws-worker"])
         outputs = list(PROOF.glob("all-*"))
         if len(outputs) != 1 or not (outputs[0] / "verified.json").is_file():
             raise ValueError("missing unique completion record")

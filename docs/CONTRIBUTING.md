@@ -16,7 +16,7 @@ Original Markdown uses [CC BY 4.0](LICENSE). Credit external sources, identify a
 
 ## Organise an experiment
 
-Put runnable code, fixtures and tests together in `experiments/<milestone>-<topic>/`. Link its README from the [experiment index](../experiments/README.md), milestone and verification record. Explain the question, commands from the root, expected success and failure, and what remains outside the evidence. Keep the [shared tools](../tools/README.md) separate. The root Cargo workspace points to the [M1 package](../experiments/m1-verified-read/Cargo.toml).
+Put runnable code, fixtures and tests together in `experiments/<milestone>-<topic>/`. Put the experiment’s command handling in `run.py` and register its public name in the [root launcher](../kuzelan). Keep help usable before setup. Include both files in the relevant input manifests. Review any effect on the [worker bundle](verification/M2.7.md#command-migration). Link its README from the [experiment index](../experiments/README.md), milestone and verification record. Explain the question, commands from the root, expected success and failure, and what remains outside the evidence. Keep the [shared tools](../tools/README.md) separate. The root Cargo workspace points to the [M1 package](../experiments/m1-verified-read/Cargo.toml).
 
 Use `docs/experiments/` for longer walkthroughs such as the [wrong-row exercise](experiments/wrong-row.md). Keep acceptance criteria in `docs/milestones/` and results in `docs/verification/`. Only notes under `docs/` need the properties below. Check licence coverage when adding files.
 
@@ -78,19 +78,20 @@ Status describes the subject of the note. For example, a proved host read still 
 
 ## Check your work
 
-Run from the repository root. After setup also run `./m26 all` for the classic path. Run `./m27 check` on each change.
+Run from the repository root. After setup also run `./kuzelan m2.6 all` for the classic path. Run `./kuzelan m2.7 check` on each change.
 
 ```sh
 python3 -B tools/documentation/check_docs.py --base HEAD
 python3 -B tools/documentation/test_docs.py
-./m1 all
-./m2 all
-./m3 all
-python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
+python3 -B tools/command/test_command.py
+./kuzelan m1 all
+./kuzelan m2 all
+./kuzelan m3 all
+./kuzelan m2.5 check
 ```
 
 The first command checks the working tree including staged, unstaged and untracked files. With `--base`, changes outside `docs/` to non-Markdown files require body edits to status and at least one other surviving documentation page. A template, the legacy M1 redirect, a deletion, metadata, title or whitespace alone cannot satisfy this rule. Use the revision before the first commit for a series. Keep the checked changes together when staging. Reviewers assess relevance and truth.
 
 For an exported tree or a static check run `python3 -B tools/documentation/check_docs.py` without a base. It checks the five properties under `docs/`, reachable notes, and local inline links and heading targets across Markdown files. It skips code examples and does not fetch external URLs. Root instructions retain their own format.
 
-CI checks the full push or pull request against its base. A new branch is compared with the default branch's merge base. A manual run checks the current snapshot. Missing required history fails the comparison. Use the [M1](../README.md#run-locally) and [M2](experiments/rust-boot.md) setups for the [v3 baseline](verification/M3-single.md#reproduce) in M3. The primary gate includes [extra-grant detection and restoration](verification/M3-grant.md) and [live enforcement trials](verification/M3-enforcement.md). Run `./m3 compare` separately when changing shared tools or reproducing [v2](verification/M3-initialiser.md#reproduce). Manual workflow dispatch also runs that comparison in a separate job. Retain the [M2.5 comparison](verification/M2.5.md#image-substitution). Each implementation check also runs in a source export without Git.
+CI checks the full push or pull request against its base. A new branch is compared with the default branch's merge base. A manual run checks the current snapshot. Missing required history fails the comparison. Use the [M1](../README.md#run-locally) and [M2](experiments/rust-boot.md) setups for the [v3 baseline](verification/M3-single.md#reproduce) in M3. The primary gate includes [extra-grant detection and restoration](verification/M3-grant.md) and [live enforcement trials](verification/M3-enforcement.md). Run `./kuzelan m3 compare` separately when changing shared tools or reproducing [v2](verification/M3-initialiser.md#reproduce). Manual workflow dispatch also runs that comparison in a separate job. Retain the [M2.5 comparison](verification/M2.5.md#image-substitution). Each implementation check also runs in a source export without Git.

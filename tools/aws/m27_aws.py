@@ -31,7 +31,8 @@ BOOTSTRAP = ROOT / "tools/aws/m27_bootstrap.sh"
 CLASSIC = "experiments/m2.6-classic-boot"
 REPLAY = "experiments/m2.7-kernel-proofs/replay"
 FILES = (
-    "m27", f"{CLASSIC}/Dockerfile", f"{CLASSIC}/sources.json",
+    "kuzelan", "experiments/m2.7-kernel-proofs/run.py",
+    f"{CLASSIC}/Dockerfile", f"{CLASSIC}/sources.json",
     f"{REPLAY}/Dockerfile", f"{REPLAY}/gate.py", f"{REPLAY}/test_gate.py",
     f"{REPLAY}/generate.sh", f"{REPLAY}/audit/ROOT", f"{REPLAY}/audit/KuzelanAudit.thy",
     f"{REPLAY}/remote_worker.py", "tools/verification/review_m27.py",
@@ -60,7 +61,7 @@ def bundle():
             require(0 < len(data) < 256 * 1024, "unexpected input size")
             entry = tarfile.TarInfo(name)
             entry.size = len(data)
-            entry.mode = 0o755 if name == "m27" else 0o644
+            entry.mode = 0o755 if name == "kuzelan" else 0o644
             tar.addfile(entry, io.BytesIO(data))
     # Match the reader's entire source inventory without widening the upload.
     expected = {name.removeprefix(REPLAY + "/") for name in FILES if name.startswith(REPLAY + "/")}
@@ -632,7 +633,7 @@ def monitor(run, operator=None):
         except (subprocess.TimeoutExpired, RuntimeError) as exc:
             failures += 1
             if failures == 1 or failures % 10 == 0:
-                print("Remote status unavailable. Check ./m27 aws login if expired.", exc, flush=True)
+                print("Remote status unavailable. Check ./kuzelan m2.7 aws login if expired.", exc, flush=True)
             time.sleep(30)
             continue
         if status != last and status:
@@ -734,7 +735,9 @@ def validate(out):
     require(status["exit"] == result["exit"] == 0, "worker failed; inspect retrieved logs")
     require([(s["name"], s["exit"]) for s in result["stages"]] ==
             [(s, 0) for s in ("kernel", "builder", "setup", "all")], "missing or failed execution stage")
-    require(result["stages"][-1]["command"] == ["./m27", "all", "--aws-worker"], "wrong execution")
+    require(result["stages"][-2]["command"] == ["./kuzelan", "m2.7", "setup"] and
+            result["stages"][-1]["command"] == ["./kuzelan", "m2.7", "all", "--aws-worker"],
+            "wrong execution")
     samples = [json.loads(line) for line in (root / "worker/samples.jsonl").read_text().splitlines()]
     require(len(samples) > 4 and result["vcpus"] == 16 and result["peak_bytes"] > 0 and
             result["peak_anon_bytes"] > 0 and result["cpu_s"] > 0 and
@@ -755,7 +758,7 @@ def validate(out):
 
 def main():
     os.umask(0o077)
-    parser = argparse.ArgumentParser(prog="./m27 aws", description=__doc__, allow_abbrev=False)
+    parser = argparse.ArgumentParser(prog="./kuzelan m2.7 aws", description=__doc__, allow_abbrev=False)
     management = ("login", "logout", "budget", "check")
     recovery = ("destroy", "status", "resume", "review")
     parser.add_argument("action", nargs="?", default="all",

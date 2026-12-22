@@ -30,7 +30,7 @@ Whole-milestone review reopened M3 after M3.5. [M3.6–M3.9](../verification/M3-
 
 [M3.2n–M3.2q](../verification/M3-single.md) add a separate single-thread handover and proof before M3.3. Retain the scheduler-dependent v2 proof and its counterexamples for comparison.
 
-[Decision 0015](../decisions/0015-v3-baseline.md) promotes v3 from M3.3 onward after the successful M3.2q review. The original combined gate is now split into primary `./m3 all` and optional `./m3 compare` for v2. No acceptance IDs changed.
+[Decision 0015](../decisions/0015-v3-baseline.md) promotes v3 from M3.3 onward after the successful M3.2q review. The original combined gate is now split into primary `./kuzelan m3 all` and optional `./kuzelan m3 compare` for v2. No acceptance IDs changed.
 
 ## Initial K0 proposals
 

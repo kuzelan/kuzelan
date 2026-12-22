@@ -24,7 +24,7 @@ The trade-off is a critical return path. We check the new instruction page, the 
 
 ## Consequences
 
-- Build v3 directly with the release SDK. Share packaging, ABI decoding and verifier infrastructure. Keep the plan, contract, observations and proof target distinct for each guest. Run `./m3 all` for acceptance and `./m3 compare` to reproduce v2 independently.
+- Build v3 directly with the release SDK. Share packaging, ABI decoding and verifier infrastructure. Keep the plan, contract, observations and proof target distinct for each guest. Run `./kuzelan m3 all` for acceptance and `./kuzelan m3 compare` to reproduce v2 independently.
 - [M3.3](../verification/M3-grant.md) detected extra send in the task’s slot 1 under the unchanged contract, restored the pinned image and replayed its proof. A changed hash alone cannot identify a grant. [M3.4](../verification/M3-reproduction.md) independently reproduced the result. [M3.5](../verification/M3-enforcement.md) exercised separately identified test programs after the v3 handover. Changed images need their own evidence.
 - Start [M4](../milestones/M4.md) from v3 in each VM. Recheck every new transport and authority path. For [M5](../milestones/M5.md) and later configurations, establish safe entry and failure under arbitrary scheduling delays for every new set of principals. Multiple users need a fresh argument. No v3 theorem transfers automatically. Document and justify any exception under the [assumption rule](../verification/README.md#assumption-rule) before accepting dependent claims.
 

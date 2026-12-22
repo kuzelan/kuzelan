@@ -4,10 +4,11 @@ version = 1
 [[annotations]]
 path = [
     ".github/workflows/*.yml", ".gitignore", "Cargo.toml", "Cargo.lock",
-    "rust-toolchain.toml", "m1", "m2", "m26", "m27", "m3",
+    "rust-toolchain.toml", "kuzelan",
+    "experiments/m1-verified-read/run.py", "experiments/m2.7-kernel-proofs/run.py",
     "experiments/m3-permissions/*.py", "experiments/m3-permissions/*.json",
     "experiments/m3-permissions/*.rs", "experiments/m3-permissions/*.ld",
-    "e1", "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
+    "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
     "tools/**.py", "tools/aws/*.sh",
     "experiments/m1-verified-read/Cargo.toml", "experiments/m1-verified-read/demo.expected",
     "experiments/m1-verified-read/src/*.rs",

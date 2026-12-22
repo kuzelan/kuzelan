@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Local M1 gates. Only setup needs network access."""
 
 import argparse
@@ -11,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 M1 = Path("experiments/m1-verified-read")
 TOOLS = ROOT / ".tools"
 RUST = "1.100.1"
@@ -172,7 +171,7 @@ def all_gates():
 if __name__ == "__main__":
     actions = {"setup": setup, "check": check, "demo": demo, "prove": prove,
                "negative-control": negative_control, "all": all_gates}
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./kuzelan m1", description=__doc__)
     parser.add_argument("action", choices=actions)
     action = parser.parse_args().action
     before = digest()

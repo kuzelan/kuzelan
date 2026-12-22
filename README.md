@@ -100,12 +100,19 @@ Open this checkout as an Obsidian vault or browse the [engineering guide](docs/R
 
 ## Run locally
 
-Use native Apple Silicon macOS or x86-64 Linux, Python 3.10+, rustup with its proxies on PATH, a system linker, curl and unzip. Run from the repository root. Only setup needs network access. It installs Rust 1.100.1 with Clippy and rustfmt under `.tools` and checks the SHA-256 of the [Verus release](https://github.com/verus-lang/verus/releases/tag/release/0.2026.12.13.c2ee748) before extraction. This release bundles Z3 4.16.0. Do not disable OS security settings. No Cargo dependencies.
+Use `./kuzelan EXPERIMENT ACTION` from the repository root. The [command](kuzelan) needs only Python 3.10+ to list experiments. Each [experiment directory](experiments/README.md) contains its own `run.py`, prerequisites and checks. Use the milestone number as written, including the dot in `m2.6` and `m2.7`.
 
 ```sh
-./m1 setup
-./m1 demo
-./m1 all
+./kuzelan --help
+./kuzelan m3 --help
+```
+
+For M1 use native Apple Silicon macOS or x86-64 Linux, rustup with its proxies on PATH, a system linker, curl and unzip. Only M1 setup needs network access. It installs Rust 1.100.1 with Clippy and rustfmt under `.tools` and checks the SHA-256 of the [Verus release](https://github.com/verus-lang/verus/releases/tag/release/0.2026.12.13.c2ee748) before extraction. This release bundles Z3 4.16.0. Do not disable OS security settings. No Cargo dependencies.
+
+```sh
+./kuzelan m1 setup
+./kuzelan m1 demo
+./kuzelan m1 all
 ```
 
 The [expected output](experiments/m1-verified-read/demo.expected) includes these cases.
@@ -116,15 +123,15 @@ B reads key 0 -> Value(22)
 A claims B -> Denied
 ```
 
-Try `./m1 negative-control`. In a disposable copy the read returns 22 to A. The test and the proof must both detect the mistake. An unrelated compiler failure cannot pass this check.
+Try `./kuzelan m1 negative-control`. In a disposable copy the read returns 22 to A. The test and the proof must both detect the mistake. An unrelated compiler failure cannot pass this check.
 
 | Command | Gate |
 | --- | --- |
-| `./m1 check` | Format, Clippy with warnings denied, frozen build and five named tests. Cargo's frozen mode locks dependencies and runs offline. |
-| `./m1 prove` | Verify [core.rs](experiments/m1-verified-read/src/core.rs) in full with `--no-cheating`. Check exact counts and per-function SMT results. |
-| `./m1 demo` | Build and run the fixed cases. Compare exact stdout to [demo.expected](experiments/m1-verified-read/demo.expected) and reject a tenant argument. |
-| `./m1 negative-control` | Swap the row index in a temporary source copy. Require a successful build, the specific 22 versus 11 failure and only the read postcondition failure. |
-| `./m1 all` | Run check, prove and demo, then the control, check the source digest and repeat all positive gates on the original. Any missing or unexpected result fails the gate. |
+| `./kuzelan m1 check` | Format, Clippy with warnings denied, frozen build and five named tests. Cargo's frozen mode locks dependencies and runs offline. |
+| `./kuzelan m1 prove` | Verify [core.rs](experiments/m1-verified-read/src/core.rs) in full with `--no-cheating`. Check exact counts and per-function SMT results. |
+| `./kuzelan m1 demo` | Build and run the fixed cases. Compare exact stdout to [demo.expected](experiments/m1-verified-read/demo.expected) and reject a tenant argument. |
+| `./kuzelan m1 negative-control` | Swap the row index in a temporary source copy. Require a successful build, the specific 22 versus 11 failure and only the read postcondition failure. |
+| `./kuzelan m1 all` | Run check, prove and demo, then the control, check the source digest and repeat all positive gates on the original. Any missing or unexpected result fails the gate. |
 
 Each command prints exits and a source digest covering paths, executable bits and file contents, including untracked additions. Root Git, tool, evidence, build and vault state directories (`.git`, `.tools`, `.evidence`, `target`, `.obsidian`, `.trash`) and Finder metadata are excluded. Every documentation note remains in scope. Keep generated logs in .evidence. To check a clean revision, export it with `git archive HEAD` into an empty directory, then run setup and all there.
 
@@ -133,42 +140,42 @@ Each command prints exits and a source digest covering paths, executable bits an
 Use native Apple Silicon with QEMU 11.1.3 or Ubuntu 24.04 x86-64 with QEMU 8.2.2. See the [boot recipe](docs/experiments/rust-boot.md) for prerequisites and the [coverage record](docs/verification/M2.md) for the exact tested configuration.
 
 ```sh
-./m2 setup
-./m2 run
+./kuzelan m2 setup
+./kuzelan m2 run
 ```
 
 Watch the terminal for the **KUZELAN OS** banner and `KUZELAN:M2:RUST:HEARTBEAT 1`, then 2, 3 and so on. The Rust task prints these inside QEMU. Press **Ctrl+C** to stop. The serial console is read-only.
 
-Use `./m2 demo` for the five-second startup check. Its quiet image prints `KUZELAN:M2:RUST:READY` once. The launcher stops QEMU and displays the captured trace. Run `./m2 all` to test the observer and live console, reject a control image and check that a clean rebuild matches the original. Local acceptance traces and reports go under `.evidence/m2/`. M2 does not run the M1 service.
+Use `./kuzelan m2 demo` for the five-second startup check. Its quiet image prints `KUZELAN:M2:RUST:READY` once. The launcher stops QEMU and displays the captured trace. Run `./kuzelan m2 all` to test the observer and live console, reject a control image and check that a clean rebuild matches the original. Local acceptance traces and reports go under `.evidence/m2/`. M2 does not run the M1 service.
 
 ## Check the M2.5 architecture decision
 
-After M2 setup run `python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v`. It inspects the pinned SDK and boots three disposable copies. The test requires identical serial bytes across all three boots, a different image hash for the priority change and a matching clean rebuild. See the [verification review](docs/milestones/M2.5.md) and [decision for M3](docs/decisions/0003-verification-architecture.md).
+After M2 setup run `./kuzelan m2.5 check`. It inspects the pinned SDK and boots three disposable copies. The test requires identical serial bytes across all three boots, a different image hash for the priority change and a matching clean rebuild. See the [verification review](docs/milestones/M2.5.md) and [decision for M3](docs/decisions/0003-verification-architecture.md).
 
 ## Compare classic seL4 in M2.6
 
-After M2 setup, start a trusted local Docker daemon. Run `./m26 setup` once, then `./m26 demo` to see the separate capDL loader and Rust child. Run `./m26 all` for the real control, clean rebuild, Pi 4B kernel build and Microkit cost comparison. The Pi build must reproduce the C and configuration header digests pinned by M2.7. Read the [evidence](docs/verification/M2.6.md) and [decision](docs/decisions/0004-classic-comparison.md). Neither QEMU image has a matching system proof.
+After M2 setup, start a trusted local Docker daemon. Run `./kuzelan m2.6 setup` once, then `./kuzelan m2.6 demo` to see the separate capDL loader and Rust child. Run `./kuzelan m2.6 all` for the real control, clean rebuild, Pi 4B kernel build and Microkit cost comparison. The Pi build must reproduce the C and configuration header digests pinned by M2.7. Read the [evidence](docs/verification/M2.6.md) and [decision](docs/decisions/0004-classic-comparison.md). Neither QEMU image has a matching system proof.
 
 ## Boot the Pi reference kernel in E1
 
-Run `./e1 check` for offline tests. On Apple Silicon with the [E1 prerequisites](experiments/e1-pi-boot/README.md#reproduce), run `./e1 setup-8g` and `./e1 memory`. The [root memory experiment](experiments/e1-pi-boot/README.md#root-task-memory) shows how moving the same 4 KiB user image raises ordinary memory available for allocation from 7.83 to 943.83 MiB. It also tests larger layouts.
+Run `./kuzelan e1 check` for offline tests. On Apple Silicon with the [E1 prerequisites](experiments/e1-pi-boot/README.md#reproduce), run `./kuzelan e1 setup-8g` and `./kuzelan e1 memory`. The [root memory experiment](experiments/e1-pi-boot/README.md#root-task-memory) shows how moving the same 4 KiB user image raises ordinary memory available for allocation from 7.83 to 943.83 MiB. It also tests larger layouts.
 
 ## Replay ARM64 kernel proofs in M2.7
 
-The [Kuzelan AWS replay](docs/verification/M2.7.md#current-worker-attempt) passed all 14 sessions, including the [six-fact audit](docs/verification/M2-followup.md#proof-records). The result covers the 12-thread Linux proof profile. A full four-thread local replay remains open. The reader requires [libzstd](experiments/m2.7-kernel-proofs/README.md#check-the-tools). After `./m26 setup`, run `./m27 setup` to prepare the local Isabelle environment. Run `./m27 probe` for five HOL controls or `./m27 all` for the resource-intensive classic BCM2711 replay. Review the resulting directory with `python3 -B tools/verification/review_m27.py DIRECTORY` and follow the [independent checks and limitations](docs/verification/M2.7.md#reproduce).
+The [Kuzelan AWS replay](docs/verification/M2.7.md#current-worker-attempt) passed all 14 sessions, including the [six-fact audit](docs/verification/M2-followup.md#proof-records). The result covers the 12-thread Linux proof profile. A full four-thread local replay remains open. The reader requires [libzstd](experiments/m2.7-kernel-proofs/README.md#check-the-tools). After `./kuzelan m2.6 setup`, run `./kuzelan m2.7 setup` to prepare the local Isabelle environment. Run `./kuzelan m2.7 probe` for five HOL controls or `./kuzelan m2.7 all` for the resource-intensive classic BCM2711 replay. Review the resulting directory with `python3 -B tools/verification/review_m27.py DIRECTORY` and follow the [independent checks and limitations](docs/verification/M2.7.md#reproduce).
 
-If your machine lacks the memory or time for this replay, an [optional AWS worker](docs/verification/aws.md) can run Isabelle on a disposable Linux host. Run `./m27 aws test` offline to exercise the controller. A live launch requires a dedicated account, an explicit spending limit and a separate [review of the returned evidence](docs/verification/aws.md#review-and-recovery). The classic Pi kernel remains the proof target.
+If your machine lacks the memory or time for this replay, an [optional AWS worker](docs/verification/aws.md) can run Isabelle on a disposable Linux host. Run `./kuzelan m2.7 aws test` offline to exercise the controller. A live launch requires a dedicated account, an explicit spending limit and a separate [review of the returned evidence](docs/verification/aws.md#review-and-recovery). The classic Pi kernel remains the proof target.
 
 ## Inspect permissions and test enforcement in M3
 
-After `./m1 setup` and `./m2 setup` run `./m3 all`. The [primary experiment](experiments/m3-permissions/README.md) runs the unit tests, debug regression, three-boot restricted v3 comparison and live permission trials. It derives a local kernel image from the pinned SDK and keeps the original kernel as a control. See [M3.6–M3.9](docs/verification/M3-review.md) for the current hashes and proof limits.
+After `./kuzelan m1 setup` and `./kuzelan m2 setup` run `./kuzelan m3 all`. The [primary experiment](experiments/m3-permissions/README.md) runs the unit tests, debug regression, three-boot restricted v3 comparison and live permission trials. It derives a local kernel image from the pinned SDK and keeps the original kernel as a control. See [M3.6–M3.9](docs/verification/M3-review.md) for the current hashes and proof limits.
 
-- `./m3 inspect` reproduces the [original debug rejection](docs/verification/M3.md) and returns 2.
-- `./m3 grant` reproduces [M3.3](docs/verification/M3-grant.md). Expect PASS → REJECT → PASS. Both clean boots must pass inspection and proof. The middle boot must expose extra send in task slot 1. Follow the [M3.4 procedure](docs/verification/M3-reproduction.md#reproduce) to check the traces and challenge a missing observation.
-- `./m3 enforce` repeats the [live trials](docs/verification/M3-enforcement.md). Check direct memory accesses, the empty slot, the signal result, processor traps and debug authority in disposable VMs.
-- `./m3 single` runs just the [clean v3 baseline](docs/verification/M3-single.md), including the handover proof and controls.
+- `./kuzelan m3 inspect` reproduces the [original debug rejection](docs/verification/M3.md) and returns 2.
+- `./kuzelan m3 grant` reproduces [M3.3](docs/verification/M3-grant.md). Expect PASS → REJECT → PASS. Both clean boots must pass inspection and proof. The middle boot must expose extra send in task slot 1. Follow the [M3.4 procedure](docs/verification/M3-reproduction.md#reproduce) to check the traces and challenge a missing observation.
+- `./kuzelan m3 enforce` repeats the [live trials](docs/verification/M3-enforcement.md). Check direct memory accesses, the empty slot, the signal result, processor traps and debug authority in disposable VMs.
+- `./kuzelan m3 single` runs just the [clean v3 baseline](docs/verification/M3-single.md), including the handover proof and controls.
 
-For historical comparison, `./m3 compare` runs the v2 tests, inspection and [scheduler-dependent proof](docs/verification/M3-scheduling.md). The original `./m3 release` and `./m3 prove` commands still target v2.
+For historical comparison, `./kuzelan m3 compare` runs the v2 tests, inspection and [scheduler-dependent proof](docs/verification/M3-scheduling.md). The original `./kuzelan m3 release` and `./kuzelan m3 prove` commands still target v2.
 
 ## What the proof covers
 

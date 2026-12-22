@@ -20,7 +20,7 @@ milestones: [M3]
 | Disposable control | 3 | Receive and send | REJECT · task has extra send | Inapplicable |
 | Restored | 2 | Receive | PASS | Passed and replayed |
 
-This run used the [original v3 target](M3-single.md#reproduce). Local working tree on `fee0909710a1`, Apple Silicon, QEMU 11.1.3, one Cortex-A53 vCPU and Microkit 2.4.0 release. Each temporary directory contains a fresh SDK extraction and independently built guest. Only the middle copy changes. The [launcher](../../m3) checks source hashes, tool and kernel identities, binary inputs and final loader digests. The temporary guests are discarded. Restoration means a new clean boot. It does not demonstrate revocation from a running task.
+This run used the [original v3 target](M3-single.md#reproduce). Local working tree on `fee0909710a1`, Apple Silicon, QEMU 11.1.3, one Cortex-A53 vCPU and Microkit 2.4.0 release. Each temporary directory contains a fresh SDK extraction and independently built guest. Only the middle copy changes. The [launcher](../../experiments/m3-permissions/run.py) checks source hashes, tool and kernel identities, binary inputs and final loader digests. The temporary guests are discarded. Restoration means a new clean boot. It does not demonstrate revocation from a running task.
 
 | Input | SHA-256 |
 | --- | --- |
@@ -36,9 +36,9 @@ This run used the [original v3 target](M3-single.md#reproduce). Local working tr
 
 ## Reproduce
 
-From the repository root follow the [host](../../README.md#run-locally) and [QEMU](../../README.md#boot-the-m2-task) prerequisites. Run `./m1 setup` and `./m2 setup` once. Then run `./m3 grant`. Expect exit 0 only for the complete PASS → REJECT → PASS sequence, required controls and both clean proofs. An unsupported change, missing observation or check failure exits 1 and earns no result. The middle guest itself fails policy. The command succeeds because the experiment detects exactly that failure.
+From the repository root follow the [host](../../README.md#run-locally) and [QEMU](../../README.md#boot-the-m2-task) prerequisites. Run `./kuzelan m1 setup` and `./kuzelan m2 setup` once. Then run `./kuzelan m3 grant`. Expect exit 0 only for the complete PASS → REJECT → PASS sequence, required controls and both clean proofs. An unsupported change, missing observation or check failure exits 1 and earns no result. The middle guest itself fails policy. The command succeeds because the experiment detects exactly that failure.
 
-The primary `./m3 all` also runs the offline tests, original debug rejection and [live trials](M3-enforcement.md). `./m3 single` remains the strict clean gate. `./m3 compare` reproduces the separate v2 experiment.
+The primary `./kuzelan m3 all` also runs the offline tests, original debug rejection and [live trials](M3-enforcement.md). `./kuzelan m3 single` remains the strict clean gate. `./kuzelan m3 compare` reproduces the separate v2 experiment.
 
 Keep the four JSON files together under ignored `.evidence/m3/`. Use `grant.json` to check each record digest and the ordered results. Compare `single.json`, `extra.json` and `restored.json` as follows.
 
@@ -52,6 +52,6 @@ Keep the four JSON files together under ignored `.evidence/m3/`. Use `grant.json
 
 [Tests](../../experiments/m3-permissions/test_grant.py) challenge every byte position of the clean plan, reject invalid rights encodings and check both observed masks. The first 18 controls challenged measured copies. [M3.7](M3-review.md) extends this to 52 with the same 17 boot mutations checked through both the extra-grant and trial-entry paths. The original controls remove the right at individual stops or across the whole run, omit a stop, substitute the clean trace or boot plan, change the target, badge, root or priority, add an unplanned installed grant, reuse a result or corrupt restoration and proof attribution. Require the intended rejection reason in each case.
 
-**M3.3 code review.** A fresh reviewer ran `./m3 grant`, reconstructed all three plan digests from the invocation traces and confirmed the change at the active task root. Three further changes to captured copies were rejected. These added a second slot, made the raw words disagree with the decoded slot or replaced receive with send alone. The lead repeated those checks. No material finding remained.
+**M3.3 code review.** A fresh reviewer ran `./kuzelan m3 grant`, reconstructed all three plan digests from the invocation traces and confirmed the change at the active task root. Three further changes to captured copies were rejected. These added a second slot, made the raw words disagree with the decoded slot or replaced receive with send alone. The lead repeated those checks. No material finding remained.
 
 The host, debugger, physical layout, capability decoder and [v3 trust boundary](M3-single.md#m32p--proof-and-limits) still matter. The reads share one trusted host. This is evidence for the observed images and stops only. The experiment does not prove kernel correspondence, the safety of the altered image or enforcement of a denied operation. [M3.4](M3-reproduction.md) independently reproduced all three results. Withholding the raw slot words at entry blocked acceptance. [M3.5](M3-enforcement.md) separately measured attempts and effects on changed tasks.

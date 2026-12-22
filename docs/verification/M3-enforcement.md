@@ -36,13 +36,13 @@ Each row used a fresh VM. The guest executed the instruction directly. A privile
 Use the [M1](../../README.md#run-locally) and [M2](../../README.md#boot-the-m2-task) prerequisites. Run from a stable working tree or [fresh export](M3-reproduction.md#reproduce).
 
 ```sh
-./m1 setup
-./m2 setup
-./m3 enforce
-./m3 all
+./kuzelan m1 setup
+./kuzelan m2 setup
+./kuzelan m3 enforce
+./kuzelan m3 all
 ```
 
-The [launcher](../../m3) builds and proves clean v3 before the standalone trials. The full gate uses the [M3.3](M3-grant.md) clean proof, repeats the historical debug rejection and also requires the three-boot grant comparison and restoration on restricted v3. Expect exit 0 only after all expected outcomes and controls. Exit 1 blocks acceptance. A crash, timeout, wrong stop or missing observation cannot establish denial. The standalone [original debug inspection](M3.md#reproduce) retains its separate exit 2.
+The [launcher](../../experiments/m3-permissions/run.py) builds and proves clean v3 before the standalone trials. The full gate uses the [M3.3](M3-grant.md) clean proof, repeats the historical debug rejection and also requires the three-boot grant comparison and restoration on restricted v3. Expect exit 0 only after all expected outcomes and controls. Exit 1 blocks acceptance. A crash, timeout, wrong stop or missing observation cannot establish denial. The standalone [original debug inspection](M3.md#reproduce) retains its separate exit 2.
 
 Keep the printed `enforcement.json` under ignored `.evidence/m3/` private. The original run had `baseline`, `debug` and nine ordered `release` records. Current runs also require `stock` and 13 more restricted trials. For each release case compare the embedded calls and `live.trace`, the physical entry inventory and `comparison`, then `trial.request`, `opcode`, `kernel`, `final` and the two physical samples `before` and `after`. Use the [decision checks](../../experiments/m3-permissions/trial_policy.py) and the exact SDK kernel ELF to review EL2 stop addresses and instructions. The QEMU debugger uses a private socket with a 12-second deadline per observation. The debug VM also has a 15-second host watchdog. No guest output supplies a verdict.
 
@@ -93,7 +93,7 @@ The v3 candidate uses the pinned release kernel with debugging and printing disa
 
 The [release controls](../../experiments/m3-permissions/test_enforcement.py) rejected 42 changes to measured copies, including every omitted kernel stop, incorrect caller, wrong syndrome, false readback, changed text, unexpected signal and stale restoration. Two debug controls removed the dedicated branch or substituted an unrelated halt caller. Recheck the exact rejection reason. The primary gate also passed in a source export without v2. The separate v2 comparison passed.
 
-**Independent review.** A separate review agent reran `./m3 all` from a fresh source export using the same host and cached tools. The reviewer and lead independently reconstructed all nine release images, matched the measured loader digests and checked the allowed and denied traces. Both rejected 13 additional release mutations and four debug mutations. No material finding remained.
+**Independent review.** A separate review agent reran `./kuzelan m3 all` from a fresh source export using the same host and cached tools. The reviewer and lead independently reconstructed all nine release images, matched the measured loader digests and checked the allowed and denied traces. Both rejected 13 additional release mutations and four debug mutations. No material finding remained.
 
 As a separate control the lead withheld the `signal` event at `0xffc001b400` from the middle signal trial after capture and before [verification](../../experiments/m3-permissions/trial_policy.py). The rest of the observation still showed an active notification. The launcher reported a missing kernel stop and wrote no enforcement result.
 
