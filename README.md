@@ -1,14 +1,18 @@
 # Kuzelan
 
-## What if you could mathematically demonstrate how your operating system behaves?
+## What if you could mathematically demonstrate how your system behaves?
 
-Kuzelan is an operating system research project built on the [seL4 microkernel](https://sel4.systems/). We want people to be able to run their own infrastructure, choose reusable components and independently check the guarantees those components make.
+Kuzelan is an open-source systems research project built on the [seL4 microkernel](https://sel4.systems/).
 
-Kuzelan has completed its [initial open-source research review](docs/milestones/K0.md#acceptance-record). The [licences](#licensing) cover the source and documentation. There is no published release.
+We want people to be able to assemble their own computing environments from reusable components, independently verify their behaviour and permissions, and establish whether their guarantees hold when those components work together.
+
+Our research explores how these guarantees can be preserved across different execution environments, from components sharing a single processor core to independent kernel instances and dynamically allocated pools of cores.
 
 Imagine installing a thumbnail converter on your server. It needs one document and a way to return the result. If a malicious file takes over the converter, can it read the next person's document? Could a late reply send your thumbnail to someone else?
 
 Our goal is to make those questions answerable even when nobody has proved the converter itself correct.
+
+Kuzelan has completed its [initial open-source research review](docs/milestones/K0.md#acceptance-record). The [licences](#licensing) cover the source and documentation. There is no published release.
 
 ## Three foundations
 
