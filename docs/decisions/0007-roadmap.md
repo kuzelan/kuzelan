@@ -18,6 +18,6 @@ Keep K0 and the existing M1 through M2.7 evidence intact. Start with [M3 inspect
 
 ## Consequences
 
-A strict requirement to finish every proof in order would stall independent research. Models and synthetic experiments may proceed under explicit assumptions. Missing observations stay open. In particular, the [inspection prerequisite](0003-verification-architecture.md#conditions-for-m3) still applies before IPC and physical claims still require a named board.
+A strict requirement to finish every proof in order would stall independent research. Models and synthetic experiments may proceed under explicit assumptions. The [assumption rule](../verification/README.md#assumption-rule) governs dependent acceptance. Missing observations stay open. In particular, the [inspection prerequisite](0003-verification-architecture.md#conditions-for-m3) still applies before IPC and physical claims still require a named board.
 
 The cost of renumbering is ambiguity in earlier references. Qualify old IDs with their source snapshot. Use the current milestone for new evidence and record each configuration separately. No change of ID promotes a claim or selects a deployment design.

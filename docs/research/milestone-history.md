@@ -18,6 +18,20 @@ The original K0 review used source digest `2acd9a9321afd51e22a5c4afebbc744546e4c
 
 The same proposal number can occur in several plans. For example, M4.1 originally covered authentication, then service reuse, and now VM identity. Use the table for the source snapshot. No proposal acquired a result through renumbering.
 
+## M3 enforcement extension
+
+[M3.5](../milestones/M3.md#demonstrate-permission-enforcement) adds live enforcement to the existing M3.1–M3.4 inspection criteria. The earlier mappings below retain their original scope. The [first M3.2 sample](../verification/M3.md#decoding-the-two-paths) matched two rights. The subsequent [inspection](../verification/M3.md#inspection-result) rejected the image. Both debug observations stopped before task execution. [M3.2a–M3.2e](../verification/M3-release.md) subsequently added a separate clean baseline before M3.3. Its task completes init and waits. The [M3.5 results](../verification/M3-enforcement.md) come from separately identified disposable images.
+
+Whole-milestone review reopened M3 after M3.5. [M3.6–M3.9](../verification/M3-review.md) added checks for direct processor permissions, complete boot and fault observations, proof of the successful call sequence and another independent review. The original image and proof results remain historical. No earlier acceptance ID moved.
+
+[M3.2f–M3.2i](../verification/M3-initialiser.md) add specification, construction, compiled initialiser verification and retirement review to that same release baseline. The altered proof inputs never run in the guest. [M3.3](../verification/M3-grant.md) later performed the real permission change and restoration.
+
+[M3.2j–M3.2m](../verification/M3-scheduling.md) reopened the conditional retirement result and added a scheduler proof and independent checks before M3.3. The image and earlier invocation proof are unchanged. The new proof derives the scheduling condition for the pinned model.
+
+[M3.2n–M3.2q](../verification/M3-single.md) add a separate single-thread handover and proof before M3.3. Retain the scheduler-dependent v2 proof and its counterexamples for comparison.
+
+[Decision 0015](../decisions/0015-v3-baseline.md) promotes v3 from M3.3 onward after the successful M3.2q review. The original combined gate is now split into primary `./m3 all` and optional `./m3 compare` for v2. No acceptance IDs changed.
+
 ## Initial K0 proposals
 
 | Initial K0 ID | Original question | Current destination |

@@ -8,7 +8,7 @@ For a research proposal, follow the [research method](docs/ROADMAP.md#research-m
 
 When [comparing execution layouts](docs/research/placement.md), include the milestone acceptance ID, policy and exact failure sequence. A model with an explicit assumption can be useful even when a platform proof is missing. Explain how someone could challenge that assumption and which [matrix entry](docs/verification/placement.md) the result would change.
 
-For a technical change, identify the affected property, assumptions, success case and denial case. Include the exact [local checks](README.md#run-locally) and their limits. Update the [engineering notes](docs/CONTRIBUTING.md) in the same change. Explain how an independent reviewer can tell the difference between a failed assertion and a failed build.
+For a technical change, identify the affected property, assumptions, success case and denial case. Follow the [assumption rule](docs/verification/README.md#assumption-rule). Prove or eliminate design premises and identify every dependent result blocked by a counterexample. Include the exact [local checks](README.md#run-locally) and their limits. Update the [engineering notes](docs/CONTRIBUTING.md) in the same change. Explain how an independent reviewer can tell the difference between a failed assertion and a failed build.
 
 ## Licensing and sign-off
 

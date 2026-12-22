@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "component": "kuzelan_boot",
+  "behaviour": "Emit the M2 ready marker during Rust init. No service requests.",
+  "target": "Microkit 2.4.0 qemu_virt_aarch64/debug, one CPU, quiet M2",
+  "at": "first task instruction before runtime entry",
+  "unlisted": "deny",
+  "incomplete": "unknown",
+  "aliases": "No additional user mappings or shared frames. Resolve all physical aliases including setup and host access.",
+  "actors": {
+    "task": "Rust and its linked runtime share one protection domain",
+    "monitor": "trusted fault handler",
+    "initialiser": "trusted setup only, must be inert at task entry",
+    "kernel": "trusted seL4 enforcement and direct memory window",
+    "observer": "trusted host, QEMU and debugger outside the guest"
+  },
+  "edges": [
+    {"holder":"task", "object":"task.text", "kind":"mapping", "rights":["read","execute"], "entry":2097152, "changed_by":"setup"},
+    {"holder":"task", "object":"task.data", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"task", "object":"task.stack", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"task", "object":"task.ipc_buffer", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"task", "object":"task.notification", "kind":"cap", "slot":1, "badge":0, "rights":["receive"], "changed_by":"setup"},
+    {"holder":"task", "object":"task.vspace", "kind":"cap", "slot":3, "rights":["reference"], "changed_by":"setup"},
+    {"holder":"task", "object":"task.reply", "kind":"cap", "slot":4, "rights":["reply"], "changed_by":"reply"},
+    {"holder":"task", "object":"debug.console", "kind":"ambient", "rights":["print"], "changed_by":"build"},
+    {"holder":"monitor", "object":"monitor.text", "kind":"mapping", "rights":["read","execute"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"monitor.data", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"monitor.stack", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"monitor.ipc_buffer", "kind":"mapping", "rights":["read","write"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"monitor.fault", "kind":"cap", "rights":["receive"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"monitor.reply", "kind":"cap", "rights":["reply"], "changed_by":"reply"},
+    {"holder":"monitor", "object":"task.tcb", "kind":"cap", "rights":["thread_control"], "changed_by":"setup"},
+    {"holder":"monitor", "object":"debug.console", "kind":"ambient", "rights":["print"], "changed_by":"build"},
+    {"holder":"kernel", "object":"task.tcb", "kind":"binding", "rights":["task.cspace","task.vspace","task.ipc_buffer","task.scheduling_context","monitor.fault"], "changed_by":"control"},
+    {"holder":"kernel", "object":"monitor.tcb", "kind":"binding", "rights":["monitor.cspace","monitor.vspace","monitor.ipc_buffer","monitor.scheduling_context"], "changed_by":"setup"},
+    {"holder":"initialiser", "object":"boot.resources", "kind":"residual", "rights":["inert_only"], "changed_by":"setup"},
+    {"holder":"kernel", "object":"guest.ram", "kind":"privileged", "rights":["read","write","manage_objects"], "changed_by":"build"},
+    {"holder":"observer", "object":"guest.state", "kind":"privileged", "rights":["read","write","stop","resume","replace"], "changed_by":"host"}
+  ],
+  "changes": {
+    "setup": ["initialiser","kernel","observer"],
+    "control": ["initialiser","monitor","kernel","observer"],
+    "reply": ["initialiser","kernel","observer","holder via kernel invocation"],
+    "build": ["kernel","observer"],
+    "host": ["observer"]
+  },
+  "setup_inventory": ["own TCB and registers","CSpace roots and derived caps","VSpace roots, page tables and frame aliases","boot info, image, stack and IPC buffer","untyped memory including device ranges","ASID, IRQ, domain and scheduling controls","children's TCBs, scheduling contexts, CNodes, VSpaces, notification, fault endpoint and replies","debug interfaces"],
+  "forbidden": ["task signalling","application channels","application device or IRQ access","writable code","executable data","additional frame aliases","application capability transfer or creation","resuming setup"]
+}

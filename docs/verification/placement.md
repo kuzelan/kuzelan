@@ -8,7 +8,9 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Milestone verification matrix
 
-**22 December 2026 · Evidence review.** [K0](../milestones/K0.md#acceptance-record) is complete. One host read has an implementation proof. The classic Pi 4B reference kernel proofs were independently replayed. The two Arm virt guests have startup evidence. [E1](M2-followup.md#pi-boot) tests the reference kernel on a local 8 GiB Pi model. None runs the read service. There is no accepted proof of end-to-end isolation.
+**22 December 2026 · Evidence review.** [K0](../milestones/K0.md#acceptance-record) is complete. One host read has an implementation proof. The classic Pi 4B reference kernel proofs were independently replayed. The two Arm virt guests have startup evidence. [E1](M2-followup.md#pi-boot) tests the reference kernel on a local 8 GiB Pi model.
+
+The [M2 debug guest](M3.md#inspection-result) fails v1. [V3](M3-single.md) is the independent M3.3 baseline. Its one-thread handover is safe under arbitrary scheduling delays in the model. The [M3.3 experiment](M3-grant.md) detected a real extra grant and restored v3. [M3.4](M3-reproduction.md) independently reproduced the result. [M3.5](M3-enforcement.md) directly tested the effect of that permission. [M3.6–M3.9](M3-review.md) reopened acceptance and closed it for restricted v3 only. The [two-thread result](M3-scheduling.md) remains a comparison. None of the QEMU guests runs the read service. End-to-end isolation remains open.
 
 [Roadmap](../ROADMAP.md) · [Evidence labels](README.md#how-to-classify-a-claim) · [Comparison method](../research/placement.md) · [Threat model](../security/THREAT-MODEL.md) · [Review status](../STATUS.md)
 
@@ -18,15 +20,15 @@ Read across one row for the evidence behind a claim. **Open** means unverified f
 
 | Milestone | Tested | Model-proved | Implementation-proved | Assumed | Open question or next check |
 | --- | --- | --- | --- | --- | --- |
-| [K0 · Foundations](../milestones/K0.md) | **Complete** · [Local checks](../STATUS.md#last-checked-snapshot), independent review and [source review](../research/provenance.md#source-release-check) passed | — | — | Existing host and cached classic builder | Reproduce on a separate machine and observe hosted CI |
+| [K0 · Foundations](../milestones/K0.md) | **Complete** · [Local checks](../STATUS.md#last-checked-snapshot), independent review and [source review](../research/provenance.md#source-release-check) passed | — | — | Existing host and cached classic builder | [Hosted Linux run passed](https://github.com/kuzelan/kuzelan/actions/runs/50758226091). Independent full reproduction remains open |
 | [M1 · Host read](M1.md) | Correct reads, denial and wrong-row control | — | **Read result** for the verified Rust body | Caller identity and grants | Who establishes those inputs outside the fixture? |
-| [M2 · Boot](M2.md) | Microkit debug startup, missing marker and rebuild | — | Open | Host and observer | Inspect installed rights in M3 |
+| [M2 · Boot](M2.md) | Microkit debug startup, missing marker and rebuild | — | Open | Host and observer | [M3.2](M3.md) found excess authority |
 | [M2.5 · Proof scope](M2.5.md) | Image substitution detected with identical serial bytes. Changed traces rejected | — | Open | Trusted host and reference image | Bind observations to the running system |
 | [M2.6 · Classic comparison](M2.6.md) | Classic debug startup. Separate Pi build rejects missing or changed C and header measurements | — | Open | Builder and observer | [E1](M2-followup.md#root-task-memory) tested allocation and an occupied-slot rejection. Full workload capacity remains open |
-| [M2.7 · Reference replay](M2.7.md#historical-replay) | **Achieved** · 14 sessions, five facts, HOL controls 0/1/0 | Access control and information flow under stated assumptions | Classic BCM2711 C refinement, including fastpath | [Kernel assumptions](M2.7.md#which-claims-the-sessions-address), proof tools and original host | [AWS proof replay passed](M2.7.md#current-worker-attempt) · full local replay open |
-| [M3 · Installed rights](../milestones/M3.md) | Open | Open | Open | Initialiser and observer visibility | Recover the one-task graph and detect an added right |
-| [M4 · Separate VMs](../milestones/M4.md) | Open | Open | Open | Host, relay binding and restart identity | Swap ports and reject a pre-restart reply |
-| [M5 · Shared core](../milestones/M5.md) | Open | Open | Open | Local badges and scheduler budgets | Detect a forbidden mapping and check peer progress |
+| [M2.7 · Reference replay](M2.7.md#historical-replay) | **Achieved** · 14 sessions. Five facts and controls 0/1/0 in the historical replay. Six facts and controls 0/1/1/1/0 in the [latest AWS run](M2.7.md#current-worker-attempt) | Access control and information flow under stated assumptions | Classic BCM2711 C refinement, including fastpath | [Kernel assumptions](M2.7.md#which-claims-the-sessions-address), proof tools and original host | Full four-thread local replay open |
+| [M3 · Installed rights and enforcement](M3.md) | **Complete for [restricted v3](M3-review.md)** · Debug and stock excess, extra grant and restoration, processor traps and live enforcement | [Executed prefix, construction and safe handover](M3-review.md) under arbitrary delays | Compiled setup and landing instructions under the trusted A64 checkers | One user thread on v3, boot transformation, toolchain, decoder, kernel effects, ABI, translation, context restoration and observer | Repeat the checks on the M4 guests and transport. No cross-component guarantee |
+| [M4 · Separate VMs](../milestones/M4.md) | Open | Open | Open | Host, relay binding and restart authority | Record the [platform decision](../milestones/M4.md#platform-prerequisite) before images or IPC. Recheck v3 in each VM with its transport. Swap ports and reject a pre-restart reply |
+| [M5 · Shared core](../milestones/M5.md) | Open | Open | Open | Local badges and scheduler budgets | Prove safe multi-user startup, detect a forbidden mapping and check peer progress |
 | [M6 · Reuse](../milestones/M6.md) | Open | Open | Open | Adapter and build provenance | Rebuild independently and reject an incompatible binding |
 | [M7 · Composition](../milestones/M7.md) | Open | Open | Open | Broker identity and route ownership | Detect a misbinding even when the read is correct |
 | [M8 · Guest](../milestones/M8.md) | Open | Open | Open | Runtime enforcement and host accounting | Check stale handles, late replies and exhaustion |
@@ -40,9 +42,90 @@ Read across one row for the evidence behind a claim. **Open** means unverified f
 
 ## Checking a configuration
 
-For M3–M15 record **kernel proof coverage, installed authority, caller identity and replies, resource limits and fault isolation** separately for each relevant configuration. All of these system claims remain open. M2 and M2.6 supply the startup observations for M3 only. Keep VM and shared-core evidence separate, even when their traces match. M13 needs separate records for workers and shared-memory SMP.
+For M3–M15 record **kernel proof coverage, installed authority, caller identity and replies, resource limits and fault isolation** separately for each relevant configuration. System guarantees remain open. M2 and M2.6 supply the startup observations for M3 only. Keep VM and shared-core evidence separate, even when their traces match. M13 needs separate records for workers and shared-memory SMP.
 
 While a dependency lacks a proof, model its contract and challenge the assumption. For example, check M4 loss and cancellation with a bounded queue, compare M5 schedules under load or interrupt each M14 allocation step. A model of cancellation cannot establish that the VM relay rejects stale replies. A failure of the relay must remain visible alongside any conditional theorem.
+
+## M3 evidence by configuration
+
+[Decision 0015](../decisions/0015-v3-baseline.md) selects the [independently built v3 guest](M3-single.md#independent-build) for M3.3–M3.5. A source export without v2 passed the primary gate. The rows through M3.5 describe historical images and proof inputs. Those passes cover the original capability contracts. The stock settings exceed the later platform policy. The v2 reproduction is separate. Preserve startup safety under arbitrary scheduling delays in later milestones and reassess changed images and multi-user layouts.
+
+On 21 December 2026 the [first probe](M3.md#decoding-the-two-paths) matched one notification and one entry page. The [M3.2 inspection](M3.md#inspection-result) then compared the unchanged M2 image and v1 contract on the same host. An independent reviewer reproduced the rejection. M3.3 measured the changed and restored v3 guests. A fresh reviewer repeated all three v3 boots from a clean export. The separate classic guest retains startup evidence only.
+
+| M3.2 comparison | Tested result at task entry |
+| --- | --- |
+| Policy vs embedded task and monitor | **Mismatch** · the task has an unlisted notification binding and slot 3 supports four unlisted cache operations |
+| Embedded vs installed task and monitor | **Match** · 34 objects, including 13 mapped frames. This checks what setup constructed for the children |
+| Policy vs installed system | **Reject** · same binding and cache operations, eight writable setup aliases, 91 writable executable setup pages in total and extra debug calls. Cache and debug operations come from the build and dispatcher review |
+| Continuing inactivity of setup | **Open** · inactive at the stop, retains 202 capabilities. No proof of future states on this guest |
+
+| [V2 release comparison](M3-release.md) | Tested on one virtual CPU, 21 December 2026 |
+| --- | --- |
+| M3.2a · Contract | Unbound notification, receive only. Rust completes init and waits on the intended object |
+| M3.2b · Cache authority | Task slot 3 empty. Only slot 1 populated. Internal address space intact |
+| M3.2c · Memory and setup | Ten distinct user frames at entry and wait. No writable executable pages at either stop. Original boot CNode detached, setup inactive |
+| M3.2d · Debug authority | SDK release settings and in-memory syscall dispatcher checked. External observer remains privileged |
+| M3.2e · Reproduction | Two independent rebuilds from a separate export on the same host matched the image and passed. No live extra grant |
+
+| [V2 proof](M3-initialiser.md) | Evidence and limits on the same release image |
+| --- | --- |
+| M3.2f · Specification | Reviewed partial kernel transitions and separate postcondition. Kernel correspondence assumed |
+| M3.2g · Plan | Model-proved legality of 31 operations, exact final authority and no early dispatch while setup stays eligible. Removing eligibility exposes the gap after Resume |
+| M3.2h · Implementation | Exhaustive abstract execution of the compiled Rust initialiser under the stated A64 and syscall semantics. All error branches stop. No general source or compiler proof |
+| M3.2i · Retirement | Model-proved for arbitrary path length in the closed system. No task path to resume setup or use the detached table. Changes to peers, transfers or kernel assumptions require new evidence |
+
+| [V2 scheduling](M3-scheduling.md) | Result for the same guest, 21 December 2026 |
+| --- | --- |
+| M3.2j · Reachability | Initial M3.2i acceptance reopened. Reviewed the free eligibility input against the pinned MCS implementation. Losing eligibility after Resume would allow early execution. |
+| M3.2k · Binding | Tested at boot and before calls 29–31. Observed priority 255 setup, one scheduled domain and the queued priority zero child across detachment. |
+| M3.2l · First dispatch | Model-proved that the child cannot run before successful retirement or after a returned setup error. Timer regression and forced setup faults remain outside scope. |
+| M3.2m · Reproduction | Independent replay reproduced the combined proof digest and rejected six altered observations and two extra model changes. Retain the old counterexample. Kernel correspondence remains a reviewed external gap. |
+
+| [V3 single user thread](M3-single.md) | Primary baseline from M3.3, 21 December 2026 |
+| --- | --- |
+| M3.2n · Feasibility | Reviewed self-Configure and ordered root replacement. Correct kernel and exception return remain external dependencies. |
+| M3.2o · Prototype | **Tested** in QEMU. Five stops and 24 setup calls. Same TCB, new roots, clean integer entry and one receive-only slot. |
+| M3.2p · Safe handover | **Model-proved** for arbitrary scheduling delays, terminal faults and returned errors. Ten Verus checks. **Implementation-proved** for setup and landing instructions only under the trusted A64 checker. No progress or kernel proof. |
+| M3.2q · Comparison | 43 altered observations and nine proof changes rejected. Independent replay matched the plan and proof digests and rejected six further observation changes and three proof defects. |
+
+| Layout | Kernel proof coverage | Installed authority | Live enforcement | Caller and reply | Resource limits | Fault isolation |
+| --- | --- | --- | --- | --- | --- | --- |
+| One task, one vCPU, Microkit debug | No matching proof | **Rejected** at entry. See M3.2 above | Open | Open | Open | Open |
+| One task, one vCPU, SDK release kernel with v2 setup · comparison only | No matching proof | **Pass** at entry and wait. [Construction](M3-initialiser.md) and [scheduler proof](M3-scheduling.md) require the pinned MCS model and monotone clock | Open | Open | Open | Open |
+| [M3.3 clean v3](M3-grant.md) · one user thread, one vCPU | No matching proof | **Pass** · task slot 1 receive only. [Single-thread proof](M3-single.md) replayed | Open | Open | Open | Open |
+| [M3.3 disposable v3](M3-grant.md) · same task with send added | No matching proof | **Rejected** · task slot 1 receive and send, normal wait. Clean proof inapplicable | Open | Open | Open | Open |
+| [M3.3 restored v3](M3-grant.md) · new clean build | No matching proof | **Pass** · receive only. Original loader digest and clean proof reproduced | Open | Open | Open | Open |
+| One child, one vCPU, classic debug | No matching proof | Open | Open | Open | Open | Open |
+| [Restricted v3](M3-review.md) · one thread, one vCPU | No matching proof | **Pass** under both contracts, extra send rejected and restored | 22 restricted trials, stock excess and debug halt controls | Open | Open | Open |
+
+**[M3.4 complete · tested](M3-reproduction.md#observations).** A second reviewer on the same host matched the three M3.3 rows above, the invocation digests and both clean proofs. The middle task waited normally. It never attempted to signal. Withholding its [entry slot reading](M3-reproduction.md#missing-observation-control) left the result **unknown** and stopped the run with exit 1 before any record was written.
+
+**[M3.5 complete · tested](M3-enforcement.md#results).** Separate disposable images on 21 December 2026. Each release boot used one user thread and one vCPU. The debug guest retained the M2 setup and monitor. No matching kernel proof, caller binding, resource bound or cross-component fault isolation result applies to these trials. The earlier quiet guests above retain their original scope.
+
+| [M3.5 guest](M3-enforcement.md#inputs-and-identity) | Installed authority before execution | Live enforcement or effect |
+| --- | --- | --- |
+| Release · private | RX text, RW data | Executed and read code, wrote and read back 90 |
+| Release · write | RX text | Write permission fault, text unchanged |
+| Release · execute | RW data, execute-never | Instruction permission fault, marker register unchanged |
+| Release · unmapped | No page at `0x402000` | Read translation fault |
+| Release · empty | Slot 2 empty | Null capability rejected, notification idle |
+| Release · signal | Slot 1 receive | Send denied, notification idle |
+| Release · extra | **Rejected** · receive and send | Same request accepted, notification active |
+| Release · restored | Slot 1 receive, original trial digest | Send denied again, notification idle |
+| Disposable debug · halt | **Rejected** · debugging enabled | Reached kernel halt and masked wait |
+| Release · halt | No debug interface | Unknown syscall fault, task inactive, idle thread running |
+
+### Restricted v3 and review
+
+| [M3.6–M3.9](M3-review.md) | Evidence on 21–22 December 2026 | Boundary |
+| --- | --- | --- |
+| M3.6 · Original SDK kernel | **Rejected** despite a receive-only slot. Direct cache operations completed and the disabled timer compare value changed from 0 to 90 and back. | Single disposable task. No observed peer or host effect |
+| M3.6 · Restricted v3 | **Tested** seven register readings, 13 direct denials and nine repeated M3.5 release trials. Same signal denied → accepted → denied. | [Unlisted CPU operations](M3-review.md#unlisted-operations) unassessed by the gate. Derived kernel with six boot changes, no matching kernel proof or timing guarantee |
+| M3.7 · Observation integrity | **Tested** complete boot checks on every grant and entry path. Missing IPC rights stopped acceptance. Four debug TCB fault and lookup records checked. | Trusted QEMU and layout. Missing evidence gives no verdict |
+| M3.8 · Successful calls | **Model-proved** v3 entry requires 24 successes, v2 dispatch requires 31. Both skipped calls and both omitted effects rejected. | [Pinned inputs](M3-review.md#proof-inputs) for 12 v3, 10 standalone and 23 combined v2 checks. Live trace checked separately. V2 still relies on its scheduler model |
+| M3.9 · Independent review | **Reproduced** primary gate without v2, separate v2 replay, changed boot bytes, proof inputs, live effects and negative controls. The [integrated reader](M3-review.md#debugger-integration) rejected all 4,968 malformed memory and register replies and a live padded fault address. | Full gates on Apple Silicon. [Linux observation checks](M3-review.md#rechecking-the-review-findings) on ARM64 and emulated x86-64. Hosted build and replay open |
+
+For restricted v3, caller identity, replies, resource bounds and cross-component fault isolation remain **open**. No M4 guest or relay was built.
 
 ## Related evidence and its limits
 
@@ -60,4 +143,4 @@ While a dependency lacks a proof, model its contract and challenge the assumptio
 
 Use the [research method](../ROADMAP.md#research-method) and [verification record](../templates/verification.md). Keep a dated row per configuration when alternatives diverge. Link the milestone acceptance ID, exact property, revision or digest, kernel options, workload, theorem or test, independent check and remaining assumptions. Use **model-proved** only for the stated abstraction and **implementation-proved** only for the verified executable scope. Record counterexamples and blocked checks explicitly. Preserve earlier rows with their dates when evidence changes.
 
-Reassess the affected cells when a dependency, placement, policy or proof assumption changes. Apply the [kernel replay policy](README.md#kernel-replay-policy) to kernel results. Leave any unsupported claim open and continue independent work under named assumptions.
+Apply the [assumption rule](README.md#assumption-rule). Reassess the affected cells when a dependency, placement, policy or proof assumption changes. Apply the [kernel replay policy](README.md#kernel-replay-policy) to kernel results. Leave any unsupported claim open and continue independent work under named assumptions.

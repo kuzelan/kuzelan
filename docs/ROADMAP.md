@@ -10,7 +10,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 **K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M2.7 achieved its reference replay objective. M1, M2, M2.5 and M2.6 remain partial.
 
-**Next · [M3](milestones/M3.md)** will inspect the Rust task’s installed permissions before adding communication between tasks. M3–M15 remain proposed.
+**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is next](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M4–M15 remain proposed.
 
 ## Phase 1 · Foundations
 
@@ -25,19 +25,19 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 The status column tracks milestone acceptance. A **partial** milestone can already have a verified result within a narrower scope. The [verification matrix](verification/placement.md) shows exactly what was tested, proved or assumed.
 
-[E1](verification/M2-followup.md#pi-boot) boots the unchanged Pi reference on a local 8 GiB model and [tests frame allocation](verification/M2-followup.md#root-task-memory). No QEMU guest runs the M1 service or inherits the Pi kernel proof. The [updated audit](verification/M2-followup.md#proof-records) passed a fresh AWS replay after the directory move. The [earlier result](verification/M2.7.md#rechecking-the-archived-result) remains tied to the archived bundle. The [four-thread local replay and live interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open and do not block M3. Apply the [replay policy](verification/README.md#kernel-replay-policy) before reusing evidence.
+[E1](verification/M2-followup.md#pi-boot) boots the unchanged Pi reference on a local 8 GiB model and [tests frame allocation](verification/M2-followup.md#root-task-memory). No QEMU guest runs the M1 service or inherits the Pi kernel proof. The [updated audit](verification/M2-followup.md#proof-records) passed a fresh AWS replay after the directory move. The [earlier result](verification/M2.7.md#rechecking-the-archived-result) remains tied to the archived bundle. The [four-thread local replay and live interruption exercise](milestones/M2.7.md#tooling-follow-up) remain open. Apply the [replay policy](verification/README.md#kernel-replay-policy) before reusing evidence.
 
 ## Phase 2 · Isolation and communication
 
-**Proposed · M3–M7**
+**M3 complete in scope · M4–M7 proposed**
 
-Start with the single task in M3. From M4 through M7, use two callers and the [M1 read contract](milestones/M1.md#contract). Keep the policy fixed so a change in behaviour has a known reference.
+Start with the single task in M3. From M4 through M7, use two callers and the [M1 read contract](milestones/M1.md#contract). Keep the policy fixed so a change in behaviour has a known reference. Across all later phases carry forward the [v3 startup requirement](decisions/0015-v3-baseline.md). Re-establish it for each changed layout. Timing and fairness may still matter for progress.
 
 | Milestone | Decisive experiment |
 | --- | --- |
-| [M3 · Inspect installed permissions](milestones/M3.md) | Recover the rights of the single M2 task independently. Detect an added right and restore the baseline **before implementing inter-process communication (IPC)**. |
-| [M4 · Communicate across VMs](milestones/M4.md) | Give each client and the service a separate single-vCPU seL4 VM. Swap sender bindings and delay a reply across restart. |
-| [M5 · Share one core](milestones/M5.md) | Run the same clients and service in separate protection domains on one kernel. Check endpoints, forbidden mappings and peer progress. |
+| [M3 · Inspect permissions and test enforcement](milestones/M3.md) | **Complete.** M3.1–M3.2q rejected the debug guest, preserved [v2 for comparison](verification/M3-scheduling.md) and established the [v3 handover](verification/M3-single.md). [M3.3](verification/M3-grant.md) detected and restored an extra right. [M3.4](verification/M3-reproduction.md) independently reproduced the result. [M3.5](verification/M3-enforcement.md) exercised permissions and confirmed debug excess. [M3.6–M3.9](verification/M3-review.md) restricted processor access, required complete observations, strengthened both proofs and repeated independent review. |
+| [M4 · Communicate across VMs](milestones/M4.md) | Model the callers and relay first. Require a [platform decision](milestones/M4.md#platform-prerequisite) before building images or implementing transport or IPC. Recheck startup and permissions with the transport. Swap sender bindings and delay a reply across restart. |
+| [M5 · Share one core](milestones/M5.md) | Establish safe startup with multiple users on one kernel under arbitrary scheduling delays. Check endpoints, forbidden mappings and peer progress. |
 | [M6 · Reuse a verified service](milestones/M6.md) | Have another developer integrate the unchanged service into a second workload. Vary the workload and transport separately. |
 | [M7 · Compose services](milestones/M7.md) | Misconnect a broker while the read still satisfies its contract. Determine whether a wrong reply was prevented or only detected. |
 
@@ -72,7 +72,7 @@ Start with the single task in M3. From M4 through M7, use two callers and the [M
 
 Can an operator assemble a system from independently checked services and still explain what a compromised application can do? The [charter](VISION.md) sets the goal. The [status page](STATUS.md) records what has run. The [milestone history](research/milestone-history.md) maps earlier proposal numbers to this plan.
 
-Use the milestone order to choose the next experiment. A missing third-party proof limits the claim that depends on it. A [conditional model](verification/README.md#working-with-incomplete-dependencies) or independent experiment can proceed under named assumptions. Keep missing results open. For example, M5 can use M4's request history without a working VM relay. Comparing the two implementations requires evidence from both.
+Use the milestone order to choose the next experiment. Apply the [assumption rule](verification/README.md#assumption-rule) throughout M1–M15. Prove or eliminate Kuzelan design premises. A known counterexample blocks the milestones that depend on the claim until resolved. A missing third-party proof limits the claim that depends on it. A [conditional model](verification/README.md#working-with-incomplete-dependencies) or independent experiment can proceed under named assumptions. Keep missing results open. For example, M5 can use M4's request history without a working VM relay. Comparing the two implementations requires evidence from both.
 
 The [comparison method](research/placement.md) explains how to vary one factor at a time. The [roadmap decision](decisions/0007-roadmap.md) explains why each experiment has one milestone. A deployment need only include the designs its operator selected.
 

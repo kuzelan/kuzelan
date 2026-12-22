@@ -55,7 +55,12 @@ When [comparing layouts](../research/placement.md), hold the application policy 
 
 | Milestone | Failure to investigate | Independent check |
 | --- | --- | --- |
-| [M3](../milestones/M3.md) | The initialiser installs an unexpected right without changing startup behaviour. | Inspect the one-task baseline before IPC. Add an extra right and require detection, then restore and recheck. |
+| [M3](../milestones/M3.md) | The initialiser installs an unexpected right without changing startup behaviour. | [M3.3](../verification/M3-grant.md) detected extra send in the active task slot and restored the baseline. Require the installed state and both clean proofs. [M3.4](../verification/M3-reproduction.md#missing-observation-control) confirmed that withholding the raw slot reading blocks acceptance. |
+| [M3.2n–q](../verification/M3-single.md) | A stale mapping, incomplete root change or inherited register could expose boot state at runtime entry. | Check both translations, the success guard, stack, register clearing and absence of a second user TCB. Trust kernel context restoration. Reopen on changes to those paths. No FP or physical erasure claim. |
+| [M3.2f–i](../verification/M3-initialiser.md) | Setup loses eligibility after Resume and the child starts before retirement. | Keep the early-dispatch witness. [M3.2j–m](../verification/M3-scheduling.md) derives eligibility for the pinned scheduling model. Block reuse on clock regression, unexpected setup faults or changes to scheduling and reachability. |
+| [M3.5](../milestones/M3.md#demonstrate-permission-enforcement) | A task bypasses its wrapper or a faulty test mistakes a crash for a denied operation. | Witness the direct request, verify the target and independently check the decision and effect. Repeat with an extra right and after restoration. [Live trials](../verification/M3-enforcement.md) confirmed the distinction on v3. |
+| [M3.6](../decisions/0016-platform-authority.md) | A receive-only task can use processor permissions outside the CSpace, including a writable guest timer. | Reject the original exports, check effective registers and witness the 13 named traps. [Other processor operations](../verification/M3-review.md#unlisted-operations) need separate assessment. Repeat after context switches. Shared timer state and timing channels between users remain open. |
+| [M3.7–M3.9](../verification/M3-review.md) | Missing observations or a skipped call could appear to establish safe handover. | Require complete boot, fault and lookup state, prove the exact successful prefix and graph, and reproduce the failures and clean results independently. |
 | [M4](../milestones/M4.md) | A host bridge substitutes a peer or reuses an old reply after a VM restarts. | Swap one binding and require detection even if legitimate requests still succeed. Deliver a pre-restart reply to a reused channel and verify that it cannot complete a new request. |
 | [M5](../milestones/M5.md) | A client on a shared kernel acquires another client's endpoint. | Inspect every badge holder. Add an extra capability, require detection before use and verify the restored configuration. |
 | [M12](../milestones/M12.md) | A privileged component on one core can remap memory or interrupt another partition. | Compare the declared partition with the actual boot state and reassignment paths on the selected hardware. |
@@ -64,7 +69,7 @@ When [comparing layouts](../research/placement.md), hold the application policy 
 
 ## Diagnostic boot boundary
 
-[M2](../verification/M2.md) uses a trusted debug console to observe a synthetic task. A forged transcript could satisfy the observer. The marker is neither attestation nor evidence of separation. Never send tenant data to this channel. Revisit the enabled debug interfaces, loader, scheduling context and initialisation authority before using an image to evaluate M3.
+[M2](../verification/M2.md) uses a trusted debug console to observe a synthetic task. A forged transcript could satisfy the observer. The marker is neither attestation nor evidence of separation. Never send tenant data to this channel. A [disposable M3.5 debug guest](../verification/M3-enforcement.md#debug-authority) reached kernel halt from user mode. Keep debug builds out of the candidate path. The release test recorded an unknown syscall fault for that request.
 
 ## Image identity and privileged observers
 
@@ -72,7 +77,11 @@ When [comparing layouts](../research/placement.md), hold the application policy 
 
 In the [M2.5 substitution](../verification/M2.5.md#image-substitution), changing the configured task priority produced a different image with the same complete serial trace. The trusted local launcher, SDK, compiler, emulator and host can all influence the result. Require an independently approved identity and fresh measurement for deployment. Never let the same untrusted component both select the expected policy and certify the running state.
 
-For the [M3 inspection](../architecture/capabilities.md), account for monitor access to thread state, residual setup authority and enabled debug facilities. In M4 and M5, also examine untrusted direct system calls and every alias of service memory. An observer with privileged access can read or alter the data it inspects. Keep it outside the client boundary, state how it is trusted and limit conclusions to the configuration it observed. A debug-only test cannot certify a release image.
+The [M3.2 observer](../verification/M3.md) distinguishes the monitor from the task at their shared entry address. An observer that accepts the first matching PC can inspect the wrong thread. A task may invoke ambient debug operations beyond the [contract](../architecture/capabilities.md#the-m31-contract), including system halt. The same inspection found setup still maps task and monitor code with write access. Treat the initialiser as privileged even while inactive. Any route to restart it or use its capabilities could change those mappings or resume threads.
+
+The [v3 baseline](../verification/M3-single.md) trusts setup during boot, when the initial pages are writable and executable. Require setup to remove those permissions, transfer frames without aliases and replace its own roots before runtime entry. Inspect the detached table and the active roots. A route back to boot authority, a stale translation or a false success blocks acceptance. Check the private marker and actual wait. Host access remains unrestricted. The [v2 comparison](../verification/M3-scheduling.md) separately considers a child overtaking setup. Revisit the [assumptions](../verification/README.md#assumption-rule) for every new peer or return path.
+
+In M4 and M5 examine every new holder, untrusted direct system calls and every alias of service memory. A privileged observer can alter the data it inspects. Keep it outside the client boundary and limit conclusions to the observed configuration.
 
 ## Trust that remains
 

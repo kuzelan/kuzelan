@@ -19,4 +19,4 @@ Compare feasible alternatives against the same criteria, including trust and mai
 
 ## Decision and consequences
 
-Explain the choice, evidence, remaining costs and trigger for revisiting it. Link the superseded record when applicable.
+Explain the choice, evidence, remaining costs and trigger for revisiting it. Apply the [assumption rule](../verification/README.md#assumption-rule) and record which claims the choice affects. Link the superseded record when applicable.

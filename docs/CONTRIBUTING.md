@@ -31,6 +31,8 @@ Use `docs/experiments/` for longer walkthroughs such as the [wrong-row exercise]
 
 For each development slice update [status](STATUS.md) with the last checked revision, assumptions, blockers and exact next command. Review the actual wording alongside the code. An edit to an unrelated page cannot explain a changed boundary.
 
+Apply the [assumption rule](verification/README.md#assumption-rule) across all milestones. Name the owner, supported range, counterexample and blocked acceptance IDs. Preserve evidence when a proof discharges an earlier premise.
+
 For research changes use the [research method](ROADMAP.md#research-method). Include the baseline, alternatives, a falsifying observation and enough information to reproduce a negative result. If an acceptance ID moves, extend the [milestone history](research/milestone-history.md) and check the meaning of every incoming link. Older evidence keeps its original scope and revision.
 
 Cite the milestone acceptance ID and describe the [execution layout](research/placement.md) in the body. Use current milestone filenames in the YAML list. Update the [evidence matrix](verification/placement.md#updating-the-matrix) when a result, dependency or assumption changes. Leave the old result tied to its original configuration.
@@ -83,6 +85,7 @@ python3 -B tools/documentation/check_docs.py --base HEAD
 python3 -B tools/documentation/test_docs.py
 ./m1 all
 ./m2 all
+./m3 all
 python3 -B experiments/m2.5-verification-boundary/test_image_substitution.py -v
 ```
 
@@ -90,4 +93,4 @@ The first command checks the working tree including staged, unstaged and untrack
 
 For an exported tree or a static check run `python3 -B tools/documentation/check_docs.py` without a base. It checks the five properties under `docs/`, reachable notes, and local inline links and heading targets across Markdown files. It skips code examples and does not fetch external URLs. Root instructions retain their own format.
 
-CI checks the full push or pull request against its base. A new branch is compared with the default branch's merge base. A manual run checks the current snapshot. Missing required history fails the comparison. Run the [M1 gate](../README.md#run-locally), [M2 boot gate](experiments/rust-boot.md) and [M2.5 comparison](verification/M2.5.md#image-substitution) separately so an exported tree can reproduce all three without Git.
+CI checks the full push or pull request against its base. A new branch is compared with the default branch's merge base. A manual run checks the current snapshot. Missing required history fails the comparison. Use the [M1](../README.md#run-locally) and [M2](experiments/rust-boot.md) setups for the [v3 baseline](verification/M3-single.md#reproduce) in M3. The primary gate includes [extra-grant detection and restoration](verification/M3-grant.md) and [live enforcement trials](verification/M3-enforcement.md). Run `./m3 compare` separately when changing shared tools or reproducing [v2](verification/M3-initialiser.md#reproduce). Manual workflow dispatch also runs that comparison in a separate job. Retain the [M2.5 comparison](verification/M2.5.md#image-substitution). Each implementation check also runs in a source export without Git.
