@@ -478,8 +478,10 @@ def verify_scenario(name, scenario):
         check(b_first == (name in ("baseline_reverse", "same_grant_forward")),
               "wrong paired reply order")
     if name != "service_fault":
-        check({(role, current[role]["pid"]) for role in current}.issubset(finished),
-              "missing final VM finish")
+        check([(step.get("kind"), step.get("role")) for step in steps[-3:]]
+              == [("finish", "A"), ("finish", "B"), ("finish", "service")]
+              and {(role, current[role]["pid"]) for role in current}.issubset(finished),
+              "missing terminal VM finishes")
     if name == "restart":
         check(restart_count == 1 and current["A"] == identities["A"]
               and current["service"] == identities["service"],
@@ -569,7 +571,7 @@ CONTROL_NAMES = (
     "changed service call order", "changed client buffer",
     "cross-client reply write", "cross-client receive", "same-grant reply order",
     "missing fault rejection", "missing finish", "extra installed right",
-    "stale final finish generation",
+    "stale final finish generation", "early final finishes",
 )
 
 
@@ -745,5 +747,13 @@ def challenge(record):
                     and x["role"] == "B"][-1]
         b_finish["inspection"]["target"]["generation"] = 0
     control("stale final finish generation", "restart", stale_finish_generation)
+
+    def early_finishes(s):
+        finishes = s["steps"][-3:]
+        s["steps"] = s["steps"][:-3]
+        for step in finishes:
+            step["buffers"] = {"A": 0, "B": 0}
+        s["steps"][3:3] = finishes
+    control("early final finishes", "baseline_forward", early_finishes)
     check(tuple(rejected) == CONTROL_NAMES, "incomplete altered-record controls")
     return rejected

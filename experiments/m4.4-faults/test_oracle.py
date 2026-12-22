@@ -162,6 +162,16 @@ class OracleTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     oracle.verify_scenario("baseline_forward", scenario)
 
+    def test_final_finishes_must_follow_requests(self):
+        scenario = sample()
+        finishes = scenario["steps"][-3:]
+        scenario["steps"] = scenario["steps"][:-3]
+        for step in finishes:
+            step["buffers"] = {"A": 0, "B": 0}
+        scenario["steps"][3:3] = finishes
+        with self.assertRaisesRegex(ValueError, "missing terminal VM finishes"):
+            oracle.verify_scenario("baseline_forward", scenario)
+
 
 if __name__ == "__main__":
     unittest.main()
