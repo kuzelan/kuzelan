@@ -14,7 +14,9 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and the decision for actual communicating images remain open.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** Starting from `87fcaef`, retain the trusted host and one user per VM. The relay and guest tests are pending. Recheck the baseline with `./kuzelan m4.0 all`.
+
+**[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 
 **[M4.1 · Bounded caller model](../experiments/m4.1-callers/README.md).** [Route proof and host traces](verification/M4.1.md) at `e8e5a39` require intact messages and serialized endpoint state. Run `./kuzelan m4.1 all` after M1 setup. Live binding, restart and communication remain open.
 

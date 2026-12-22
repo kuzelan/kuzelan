@@ -1,0 +1,28 @@
+---
+title: Decision 0018 · Observe three single-task VMs through a trusted host relay
+type: decision
+status: accepted
+tags: [architecture, capabilities, isolation, sel4]
+milestones: [M1, M3, M4]
+---
+
+# Decision 0018 · Observe three single-task VMs through a trusted host relay
+
+## Scope
+
+[M4.2](../milestones/M4.md#acceptance-criteria) asks where the read is enforced. Use three concurrent private QEMU processes, one vCPU and one kernel per process. Keep A, B and the service on the [0017 source configuration](0017-source-kernel.md#boundary-and-acceptance), including the temporary source patch, exact kernel payload, release ABI, scheduling and processor requirements. Use synthetic data only. The [verification matrix](https://docs.sel4.systems/projects/sel4/verified-configurations.html) gives no matching result for this patched AArch64 QEMU MCS configuration. Require the [upstream rerun](0017-source-kernel.md#retire-the-patch-after-upstream-merge) for all images and controls.
+
+Retain the Microkit loader and single-thread v3 startup. A local seL4 endpoint or [Rust binding](https://github.com/seL4/rust-sel4) alone cannot connect separate kernels. A virtual device or shared ring adds driver, mapping, revocation and ordering obligations. For this test use the existing private debugger sockets for **transport as well as observation**. This increases dependence on the host, distorts timing and supplies no production channel. The host can read, forge, redirect or suppress everything. A compromised guest has no debugger handle. Trust QEMU process isolation and the host operator, kernel, compiler, loader, observer and relay. Reopen this decision before adding devices, shared RAM, threads or an independent transport.
+
+## Authority and failure policy
+
+- Each role reuses its own initial TCB and scheduling context. Retain exactly the v3 RX text, private RW data, stack and IPC pages, and slot 1 receive on its own notification. No peer capability, user device, DMA, VCPU object or other user. Use the same guard, stack and register clearing before any role code. Arbitrary delays allow only this TCB or idle. Repeat the setup and landing checks for every image against the source-built proof inputs. A new plan or scheduling path requires fresh proof.
+- The host binds distinct private sockets and child processes to reviewed images. Only A maps to port 7 and B to 9. Only the host can resume, restart or redirect a VM. Keep one exchange outstanding and discard all state and sockets on failure. Use bounded waits. Cold boots start disjoint runs, with no in-flight reuse. Live cancellation, overlapping replies, restart generations and recovery remain separate obligations.
+- Limit relay writes to a fixed inbox within the inspected private data page at a stopped user instruction. Never change code, registers, permissions, store, grants or kernel state via the debugger. The test selector, message length, bounded bytes and trusted port occupy separate fields. Only the harness sets the selector for an approved trial or normal operation. Check the selection and original length before narrowing. Include appended selector bytes as a rejection case. The relay copies at most eight untrusted bytes and preserves original length. Reject every length except two at service ingress before interpreting the request. The two bytes carry only tenant and key. Invalid identifiers receive Denied under [M1](../milestones/M1.md#contract). No grant operation exists. The service holds a fixed grant schedule independent of the packet and a private store. Only its own guest code decides the result. Return the fixed-width result to the originating socket. Never substitute a host answer.
+- Inspect the actual running endpoints against an independent policy, including image identity, role, port, request, grant, result and destination. On every transfer check the stopped PC, role, process and write bounds. Read back the service inbox and both clients’ reply buffers. Require an unchanged nonrecipient. Identify each frame by VM and address. A wrong transfer fails the check even when detected later. A bad host can also falsify the evidence.
+
+## Required observations before acceptance
+
+Check the exact loader, boot, all setup calls, self-Configure return, entry, installed slots, mappings and processor readings per boot. Retain clean and restored handover proof checks and observe terminal wait and idle. On the same role images exercise the 22 [baseline trials](../verification/M4.0.md) including the deliberate slot 1 send variant and clean restoration. Require actual kernel decisions, fault or return and protected state. Keep the [processor policy](0016-platform-authority.md) through transitions and recheck on return and at message stops. FP/SIMD can belong to the sole user. WFI/WFE can stall the VM. Keep cache and physical and virtual timer exports disabled. Limit denial claims to observed operations. No timing, virtual timer trap or hardware claim. Destroy the whole process on restart and repeat from clean boot. Reject missing, changed or ambiguous observations.
+
+Read the service store address from both clients and attempt to overwrite grant state at the corresponding address. Observe each private frame and independently check the actual service contents, subsequent denials and authorised reads. Separately try forged B reads with B0 present and absent, malformed lengths, appended authority, missing and wrong grants. Compare the full returned word. A changed local notification right must be named and have its own observed effect. It confers no service grant. Repeat with clean images. Follow the [assumption rule](../verification/README.md#assumption-rule) and leave unobserved behaviour open.
