@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check v3 (single), grant detection (grant), live enforcement (enforce), or all with debug regression.
 The v2 comparison has separate release, prove and compare commands."""
 
@@ -15,8 +14,10 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "experiments/m3-permissions"
+HOST_RUNNER = ROOT / "experiments/m1-verified-read/run.py"
+BOOT_RUNNER = ROOT / "experiments/m2-microkit-boot/run.py"
 sys.path.insert(0, str(BASE))
 from observer import capture, entry_bytes
 from probe import compare, require
@@ -53,7 +54,7 @@ def prepare(m2, work, config, kernel):
     command.extend(["-S", "-chardev", "stdio,id=dbg,signal=off", "-gdb", "chardev:dbg"])
 
     archive = m2["ARCHIVE"]
-    require(archive.is_file() and sha(archive) == checksum, "run ./m3 setup")
+    require(archive.is_file() and sha(archive) == checksum, "run ./kuzelan m3 setup")
     sdk = work / m2["SDK"]
     board = sdk / "board" / m2["BOARD"] / config
     run("tar", "-xzf", archive, "-C", work, f"{sdk.name}/bin/microkit",
@@ -112,7 +113,7 @@ def comparison(m2, before, *, prove=False):
     challenge_release(policy, spec, live)
     proof = None
     if prove:
-        proof = initialiser_proof.prove(runpy.run_path(str(ROOT / "m1")), payload, live["boot"], live["scheduler"])
+        proof = initialiser_proof.prove(runpy.run_path(str(HOST_RUNNER)), payload, live["boot"], live["scheduler"])
     require(source_hashes(comparison=True) == before, "sources changed during release inspection")
     parent = ROOT / ".evidence/m3"
     parent.mkdir(exist_ok=True, parents=True)
@@ -174,7 +175,7 @@ def measure_single(m2, before, *, extra=False):
         from test_single_observer import challenge as challenge_single
         verdict = single_observer.verify(live, spec)
         challenge_single(live, spec)
-        proof = single_proof.prove(runpy.run_path(str(ROOT / "m1")), payload, live["boot"])
+        proof = single_proof.prove(runpy.run_path(str(HOST_RUNNER)), payload, live["boot"])
     require(source_hashes() == before, "sources changed during handover")
     return dict(**tools, sources=before, builds=builds, config_sha256=guest_abi.HEADER,
                 loader_sha256=digest, contract_sha256=single_policy.CONTRACT,
@@ -239,7 +240,7 @@ def enforce(m2, before, baseline):
 
 def source_hashes(*, comparison=False):
     boot = ROOT / "experiments/m2-microkit-boot"
-    inputs = [ROOT / "m1", ROOT / "m2", ROOT / "m3", boot / "task.rs", boot / "system.xml",
+    inputs = [ROOT / "kuzelan", HOST_RUNNER, BOOT_RUNNER, boot / "task.rs", boot / "system.xml",
               boot / "serial_observer.py", BASE / "setup.ld",
               ROOT / "tools/verification/qemu_remote.py"]
     excluded = BASELINE_FILES if comparison else COMPARISON_FILES
@@ -258,13 +259,13 @@ def run_tests(modules):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./kuzelan m3", description=__doc__)
     parser.add_argument("action", choices=("setup", "check", "probe", "inspect", "single", "grant", "enforce", "all",
                                             "release", "prove", "compare"))
     action = parser.parse_args().action
     is_comparison = action in ("release", "prove", "compare")
     before = source_hashes(comparison=is_comparison)
-    m2 = runpy.run_path(str(ROOT / "m2"))
+    m2 = runpy.run_path(str(BOOT_RUNNER))
     if action == "setup":
         m2["execute"]("setup")
         return

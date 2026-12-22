@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import unittest
@@ -82,13 +81,13 @@ class ArchitectureReview(unittest.TestCase):
     def boot(self, xml, label):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            shutil.copyfile(ROOT / "m2", work / "m2")
+            shutil.copy2(ROOT / "kuzelan", work / "kuzelan")
             shutil.copytree(ROOT / BOOT, work / BOOT)
             (work / SYSTEM).write_bytes(xml)
             (work / ".tools").symlink_to(ROOT / ".tools", target_is_directory=True)
             dest = self.evidence / label
             with (self.evidence / (label + ".log")).open("w") as log:
-                subprocess.run([sys.executable, "-B", "m2", "demo"], cwd=work,
+                subprocess.run(["./kuzelan", "m2", "demo"], cwd=work,
                                check=True, timeout=90, stdout=log, stderr=subprocess.STDOUT)
             run, = (work / ".evidence/m2").glob("demo-*")
             shutil.copytree(run, dest)

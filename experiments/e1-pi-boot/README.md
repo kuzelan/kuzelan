@@ -4,24 +4,24 @@
 
 ## Reproduce
 
-From the repository root, `./e1 check` runs offline [controls](test_pi_boot.py) for input drift, debugger responses, address translation, abort evidence, user execution, image layouts and allocation checks. It needs Python only. For live trials use the [M2 prerequisites](../../README.md#boot-the-m2-task), macOS arm64, Rust 1.100.1, QEMU 11.1.3 and a trusted local Docker daemon. The routine Linux M2 runner uses QEMU 8.2.2 and runs only the offline controls for E1.
+From the repository root, `./kuzelan e1 check` runs offline [controls](test_pi_boot.py) for input drift, debugger responses, address translation, abort evidence, user execution, image layouts and allocation checks. It needs Python only. For live trials use the [M2 prerequisites](../../README.md#boot-the-m2-task), macOS arm64, Rust 1.100.1, QEMU 11.1.3 and a trusted local Docker daemon. The routine Linux M2 runner uses QEMU 8.2.2 and runs only the offline controls for E1.
 
 ```sh
-./m2 setup
-./m26 setup
-./e1 setup-8g
-./e1 boot-8g
+./kuzelan m2 setup
+./kuzelan m2.6 setup
+./kuzelan e1 setup-8g
+./kuzelan e1 boot-8g
 ```
 
-The [launcher](../../e1) runs `./m26 all` before a live check. Use `./e1 boot-8g --build DIR` with an existing M2.6 evidence directory to skip that build. The same option works with `./e1 all` and `./e1 memory`. All three checks remeasure the seL4 revision, builder, Pi record, C, header and ELF.
+The [launcher](run.py) runs `./kuzelan m2.6 all` before a live check. Use `./kuzelan e1 boot-8g --build DIR` with an existing M2.6 evidence directory to skip that build. The same option works with `./kuzelan e1 all` and `./kuzelan e1 memory`. All three checks remeasure the seL4 revision, builder, Pi record, C, header and ELF.
 
 ## Local 8 GiB machine
 
-On Apple Silicon the [build recipe](qemu8.py) uses Xcode command line tools, Homebrew Python 3.13 with wheel, pkg-config, GLib, pixman, dtc and libtool in the default Homebrew prefix. Setup downloads QEMU 11.1.3, Ninja 1.13.0 and setuptools 84.2.1 into `.tools/e1/` and verifies SHA-256 before use. QEMU supplies Meson and its remaining Python build wheels. Each setup uses a new private source and build directory. Configure runs with downloads disabled. The recipe builds only the AArch64 system emulator with TCG and leaves the installed QEMU alone. See `active.json` there for the selected build, hashes and flags.
+On Apple Silicon the [build recipe](qemu8.py) uses Xcode command line tools, Homebrew Python 3.13 with wheel, pkg-config, GLib, pixman, dtc and libtool in the default Homebrew prefix. Setup downloads QEMU 11.1.3, Ninja 1.13.0 and setuptools 84.2.1 into `.tools/e1/` and verifies SHA-256 before use. QEMU supplies Meson and its remaining Python build wheels. Each setup uses a new private source and build directory. Configure runs with downloads disabled. The recipe builds only the AArch64 system emulator with TCG and leaves the installed QEMU alone. See `active.json` there for the selected build, hashes and flags. When upgrading from the old launchers, repeat `./kuzelan e1 setup-8g` because the pinned recipe includes the command used in its error message.
 
 The new `raspi4b-8g` class inherits `raspi4b` and selects [revision d03115](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-revision-codes), retaining the same SoC and four CPU model. The CPU sees RAM at `[0, 0xfc000000)` and `[0x100000000, 0x200000000)` with matching offsets in the 8 GiB backing store. This leaves the 64 MiB peripheral window below 4 GiB clear. The kernel reserves further regions. Only the direct loader path is tested. Firmware, device tree boot, GPU and DMA behaviour remain open.
 
-`./e1 boot-8g` requires all of the following.
+`./kuzelan e1 boot-8g` requires all of the following.
 
 1. The installed Pi and the stock class in the local executable both fault at the same store. The monitor's memory tree must show the two RAM ranges, peripherals and interrupt distributor.
 2. Two new 8 GiB machines use exactly the same ELF, loader shim, temporary tables, parking code and user page. Check RAM boundaries and the failed read immediately above 8 GiB. Require the same kernel entry, RAM table, EL2 translation and register samples up to the original faulting store. This time it must complete.
@@ -34,7 +34,7 @@ Inspect `.evidence/e1/boot-8g-*/result.json` and `mtree.txt`. A pass records `re
 
 ## Root task memory
 
-Run `./e1 memory` after setup, or `./e1 memory --build DIR` to reuse an M2.6 build. This includes the 8 GiB baseline. **Moving the identical 4 KiB task from physical `0x800000` to `0x43b000` gives it 943.83 MiB of normal untyped memory.** That address immediately follows the kernel’s load segment, including its zero-filled tail. The entry stays at virtual `0x400000`. The original one-page experiment remains available through `./e1 boot-8g`.
+Run `./kuzelan e1 memory` after setup, or `./kuzelan e1 memory --build DIR` to reuse an M2.6 build. This includes the 8 GiB baseline. **Moving the identical 4 KiB task from physical `0x800000` to `0x43b000` gives it 943.83 MiB of normal untyped memory.** That address immediately follows the kernel’s load segment, including its zero-filled tail. The entry stays at virtual `0x400000`. The original one-page experiment remains available through `./kuzelan e1 boot-8g`.
 
 The kernel splits each free range into aligned power-of-two blocks, largest first at each address. After 33 device descriptors and one 64 KiB reclaimable boot block, only 16 entries remain. The original placement splits a large block at 8 MiB and exhausts the slots by 12 MiB. Placing the task next to the kernel removes the first small block. Ending a larger image at a useful boundary removes several more. The [model](root_memory.py) enumerates 1 through 4,020 contiguous image pages at that start, allowing for the 4,096 root slots, paging structures, image frames and all 50 untypeds. It boots every new maximum.
 
@@ -58,7 +58,7 @@ The extra pages are zero-filled, mapped into the synthetic task and charged one 
 
 ## Stock regression
 
-Run `./e1 all` to repeat the original 2 GiB experiment.
+Run `./kuzelan e1 all` to repeat the original 2 GiB experiment.
 
 **Exit 0 means the blocker and both controls reproduced.** Expect `REFERENCE BOOT BLOCKED`. A timeout, silent serial line, unrelated error or missing measurement cannot satisfy the gate. A change that lets the reference boot also fails this regression and needs review. Inspect `.evidence/e1/all-*/result.json` for tool and source identities, commands, register and memory samples, and hashes. The adjacent directories hold raw loads and the comparison build. Treat the entire directory as private.
 

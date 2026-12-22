@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build classic seL4 and a separate Pi kernel reference. Only setup downloads."""
 
 import argparse
@@ -16,7 +15,7 @@ import tempfile
 import time
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "experiments/m2.6-classic-boot"
 sys.path.insert(0, str(SRC))
 from observe import BootError, CONTROL, READY
@@ -118,10 +117,10 @@ def build(evidence, inputs, image, variant):
 
 def baseline(evidence):
     """Time the existing quiet M2 build from its local SDK without modifying M2."""
-    m2 = runpy.run_path(str(ROOT / "m2"))
+    m2 = runpy.run_path(str(ROOT / "experiments/m2-microkit-boot/run.py"))
     archive = m2["ARCHIVE"]
     expected = m2["HOSTS"][platform.system(), platform.machine()][2]
-    require(sha(archive) == expected, "run ./m2 setup")
+    require(sha(archive) == expected, "run ./kuzelan m2 setup")
     sdk = m2["SDK"]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
@@ -138,13 +137,13 @@ def baseline(evidence):
 
 
 def sources():
-    files = [*SRC.glob("*"), ROOT / "m26", ROOT / "m2", *ROOT.glob("experiments/m2-microkit-boot/*"),
-             ROOT / "m27", ROOT / "experiments/m2.7-kernel-proofs/replay/gate.py"]
+    files = [*SRC.glob("*"), ROOT / "kuzelan", *ROOT.glob("experiments/m2-microkit-boot/*"),
+             ROOT / "experiments/m2.7-kernel-proofs/run.py", ROOT / "experiments/m2.7-kernel-proofs/replay/gate.py"]
     return {str(p.relative_to(ROOT)): sha(p) for p in sorted(files) if p.is_file()}
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./kuzelan m2.6", description=__doc__)
     parser.add_argument("action", choices=["setup", "demo", "all"])
     action = parser.parse_args().action
     # This experiment grants the daemon access to a private build directory.
@@ -158,7 +157,7 @@ def main():
         return
     builder = json.loads((CACHE / "builder.json").read_text())
     require(builder["recipe"] == sha(DOCKERFILE) and re.fullmatch("sha256:[a-f0-9]{64}", builder["image"]),
-            "run ./m26 setup")
+            "run ./kuzelan m2.6 setup")
     version = {("Darwin", "arm64"): "11.1.3", ("Linux", "x86_64"): "8.2.2"}
     qemu = run(QEMU[0], "--version", env=ENV, stdout=subprocess.PIPE).stdout.decode().splitlines()[0]
     require(qemu.split()[:4] == ["QEMU", "emulator", "version",
@@ -191,7 +190,7 @@ def main():
             require(first["kernel.elf"] == control["kernel.elf"], "control changed kernel")
             require(first == restored, f"clean rebuild differences: {[k for k in first if first[k] != restored[k]]}")
             pi = make("pi")
-            replay = runpy.run_path(str(ROOT / "m27"))
+            replay = runpy.run_path(str(ROOT / "experiments/m2.7-kernel-proofs/run.py"))
             expected = {"kernel_all_pp.c": replay["C_INPUT"], "gen_config.h": replay["HEADER"]}
             check_pi_inputs(pi, expected)
             print("Pi C and configuration header match M2.7")

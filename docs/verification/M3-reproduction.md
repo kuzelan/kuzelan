@@ -16,7 +16,7 @@ milestones: [M3]
 
 ## Reproduce
 
-The reviewer used the 193-file working tree on `fee0909710a1` before this documentation update. Its [source digest](../../m1) was `89203e75d869c3a254861f39143cf612fe704f35c1cfd5b3ca7f71c9bd59f77b`. The base commit alone lacks M3. Export the working sources from the repository root, including new files. Start without Git metadata, previous results or build outputs.
+The reviewer used the 193-file working tree on `fee0909710a1` before this documentation update. Its [source digest](../../experiments/m1-verified-read/run.py) was `89203e75d869c3a254861f39143cf612fe704f35c1cfd5b3ca7f71c9bd59f77b`. The base commit alone lacks M3. The recipe below uses the current command paths. For the original record use the original export and its root launchers. Export the working sources from the repository root, including new files. Start without Git metadata, previous results or build outputs.
 
 ```sh
 out=$(mktemp -d) || exit 1
@@ -25,17 +25,17 @@ import runpy, shutil, sys
 from pathlib import Path
 
 out = Path(sys.argv[1])
-project = runpy.run_path("m1")
+project = runpy.run_path("experiments/m1-verified-read/run.py")
 project["digest"]()
 for path in project["sources"]():
     (out / path).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(path, out / path)
 PY
 cd "$out" || exit 1
-python3 -B -c 'import runpy; runpy.run_path("m1")["digest"]()'
-./m1 setup
-./m2 setup
-./m3 grant
+python3 -B -c 'import runpy; runpy.run_path("experiments/m1-verified-read/run.py")["digest"]()'
+./kuzelan m1 setup
+./kuzelan m2 setup
+./kuzelan m3 grant
 ```
 
 Require matching source digests before and after copying. Follow the [host prerequisites](../../README.md#run-locally) and [QEMU setup](../../README.md#boot-the-m2-task). The reviewer reused the existing pinned `.tools` directory in place of the two setup commands. The [release target](M3-release.md#reproduce) and [v3 tools](M3-single.md#reproduce) were unchanged. Apple Silicon ran QEMU 11.1.3 TCG, one Cortex-A53 vCPU, Microkit 2.4.0 release and seL4 17.0.0 AArch64 MCS. The privileged host observer read guest state through the debugger.
@@ -44,7 +44,7 @@ The whole-tree digest includes documentation. For this historical snapshot, chec
 
 ## Observations
 
-`./m3 grant` exited 0. In the new directory printed by the command, check the ordered filenames and SHA-256 of each file against `grant.json`. Independently compare the following readings with the [full loader, plan, contract, task and proof digests](M3-grant.md#result). All matched. Hashes below are prefixes.
+`./kuzelan m3 grant` exited 0. In the new directory printed by the command, check the ordered filenames and SHA-256 of each file against `grant.json`. Independently compare the following readings with the [full loader, plan, contract, task and proof digests](M3-grant.md#result). All matched. Hashes below are prefixes.
 
 | Record | Loader | Plan from trace | Copy mask | Slot 1 low word | Policy result | Clean proof |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,8 +80,8 @@ def omit_sample(*args):
     return live
 
 single_observer.capture = omit_sample
-sys.argv = ["m3", "grant"]
-runpy.run_path("m3", run_name="__main__")
+sys.argv = ["experiments/m3-permissions/run.py", "grant"]
+runpy.run_path("experiments/m3-permissions/run.py", run_name="__main__")
 PY
 ```
 
@@ -91,6 +91,6 @@ Require the injection message with `(3891110629416998912, 0)`, exit **1**, `M3 c
 
 For a second three-boot run the reviewer retained each temporary `loader.img` in memory around [capture](../../experiments/m3-permissions/single_observer.py). The bytes stayed unchanged during each inspection. Only loader byte `0x24a7c0` differed between the first and middle images (2 → 3). The restored image matched the first byte for byte. Replacing bytes 8–15 in the final page with the reversed bytes of `KUZEBOOT` or `KUZEDONE` reproduced the observed data page hashes.
 
-For the omission test the independent reviewer checked the intact middle capture first and delivered a copy with the reading removed. The lead repeated the omission above in another clean export and ran `./m3 all` in the working tree. Both omissions stopped acceptance. For both sets of results, the lead decoded the raw slot words and regenerated the clean Verus inputs from the live traces. Their digests matched the [v3 proof input](M3-single.md#reproduce). The primary gate passed 40 tests, the original debug rejection and all 18 grant controls.
+For the omission test the independent reviewer checked the intact middle capture first and delivered a copy with the reading removed. The lead repeated the omission above in another clean export and ran `./kuzelan m3 all` in the working tree. Both omissions stopped acceptance. For both sets of results, the lead decoded the raw slot words and regenerated the clean Verus inputs from the live traces. Their digests matched the [v3 proof input](M3-single.md#reproduce). The primary gate passed 40 tests, the original debug rejection and all 18 grant controls.
 
 The reviewer and lead used the same host, tools and observer. Reproduction on another machine remains open. The address layout and [v3 assumptions](M3-single.md#m32p--proof-and-limits) still apply. File hashes check consistency. They cannot establish freshness or host integrity. A changed input, missing sample or inconsistent restoration blocks this result for that run. No new theorem or kernel coverage follows. Restoration used a new boot. No task attempted to signal. [M3.5](M3-enforcement.md) subsequently tested enforcement on separate disposable guests.

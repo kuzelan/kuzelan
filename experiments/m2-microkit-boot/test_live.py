@@ -29,7 +29,7 @@ class LiveTests(unittest.TestCase):
         interrupted = False
         deadline = time.monotonic() + 25
         # The optional separator must not become the action in a PASS verdict.
-        with subprocess.Popen(["./m2", "--", "run"], stdin=subprocess.DEVNULL,
+        with subprocess.Popen(["./kuzelan", "m2", "--", "run"], stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE) as child:
             try:
                 while True:
@@ -75,7 +75,7 @@ class LiveTests(unittest.TestCase):
             emulator.write_text(f'#!/bin/sh\nif [ "$1" = --version ]; then exec {real} "$@"; fi\n'
                                 'echo "synthetic emulator failure" >&2\nexit 17\n')
             emulator.chmod(0o700)
-            result = subprocess.run(["./m2", "run"], timeout=15, capture_output=True,
+            result = subprocess.run(["./kuzelan", "m2", "run"], timeout=15, capture_output=True,
                                     env={**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"]})
             self.assertIn(b"synthetic emulator failure", result.stderr)
             self.assertIn(b"unexpected QEMU exit 17", result.stderr)

@@ -17,13 +17,13 @@ The [M3.5 guest](M3-enforcement.md) denied a signal but could still change a gue
 Use the [host and QEMU prerequisites](../../README.md#run-locally) and a [fresh export](M3-reproduction.md#reproduce) including new sources. Run from the root.
 
 ```sh
-./m1 setup
-./m2 setup
-./m3 all
-./m3 compare
+./kuzelan m1 setup
+./kuzelan m2 setup
+./kuzelan m3 all
+./kuzelan m3 compare
 ```
 
-Require exit 0 from both gates. The standalone `./m3 inspect` returns 2 for the original debug rejection. `./m3 grant` repeats the three-boot comparison and `./m3 enforce` runs the live trials after a fresh clean proof. Missing evidence, unexpected inputs or ineffective controls must stop acceptance. Retain new per-run records under ignored `.evidence/m3/`. Do not replace the originals.
+Require exit 0 from both gates. The standalone `./kuzelan m3 inspect` returns 2 for the original debug rejection. `./kuzelan m3 grant` repeats the three-boot comparison and `./kuzelan m3 enforce` runs the live trials after a fresh clean proof. Missing evidence, unexpected inputs or ineffective controls must stop acceptance. Retain new per-run records under ignored `.evidence/m3/`. Do not replace the originals.
 
 The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2026.12.13.c2ee748, Z3 4.16.0 and QEMU 11.1.3 TCG. One virtual Cortex-A53, virt-8.2, EL2 and GICv2. SDK inputs remain [Microkit 2.4.0 and seL4 17.0.0 AArch64 MCS](M3-release.md#reproduce). The source header and ELF identify the **input** to the transformation. In the JSON distinguish `kernel_sha256` (SDK ELF), `kernel_payload_sha256` (derived kernel region) and `loader_sha256` (whole boot image).
 
@@ -39,8 +39,10 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | V3 proof generated from the two clean plans | `531cb2c37ccb4d9c37d8684cb3940881c0fc835a5e3240b179f2937ad382da3f` |
 | V2 standalone proof | `3859835d78a2ee1c53516c81cb9667dde745f737694f46efb804f54044fd2272` |
 | V2 combined proof | `589f0d3b50b214d14455833268d7d255b188d9fd209fa205b508dd6ccb2b0b24` |
-| Current v3 inputs · 52 files with register aliases and proof checks | `89e59b1f33477a01e7fdcd9be1fcfccc39cb6995cba360ce26acece68613dfbd` |
-| Current v2 comparison inputs · 41 files with proof checks | `8d62bbab3079c763f588ae010d32089bb57506c72255904a3b6f6649970c5126` |
+| Current v3 inputs · 53 files with the unified command | `14e446eed039a16b572f060901e498b527fda26b14d76e47eb4296defcfba19e` |
+| Current v2 inputs · 42 files with the unified command | `dfb2fb3cd65e465299dcb4146fdf4e68e8b47f9eb439a791ecdad3ded5f77297` |
+| V3 inputs at `7e2a693` · 52 files with register aliases and proof checks | `89e59b1f33477a01e7fdcd9be1fcfccc39cb6995cba360ce26acece68613dfbd` |
+| V2 comparison inputs at `7e2a693` · 41 files with proof checks | `8d62bbab3079c763f588ae010d32089bb57506c72255904a3b6f6649970c5126` |
 | V3 experiment inputs · 52 files after integration | `0d25c90bedbabefa668b1ab53495560837fde3388f4d0cddde7c238cf0eccc26` |
 | V2 comparison inputs · 41 files after integration | `545b131f0a2a00ba90b3cd226a81cdaf633cec8fbc332c4c702b34c2bc1a1dee` |
 | Original 21 December v3 inputs · 51 files | `9d7712ec6100bffa26e9c148f6521dcb226a907a3a1534fec8c75429e172c557` |
@@ -102,7 +104,7 @@ The earlier standalone checks could verify weaker conclusions with the same func
 
 The digest identifies the reviewed statements and inputs. Review any proposed pin change against the original requirements. Verus proves the statements in the model. The trusted Python observers separately compare recorded invocations with the embedded plans. Neither comparison proves the kernel implements the model.
 
-To repeat the drift checks in separate disposable exports, replace the stack and TLS conjunction in `entry`, the boot exclusion in `handover`, or the successful outcome and retirement conjunction in `first_dispatch` with `true`. Keep the pins fixed. The v3 change produced exit 1 with `unreviewed proof source` on `./m3 single`, `enforce`, `grant` and `all`. The two v2 changes produced the same rejection on `./m3 prove` and `./m3 compare` respectively.
+To repeat the drift checks in separate disposable exports, replace the stack and TLS conjunction in `entry`, the boot exclusion in `handover`, or the successful outcome and retirement conjunction in `first_dispatch` with `true`. Keep the pins fixed. The v3 change produced exit 1 with `unreviewed proof source` on `./kuzelan m3 single`, `enforce`, `grant` and `all`. The two v2 changes produced the same rejection on `./kuzelan m3 prove` and `./kuzelan m3 compare` respectively.
 
 ## M3.9 · Independent acceptance
 
@@ -118,18 +120,24 @@ The [assumption rule](README.md#assumption-rule) applies to every new image. Tru
 
 The [M3 observer](../../experiments/m3-permissions/observer.py) now uses [E1’s reader](../../tools/verification/qemu_remote.py) for the packet protocol and exact-length memory reads. Both source manifests include the shared file. For a general register reply, require the entire payload to decode as hexadecimal and at least 268 bytes for X0–X30, SP, PC and PSTATE. Entry and subsequent stops use the same check. Additional complete register bytes are permitted. The contracts, guest code, kernel transformation and proof models are unchanged.
 
-Run `./m3 check` for the [regression tests](../../experiments/m3-permissions/test_observer.py). The memory control uses the correct packet checksum. The register controls exercise both entry and breakpoint stops. For a live negative control, in a disposable copy substitute `04002000` followed by eight spaces for the first memory reply at `task + 0x110` in [the debug trial](../../experiments/m3-permissions/debug_trial.py), after packet validation and before decoding. Require rejection on that sample. The strict reader rejected the first substitution. The clean primary gate passed 51 tests, 52 grant controls, 95 release controls and two debug controls. The separate v2 comparison passed 16 tests and both model proofs.
+Run `./kuzelan m3 check` for the [regression tests](../../experiments/m3-permissions/test_observer.py). The memory control uses the correct packet checksum. The register controls exercise both entry and breakpoint stops. For a live negative control, in a disposable copy substitute `04002000` followed by eight spaces for the first memory reply at `task + 0x110` in [the debug trial](../../experiments/m3-permissions/debug_trial.py), after packet validation and before decoding. Require rejection on that sample. The strict reader rejected the first substitution. The clean primary gate passed 51 tests, 52 grant controls, 95 release controls and two debug controls. The separate v2 comparison passed 16 tests and both model proofs.
 
-**Independent repeat.** A reviewer on the same Apple Silicon host ran `./m3 all` without the 12 v2 files and `./m3 compare` without the 23 v3 files. Both passed. The reviewer checked the recorded source, image and proof hashes, the one-bit change in slot 1 at all four stops and the live notification states 0 → 2 → 0. The guest and proof identities still match the 21 December results. These are fresh checks of the same single-task configuration.
+**Independent repeat.** A reviewer on the same Apple Silicon host ran `./kuzelan m3 all` without the 12 v2 files and `./kuzelan m3 compare` without the 23 v3 files. Both passed. The reviewer checked the recorded source, image and proof hashes, the one-bit change in slot 1 at all four stops and the live notification states 0 → 2 → 0. The guest and proof identities still match the 21 December results. These are fresh checks of the same single-task configuration.
 
 The reviewer also replaced each hexadecimal digit in an eight-byte memory reply and a 268-byte register reply in turn with each of six ASCII whitespace bytes, `g`, NUL and `0xff`. The reader rejected all 144 memory and 4,824 register cases with valid packet checksums. A separate live trial rejected a fault address containing only the first three bytes and ten spaces. These checks detect missing or malformed data. The observer still trusts QEMU to report the actual state.
 
 ## Rechecking the review findings
 
-**22 December 2026 · working tree on `544afc405034`.** Both local gates passed with the current manifests above. The primary run passed 53 tests, 52 grant controls, 95 release controls and two debug controls. All 22 release trials matched. The separate comparison passed 17 tests. The guest images and three generated proofs retained their earlier digests. Restoring the previous platform file in a disposable export stopped `./m3 single` before acceptance.
+**22 December 2026 · working tree on `544afc405034`.** Both local gates passed with the 52-file and 41-file manifests above. The primary run passed 53 tests, 52 grant controls, 95 release controls and two debug controls. All 22 release trials matched. The separate comparison passed 17 tests. The guest images and three generated proofs retained their earlier digests. Restoring the previous platform file in a disposable export stopped `./kuzelan m3 single` before acceptance.
 
 **QEMU compatibility.** The original observer failed with `missing CPU register` on Ubuntu 24.04 ARM64, QEMU 8.2.2. Its Arm register description uses `SCTLR` and `CNTKCTL` for `SCTLR_EL1` and `CNTKCTL_EL1`. [The reader](../../experiments/m3-permissions/cpu_profile.py) translates only those two spellings before checking uniqueness, number range, 64-bit width and completeness. Providing both spellings is ambiguous and must fail.
 
-For an observation-only repeat, use the pinned stock and restricted images and a fresh clean proof from the same inputs. On Ubuntu 24.04 with Python 3.12.3 and QEMU 8.2.2, run both unit suites. Use the [single observer](../../experiments/m3-permissions/single_observer.py) on each image, then use the [trial builder](../../experiments/m3-permissions/trial_image.py), observer and policy as in [enforcement](../../experiments/m3-permissions/enforcement.py) for each release case. Local ARM64 and emulated x86-64 containers both passed 53 and 17 tests, accepted restricted v3, rejected stock processor settings and reproduced all 22 trials. The builds and Verus runs used macOS. Require a full hosted Linux `./m3 all` before merge.
+For an observation-only repeat, use the pinned stock and restricted images and a fresh clean proof from the same inputs. On Ubuntu 24.04 with Python 3.12.3 and QEMU 8.2.2, run both unit suites. Use the [single observer](../../experiments/m3-permissions/single_observer.py) on each image, then use the [trial builder](../../experiments/m3-permissions/trial_image.py), observer and policy as in [enforcement](../../experiments/m3-permissions/enforcement.py) for each release case. Local ARM64 and emulated x86-64 containers both passed 53 and 17 tests, accepted restricted v3, rejected stock processor settings and reproduced all 22 trials. The builds and Verus runs used macOS. The subsequent [hosted Linux run](https://github.com/kuzelan/kuzelan/actions/runs/51005469890) passed the full primary gate on `7e2a693` using the previous launcher.
 
 **Independent repeat.** A fresh reviewer ran both gates on the same Apple Silicon host using cached tools in separate exports. The primary export omitted the 12 v2 files. The comparison omitted the 23 v3 files. Both passed. Reconstructing all three proof inputs from the recorded calls reproduced the reviewed digests. The reviewer confirmed the one-bit grant at all four stops, the allowed private write, the denied protected write and the notification transition 0 → 2 → 0. Four valid register descriptions passed and 36 invalid descriptions failed. Changing `entry`, `handover` or `first_dispatch` separately stopped acceptance, as did restoring the old platform field. The reviewer checked the Linux logs against the tested inputs. No material findings remained in scope.
+
+## Command migration
+
+**22 December 2026 · working tree on `0a3ae9d5dd9e`.** The [launcher](../../kuzelan) and the M1, M2 and M3 runners now appear in both source manifests. The [new digests](#reproduce) cover 53 primary and 42 comparison inputs. The initialiser, model statements, guest bytes and platform policy are unchanged.
+
+Local and independent runs passed `./kuzelan m3 all` and `./kuzelan m3 compare`. The reviewer used separate exports without the opposite version’s files. All three generated proof digests matched. The 22 trials reproduced the private write and readback, protected write fault, 13 processor traps and notification states 0 → 2 → 0. The debug inspection still returned 2. Withholding the middle entry slot reading in a disposable copy returned 1 without a grant record. These checks preserve the earlier one-task scope.

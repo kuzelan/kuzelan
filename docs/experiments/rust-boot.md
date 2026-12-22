@@ -14,19 +14,19 @@ milestones:
 
 ## Reproduce
 
-From a clean checkout use Python 3.10+, rustup proxies, curl, tar and `qemu-system-aarch64` on PATH. The measured host used native Apple Silicon with Homebrew QEMU 11.1.3. The Linux CI recipe uses Ubuntu 24.04 x86-64 [qemu-system-arm](https://packages.ubuntu.com/noble/qemu-system-arm) with upstream version 8.2.2. The runner rejects other versions. The [setup script](../../m2) checks the SDK archive against the release SHA-256 and provisions Rust 1.100.1, rustfmt and the bare-metal target in `.tools`. Do not disable host security checks.
+From a clean checkout use Python 3.10+, rustup proxies, curl, tar and `qemu-system-aarch64` on PATH. The measured host used native Apple Silicon with Homebrew QEMU 11.1.3. The Linux CI recipe uses Ubuntu 24.04 x86-64 [qemu-system-arm](https://packages.ubuntu.com/noble/qemu-system-arm) with upstream version 8.2.2. The runner rejects other versions. The [setup script](../../experiments/m2-microkit-boot/run.py) checks the SDK archive against the release SHA-256 and provisions Rust 1.100.1, rustfmt and the bare-metal target in `.tools`. Do not disable host security checks.
 
 ```sh
-./m2 setup
-./m2 demo
-./m2 all
+./kuzelan m2 setup
+./kuzelan m2 demo
+./kuzelan m2 all
 ```
 
-Only setup downloads tools. Demo builds one fresh image. The full gate tests the [observer](../../experiments/m2-microkit-boot/serial_observer.py) and [live console](../../experiments/m2-microkit-boot/test_live.py), then runs three quiet builds in separate temporary directories. Run `./m2 negative-control` to repeat the three builds without the other tests. Run `./m1 all` separately after [M1 setup](../../README.md#run-locally).
+Only setup downloads tools. Demo builds one fresh image. The full gate tests the [observer](../../experiments/m2-microkit-boot/serial_observer.py) and [live console](../../experiments/m2-microkit-boot/test_live.py), then runs three quiet builds in separate temporary directories. Run `./kuzelan m2 negative-control` to repeat the three builds without the other tests. Run `./kuzelan m1 all` separately after [M1 setup](../../README.md#run-locally).
 
 ## Watch the task run
 
-After setup, run `./m2 run` from the repository root. Keep this terminal open. QEMU sends the serial stream directly to it. Look for the Rust banner and heartbeat after the loader, kernel and monitor messages.
+After setup, run `./kuzelan m2 run` from the repository root. Keep this terminal open. QEMU sends the serial stream directly to it. Look for the Rust banner and heartbeat after the loader, kernel and monitor messages.
 
 ```text
 KUZELAN OS
@@ -39,7 +39,7 @@ KUZELAN:M2:RUST:HEARTBEAT 2
 
 Each new number shows that the task executed again. Expect a line roughly once per second. The number counts iterations. The live image keeps running until you press **Ctrl+C**. A QEMU message about signal 15 is normal during that stop. The launcher waits for QEMU to exit and prints `Kuzelan stopped.` An unexpected emulator exit fails the command.
 
-This is a read-only terminal view with no shell, graphical window or saved transcript. A stalled task may leave the console open with no new lines. Use `./m2 demo` for a bounded check with a recorded result. The [live build](../decisions/0002-microkit-boot.md#live-console) uses a separate scheduling configuration and never emits the acceptance marker.
+This is a read-only terminal view with no shell, graphical window or saved transcript. A stalled task may leave the console open with no new lines. Use `./kuzelan m2 demo` for a bounded check with a recorded result. The [live build](../decisions/0002-microkit-boot.md#live-console) uses a separate scheduling configuration and never emits the acceptance marker.
 
 ## What counts as startup?
 

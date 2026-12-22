@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Run a Kuzelan research experiment."""
+
+import argparse
+import os
+from pathlib import Path
+import sys
+
+EXPERIMENTS = {
+    "m1": "m1-verified-read",
+    "m2": "m2-microkit-boot",
+    "m2.5": "m2.5-verification-boundary",
+    "m2.6": "m2.6-classic-boot",
+    "m2.7": "m2.7-kernel-proofs",
+    "e1": "e1-pi-boot",
+    "m3": "m3-permissions",
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="./kuzelan", usage="%(prog)s EXPERIMENT ACTION [OPTIONS]",
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Experiments\n" + "\n".join(
+            f"  {name:5}  experiments/{folder}/" for name, folder in EXPERIMENTS.items()
+        ) + "\n\nUse ./kuzelan m3 --help to list an experiment’s actions.")
+    parser.add_argument("experiment", choices=EXPERIMENTS, metavar="EXPERIMENT")
+    # Leave all remaining arguments, including -- and --help, to the runner.
+    args = parser.parse_args(sys.argv[1:2])
+    runner = Path(__file__).resolve().parent / "experiments" / EXPERIMENTS[args.experiment] / "run.py"
+    # Replace this process so signals and exit codes belong to the experiment.
+    os.execv(sys.executable, [sys.executable, "-B", str(runner), *sys.argv[2:]])
+
+
+if __name__ == "__main__":
+    main()

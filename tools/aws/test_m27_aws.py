@@ -28,7 +28,8 @@ BUCKET = RUN + "-proof"
 WORKER = ".evidence/worker/result.json"
 REPLAY = ".evidence/m27/all-01234567/replay.log"
 FILES = {
-    "m27",
+    "kuzelan",
+    "experiments/m2.7-kernel-proofs/run.py",
     "experiments/m2.6-classic-boot/Dockerfile",
     "experiments/m2.6-classic-boot/sources.json",
     "experiments/m2.7-kernel-proofs/replay/Dockerfile",
@@ -380,8 +381,25 @@ class Transfer(unittest.TestCase):
             self.assertCountEqual(archive.getnames(), FILES)
             for entry in archive:
                 self.assertTrue(entry.isreg())
+                self.assertEqual(entry.mode, 0o755 if entry.name == "kuzelan" else 0o644)
                 self.assertEqual((entry.uid, entry.gid, entry.uname, entry.gname), (0, 0, "", ""))
                 self.assertEqual(archive.extractfile(entry).read(), (base / entry.name).read_bytes())
+
+    def test_worker_bundle_runs_offline(self):
+        with tarfile.open(fileobj=io.BytesIO(pipeline.bundle()), mode="r:gz") as archive:
+            self.assertCountEqual(archive.getnames(), FILES)
+            for entry in archive:
+                self.assertTrue(entry.isreg())
+                dest = self.root / entry.name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(archive.extractfile(entry).read())
+                dest.chmod(entry.mode)
+        for option in ("--help", "check"):
+            result = subprocess.run(["./kuzelan", "m2.7", option], cwd=self.root,
+                                    text=True, capture_output=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            if option == "--help":
+                self.assertIn("./kuzelan m2.7", result.stdout)
 
     def test_ignored_proof_files_block_launch(self):
         base = self.root.resolve()
@@ -396,9 +414,15 @@ class Transfer(unittest.TestCase):
     def test_cannot_upload_symlink(self):
         base = self.root.resolve()
         (base / "unrelated").write_text("unrelated fixture")
-        (base / "m27").symlink_to("unrelated")
-        with mock.patch.object(pipeline, "ROOT", base), self.assertRaisesRegex(ValueError, "invalid source m27"):
-            pipeline.bundle()
+        for name in ("kuzelan", "experiments/m2.7-kernel-proofs/run.py"):
+            path = base / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(base / "unrelated")
+            with self.subTest(name=name), mock.patch.object(pipeline, "ROOT", base), \
+                    self.assertRaisesRegex(ValueError, "invalid source " + name):
+                pipeline.bundle()
+            path.unlink()
+            path.write_text("fixture")
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

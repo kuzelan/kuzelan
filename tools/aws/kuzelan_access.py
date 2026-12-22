@@ -123,7 +123,7 @@ class AWS:
         p = subprocess.run(cmd, env=env, capture_output=True, timeout=timeout)
         if p.returncode:
             code = re.search(rb"An error occurred \(([A-Za-z0-9.]+)\)", p.stderr)
-            reason = code[1].decode() if code else "check session with ./m27 aws login"
+            reason = code[1].decode() if code else "check session with ./kuzelan m2.7 aws login"
             raise RuntimeError(f"{service} {operation} failed ({reason})")
         return json.loads(p.stdout or b"{}")
 

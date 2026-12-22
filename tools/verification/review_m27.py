@@ -12,7 +12,8 @@ import sqlite3
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-runner = runpy.run_path(str(ROOT / "m27"))
+RUNNER = ROOT / "experiments/m2.7-kernel-proofs/run.py"
+runner = runpy.run_path(str(RUNNER))
 check_control = runner["check_control"]
 check_sessions = runner["check_sessions"]
 require = runner["require"]
@@ -58,7 +59,8 @@ def check_manifest(manifest):
     kernel = json.loads((ROOT / "experiments/m2.6-classic-boot/sources.json").read_text())["seL4"]
     require(manifest["kernel"] == kernel and kernel["revision"] == runner["KERNEL"] and
             manifest["l4v"] == runner["L4V"], "wrong revision")
-    require(manifest["runner"] == sha(ROOT / "m27") and manifest["reader"] == sha(Path(__file__)) and
+    require(manifest.get("launcher") == sha(ROOT / "kuzelan") and
+            manifest["runner"] == sha(RUNNER) and manifest["reader"] == sha(Path(__file__)) and
             manifest["sources"] == runner["files"](runner["SRC"]), "runner sources changed")
     builder = manifest["builder"]
     require(builder["recipe"] == sha(runner["SRC"] / "Dockerfile") and all(

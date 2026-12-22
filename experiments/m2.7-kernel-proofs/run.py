@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fresh headless replay of the pinned classic AArch64 l4v sessions."""
 
 import argparse
@@ -15,7 +14,7 @@ import tempfile
 import time
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "experiments/m2.7-kernel-proofs/replay"
 READER = ROOT / "tools/verification/review_m27.py"
 sys.path.insert(0, str(SRC))
@@ -105,7 +104,7 @@ def inputs(setup, probe_only=False):
     base = json.loads((M26 / "builder.json").read_text())
     require(base["recipe"] == sha(ROOT / "experiments/m2.6-classic-boot/Dockerfile") and
             base["image"] == docker("image", "inspect", "--format", "{{.Id}}", "kuzelan-m26:local"),
-            "run ./m26 setup first")
+            "run ./kuzelan m2.6 setup first")
     builder = CACHE / "builder.json"
     recipe = SRC / "Dockerfile"
     if setup:
@@ -116,7 +115,7 @@ def inputs(setup, probe_only=False):
     info = json.loads(builder.read_text())
     require(info["base"] == base["image"] and info["recipe"] == sha(recipe) and
             info["image"] == docker("image", "inspect", "--format", "{{.Id}}", "kuzelan-m27:local"),
-            "run ./m27 setup")
+            "run ./kuzelan m2.7 setup")
     return dict(archives={name: checksum for name, (_, checksum) in downloads.items()},
                 kernel=kernel, l4v=L4V, isabelle=RELEASE, builder=info, host=host)
 
@@ -212,11 +211,17 @@ def probes(out, tool, env):
             check_sessions(*result, ("KuzelanProbe",))
 
 
+def tool_inputs():
+    return dict(launcher=sha(ROOT / "kuzelan"), runner=sha(Path(__file__)),
+                reader=sha(READER), sources=files(SRC))
+
+
 def replay(info, probe_only):
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(dir=EVIDENCE, prefix="probe-" if probe_only else "all-"))
     print(f"Evidence {out}", flush=True)
-    info.update(runner=sha(ROOT / "m27"), reader=sha(READER), sources=files(SRC))
+    tools = tool_inputs()
+    info.update(tools)
     save(out / "manifest.json", info)
     tool, env = environment(out, info["profile"])
     probes(out, tool, env)
@@ -224,6 +229,7 @@ def replay(info, probe_only):
     import review_m27
     if probe_only:
         review_m27.check_databases(out, (("KuzelanProbe",),), info["host"])
+        require(tool_inputs() == tools, "replay tools changed")
         print("HOL export verified. False goal, sorry and skip-proof dependency rejected.")
         return
     work = out / "work"
@@ -257,8 +263,7 @@ def replay(info, probe_only):
     review_m27.check_shortcuts(result[0])
     statements = review_m27.check_databases(out, review_m27.GROUPS, info["host"])
     require(files(repo) == before, "upstream inputs changed during replay")
-    require(sha(ROOT / "m27") == info["runner"] and sha(READER) == info["reader"]
-            and files(SRC) == info["sources"], "replay tools changed")
+    require(tool_inputs() == tools, "replay tools changed")
     require(statements, "missing audit statements")
     save(out / "verified.json", dict(checked=REQUIRED, audit=statements, c_sha256=sha(c_input),
                                      log_sha256=sha(out / "replay.log")))
@@ -268,7 +273,8 @@ def main():
     if sys.argv[1:2] == ["aws"]:
         controller = str(ROOT / "tools/aws/m27_aws.py")
         os.execv(sys.executable, [sys.executable, "-B", controller, *sys.argv[2:]])
-    parser = argparse.ArgumentParser(description=__doc__, epilog="Optional AWS controller: ./m27 aws --help")
+    parser = argparse.ArgumentParser(prog="./kuzelan m2.7", description=__doc__,
+                                     epilog="Optional AWS controller: ./kuzelan m2.7 aws --help")
     parser.add_argument("action", choices=("setup", "check", "probe", "all"))
     parser.add_argument("--aws-worker", action="store_true", help="internal Linux replay profile")
     args = parser.parse_args()
@@ -286,7 +292,7 @@ def main():
         require(re.fullmatch(r"kuzelan-[a-f0-9]{20}", info["run"]), "bad run identifier")
     if action != "setup":
         replay(info, action == "probe")
-    print(f"PASS m27 {action}")
+    print(f"PASS m2.7 {action}")
 
 
 if __name__ == "__main__":

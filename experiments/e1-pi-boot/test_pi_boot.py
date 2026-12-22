@@ -41,7 +41,7 @@ class Debugger(unittest.TestCase):
 
 class Controls(unittest.TestCase):
     def test_pins(self):
-        verify = runpy.run_path(str(ROOT / "e1"))["verify"]
+        verify = runpy.run_path(str(ROOT / "experiments/e1-pi-boot/run.py"))["verify"]
         with tempfile.TemporaryDirectory() as td:
             folder = Path(td)
             values = {"kernel_all_pp.c": b"C", "gen_config.h": b"header", "kernel.elf": b"ELF"}

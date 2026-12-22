@@ -12,6 +12,21 @@ import review_m27
 
 
 class ProofOptions(unittest.TestCase):
+    def test_manifest_requires_dispatcher_and_runner(self):
+        host = ("Linux", "x86_64")
+        runner = review_m27.runner
+        classic = review_m27.ROOT / "experiments/m2.6-classic-boot/sources.json"
+        image = "sha256:" + "a" * 64
+        manifest = dict(host=host, isabelle=runner["RELEASE"], l4v=runner["L4V"],
+                        kernel=json.loads(classic.read_text())["seL4"],
+                        archives={key: value[1] for key, value in runner["releases"](host).items()},
+                        builder=dict(base=image, image=image, recipe=review_m27.sha(runner["SRC"] / "Dockerfile")),
+                        **runner["tool_inputs"]())
+        review_m27.check_manifest(manifest)
+        for field in ("launcher", "runner"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "runner sources changed"):
+                review_m27.check_manifest({**manifest, field: "0" * 64})
+
     def test_probe_commands_must_disable_shortcuts(self):
         out = Path("/work/kuzelan/.evidence/m27/all-01234567")
         manifest = dict(host=["Linux", "x86_64"], profile="local")

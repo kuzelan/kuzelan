@@ -14,9 +14,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libzstd1
-      - run: ./m26 setup
-      - run: ./m27 setup
-      - run: ./m27 all
+      - run: ./kuzelan m2.6 setup
+      - run: ./kuzelan m2.7 setup
+      - run: ./kuzelan m2.7 all
       - name: Check the unique fresh local record
         shell: bash
         run: |

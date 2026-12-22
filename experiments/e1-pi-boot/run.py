@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Compare the stock Pi memory fault with an experimental 8 GiB QEMU boot."""
 
 import argparse
@@ -13,7 +12,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "experiments/e1-pi-boot"
 CLASSIC = ROOT / "experiments/m2.6-classic-boot"
 CACHE = ROOT / ".tools/m26"
@@ -26,7 +25,9 @@ import root_memory
 
 
 def fingerprint():
-    files = [ROOT / name for name in ("e1", "m2", "m26", "m27")]
+    files = [ROOT / "kuzelan", SRC / "run.py", CLASSIC / "run.py",
+             ROOT / "experiments/m2-microkit-boot/run.py",
+             ROOT / "experiments/m2.7-kernel-proofs/run.py"]
     files.extend([CLASSIC / "build.sh", CLASSIC / "Dockerfile", CLASSIC / "sources.json",
                   TOOLS / "qemu_remote.py",
                   SRC / "pi_boot.py", SRC / "qemu8.py", SRC / "test_pi_boot.py", SRC / "boot.rs",
@@ -35,7 +36,7 @@ def fingerprint():
 
 
 def fresh():
-    result = subprocess.run([ROOT / "m26", "all"], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+    result = subprocess.run([ROOT / "kuzelan", "m2.6", "all"], cwd=ROOT, text=True, stdout=subprocess.PIPE,
                             timeout=900)
     print(result.stdout, end="")
     result.check_returncode()
@@ -127,8 +128,8 @@ def execute(build, *, eight=False, memory=False):
     if eight:
         qemu8.selected()
     sources = fingerprint()
-    m2 = runpy.run_path(str(ROOT / "m2"))
-    pins = runpy.run_path(str(ROOT / "m27"))
+    m2 = runpy.run_path(str(ROOT / "experiments/m2-microkit-boot/run.py"))
+    pins = runpy.run_path(str(ROOT / "experiments/m2.7-kernel-proofs/run.py"))
     kernel = json.loads((CLASSIC / "sources.json").read_text())["seL4"]
     builder = json.loads((CACHE / "builder.json").read_text())
     qemu = m2["run"](BOARD[0], "--version").splitlines()[0]
@@ -206,7 +207,7 @@ def execute(build, *, eight=False, memory=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./kuzelan e1", description=__doc__)
     parser.add_argument("action", choices=("check", "all", "setup-8g", "boot-8g", "memory"))
     parser.add_argument("--build", type=Path, help="reuse the printed M2.6 evidence directory")
     args = parser.parse_args()
