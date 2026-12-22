@@ -225,6 +225,7 @@ def verify_scenario(name, scenario):
     prewrite_guard_seen = False
     delivered = []
     delivered_routes = []
+    finished = set()
     dispatch_roles = []
     last_kind = None
     for pos, step in enumerate(steps):
@@ -338,7 +339,8 @@ def verify_scenario(name, scenario):
                   "unauthorised or changed delivery")
             state[route] = "authorized"
         elif kind == "client_write":
-            check(state.get(route) == "authorized" and role in PORT,
+            check(state.get(route) == "authorized" and role in PORT
+                  and route[0] == PORT[role],
                   "client write before gate delivery")
             value = by_route[route]["result"][1]
             _write(step, current[role], (value,))
@@ -347,6 +349,7 @@ def verify_scenario(name, scenario):
             state[route] = "written"
         elif kind == "receive":
             check(state.get(route) == "written"
+                  and role in PORT and route[0] == PORT[role]
                   and tuple(step.get("receive", ())) == (current[role]["pid"], buffers[role]),
                   "missing client receive")
             state[route] = "delivered"
@@ -424,14 +427,26 @@ def verify_scenario(name, scenario):
                   f"{kind} did not retire a live route")
             state[route] = "retired"
         elif kind == "finish":
-            check(step.get("inspection") is not None, "missing finished VM inspection")
+            inspection = step.get("inspection")
+            target = inspection.get("target") if isinstance(inspection, dict) else None
+            check(role in current and isinstance(inspection, dict)
+                  and isinstance(target, dict)
+                  and all(target.get(k) == current[role].get(k)
+                          for k in ("role", "pid", "socket", "loader", "frame", "port"))
+                  and target.get("generation") == current[role].get("generation", 0)
+                  and inspection.get("done") is True
+                  and (role, current[role]["pid"]) not in finished,
+                  "missing finished VM inspection")
+            finished.add((role, current[role]["pid"]))
         elif kind == "observe":
             event = _event(step, "observe")
             check(role in current and event.get("identity") == {k: current[role][k]
                   for k in ("pid", "socket")}, "wrong observed VM connection")
             inspection = step.get("inspection")
             check(isinstance(inspection, dict) and inspection.get("target") == current[role]
-                  and inspection.get("live"), "missing VM boundary inspection")
+                  and isinstance(inspection.get("live"), dict)
+                  and inspection["live"].get("installed") == ["receive"],
+                  "missing clean VM boundary inspection")
             observe_count += 1
         pending_now = {r for r, phase in state.items()
                        if phase in ("issued", "inbox", "dispatched", "result", "offered")}
@@ -454,8 +469,17 @@ def verify_scenario(name, scenario):
     order = scenario.get("order", {})
     check(order.get("dispatch") == dispatch_roles and order.get("delivery") == delivered,
           "claimed order differs from observed order")
-    if name == "baseline_reverse":
-        check(delivered.index("B") < delivered.index("A"), "replies not reversed")
+    if name.startswith(("baseline", "same_grant")):
+        a_route = (7, 0, 0)
+        b_route = (9, 5, 0) if name.startswith("same_grant") else (9, 0, 0)
+        check(a_route in delivered_routes and b_route in delivered_routes,
+              "missing paired reply")
+        b_first = delivered_routes.index(b_route) < delivered_routes.index(a_route)
+        check(b_first == (name in ("baseline_reverse", "same_grant_forward")),
+              "wrong paired reply order")
+    if name != "service_fault":
+        check({(role, current[role]["pid"]) for role in current}.issubset(finished),
+              "missing final VM finish")
     if name == "restart":
         check(restart_count == 1 and current["A"] == identities["A"]
               and current["service"] == identities["service"],
@@ -485,17 +509,34 @@ def verify_scenario(name, scenario):
                     (9, 5, 1): "retired"}
         check(all(state.get(r) == status for r, status in required.items()),
               "fault did not retire its route")
-        check(((9, 0, 0), "issue", "id_exhausted") in rejected
-              and ((9, 1, 1), "offer", "duplicate_reply") in rejected
-              and ((9, 5, 1), "deliver", "stale_route") in rejected
-              and ((15, 1, 1), "offer", "stale_route") in rejected
-              and ((9, 255, 1), "offer", "stale_route") in rejected
-              and ((9, 1, 1), "deliver", "wrong_owner") in rejected
-              and ((7, 0, 1), "cancel", "stale_route") in rejected,
+        required_rejections = {
+            ((9, 0, 0), "issue", "id_exhausted"),
+            ((9, 0, 0), "dispatch", "stale_route"),
+            ((9, 0, 0), "offer", "stale_route"),
+            ((9, 0, 0), "deliver", "stale_route"),
+            ((9, 1, 1), "offer", "duplicate_reply"),
+            ((15, 1, 1), "offer", "stale_route"),
+            ((9, 255, 1), "offer", "stale_route"),
+            ((9, 1, 1), "deliver", "wrong_owner"),
+            ((9, 1, 1), "cancel", "stale_route"),
+            ((9, 2, 0), "offer", "stale_route"),
+            ((9, 3, 1), "offer", "stale_route"),
+            ((9, 3, 1), "deliver", "stale_route"),
+            ((9, 4, 0), "deliver", "stale_route"),
+            ((9, 5, 1), "offer", "stale_route"),
+            ((9, 5, 1), "deliver", "stale_route"),
+            ((7, 0, 1), "cancel", "stale_route"),
+        }
+        check(required_rejections.issubset(set(rejected)),
               "missing duplicate, stale or completion-first control")
         check((9, 1, 0) in state and state[(9, 1, 0)] == "delivered"
               and state[(9, 6, 0)] == "delivered", "no recovery after loss")
-    check(all(x in scenario for x in ("guests", "identities")), "missing VM records")
+    guests = scenario.get("guests")
+    check(isinstance(guests, dict) and {"A", "B", "service"}.issubset(guests)
+          and all(isinstance(guest, dict)
+                  and isinstance(guest.get("comparison"), dict)
+                  and guest["comparison"].get("installed") == ["receive"]
+                  for guest in guests.values()), "missing clean VM records")
     return True
 
 
@@ -526,6 +567,9 @@ CONTROL_NAMES = (
     "missing B inspection", "wrong destination", "changed request",
     "changed service counter", "changed route", "missing service result",
     "changed service call order", "changed client buffer",
+    "cross-client reply write", "cross-client receive", "same-grant reply order",
+    "missing fault rejection", "missing finish", "extra installed right",
+    "stale final finish generation",
 )
 
 
@@ -615,5 +659,91 @@ def challenge(record):
     def client_buffer(s):
         first(s, "client_write")["buffers"]["A"] = 999
     control("changed client buffer", "baseline_forward", client_buffer)
+
+    def cross_client_write(s):
+        # Keep the entire observed trace self-consistent while A's authorised
+        # reply goes to B's actual process, buffer and receive boundary.
+        steps = s["steps"]
+        pos = next(i for i, x in enumerate(steps)
+                   if x["kind"] == "deliver" and x["role"] == "A")
+        write, receive = steps[pos + 1:pos + 3]
+        check((write["kind"], receive["kind"]) == ("client_write", "receive"),
+              "unexpected reply boundary")
+        b = s["identities"]["B"]
+        value = steps[pos]["event"]["value"]
+        write["role"] = receive["role"] = "B"
+        write["inspection"]["target"] = deepcopy(b)
+        write["buffers"] = receive["buffers"] = {"A": 0, "B": value}
+        receive["receive"] = [b["pid"], value]
+        for step in steps[pos + 3:]:
+            if step["buffers"]["A"] == value:
+                step["buffers"]["A"] = 0
+            if step["kind"] == "deliver" and step["role"] == "B":
+                step["buffers"]["B"] = value
+        for call in s["calls"]:
+            if call["buffers"]["A"] == value:
+                call["buffers"]["A"] = 0
+        s["order"]["delivery"] = ["B", "B", "A"]
+    control("cross-client reply write", "baseline_forward", cross_client_write)
+
+    def cross_client_receive(s):
+        receive = first(s, "receive")
+        receive["role"] = "B"
+        receive["receive"] = [s["identities"]["B"]["pid"], 0]
+        s["order"]["delivery"][0] = "B"
+    control("cross-client receive", "baseline_forward", cross_client_receive)
+
+    def same_grant_order(s):
+        steps = s["steps"]
+        pos = max(i for i, x in enumerate(steps)
+                  if x["kind"] == "deliver" and x["role"] == "B")
+        b_block, a_block = steps[pos:pos + 3], steps[pos + 3:pos + 6]
+        check([x["kind"] for x in a_block] == ["deliver", "client_write", "receive"],
+              "unexpected same-grant reply boundary")
+        b_route = b_block[0]["route"]
+        a_value, b_value = a_block[0]["event"]["value"], b_block[0]["event"]["value"]
+        for step in a_block:
+            step["snapshot"]["pending"] = [b_route]
+            step["snapshot"]["dispatched"] = [b_route]
+            step["snapshot"]["deferred"] = [b_route]
+            step["queue_depth"] = 1
+        for step in b_block:
+            step["snapshot"]["pending"] = []
+            step["snapshot"]["dispatched"] = []
+            step["snapshot"]["deferred"] = []
+            step["queue_depth"] = 0
+        for step, buffers in zip(a_block + b_block,
+                                 ({"A": 0, "B": 0}, {"A": a_value, "B": 0},
+                                  {"A": a_value, "B": 0}, {"A": a_value, "B": 0},
+                                  {"A": a_value, "B": b_value},
+                                  {"A": a_value, "B": b_value})):
+            step["buffers"] = buffers
+        steps[pos:pos + 6] = a_block + b_block
+        s["order"]["delivery"][-3:-1] = ["A", "B"]
+    control("same-grant reply order", "same_grant_forward", same_grant_order)
+
+    def missing_rejection(s):
+        s["steps"].remove(next(x for x in s["steps"] if x["kind"] == "reject"
+                               and as_route(x["route"]) == (9, 2, 0)
+                               and x["event"]["action"] == "offer"))
+    control("missing fault rejection", "faults", missing_rejection)
+
+    def missing_finish(s):
+        s["steps"] = [x for x in s["steps"] if x["kind"] != "finish"]
+    control("missing finish", "baseline_forward", missing_finish)
+
+    def extra_right(s):
+        for step in s["steps"]:
+            if step["kind"] == "observe":
+                step["inspection"]["live"]["installed"] = ["receive", "send"]
+        for guest in s["guests"].values():
+            guest["comparison"]["installed"] = ["receive", "send"]
+    control("extra installed right", "baseline_forward", extra_right)
+
+    def stale_finish_generation(s):
+        b_finish = [x for x in s["steps"] if x["kind"] == "finish"
+                    and x["role"] == "B"][-1]
+        b_finish["inspection"]["target"]["generation"] = 0
+    control("stale final finish generation", "restart", stale_finish_generation)
     check(tuple(rejected) == CONTROL_NAMES, "incomplete altered-record controls")
     return rejected

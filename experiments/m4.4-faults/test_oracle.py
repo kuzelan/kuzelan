@@ -14,7 +14,9 @@ def sample():
         for role, pid, socket in (("A", 101, 11), ("B", 202, 22),
                                   ("service", 303, 33))
     }
-    scenario = dict(identities=identities, calls=[], steps=[], guests=dict.fromkeys(identities, {}),
+    scenario = dict(identities=identities, calls=[], steps=[],
+                    guests={role: {"comparison": {"installed": ["receive"]}}
+                            for role in identities},
                     order={"dispatch": [], "delivery": []}, restarts=[])
     buffers = {"A": 0, "B": 0}
     active = set()
@@ -39,7 +41,7 @@ def sample():
 
     for role in ("service", "A", "B"):
         step("observe", role, event=gate("observe", None, role),
-             inspection=dict(target=identities[role], live={"checked": True}))
+             inspection=dict(target=identities[role], live={"installed": ["receive"]}))
 
     # All three calls complete in fixture order. This tests the boundary joins,
     # then mutations change one observed fact at a time.
@@ -86,6 +88,8 @@ def sample():
         scenario["calls"][-1]["buffers"] = previous
         scenario["order"]["dispatch"].append(role)
         scenario["order"]["delivery"].append(role)
+    for role in ("A", "B", "service"):
+        step("finish", role, inspection=dict(target=deepcopy(identities[role]), done=True))
     return scenario
 
 
@@ -118,6 +122,45 @@ class OracleTests(unittest.TestCase):
                 change(altered)
                 with self.assertRaises(ValueError):
                     oracle.verify_scenario("baseline_forward", altered)
+
+    def test_write_and_receive_route_owner(self):
+        def first(scenario, kind):
+            return next(step for step in scenario["steps"] if step["kind"] == kind)
+
+        wrong_write = sample()
+        write = first(wrong_write, "client_write")
+        write["role"] = "B"
+        write["inspection"]["target"] = wrong_write["identities"]["B"]
+        with self.assertRaisesRegex(ValueError, "client write before gate delivery"):
+            oracle.verify_scenario("baseline_forward", wrong_write)
+
+        wrong_receive = sample()
+        receive = first(wrong_receive, "receive")
+        receive["role"] = "B"
+        receive["receive"] = [wrong_receive["identities"]["B"]["pid"], 0]
+        wrong_receive["order"]["delivery"][0] = "B"
+        with self.assertRaisesRegex(ValueError, "missing client receive"):
+            oracle.verify_scenario("baseline_forward", wrong_receive)
+
+    def test_finish_and_receive_only_rights_required(self):
+        changes = {
+            "no finishes": lambda s: s.__setitem__(
+                "steps", [x for x in s["steps"] if x["kind"] != "finish"]),
+            "wrong finish generation": lambda s: next(x for x in s["steps"]
+                if x["kind"] == "finish" and x["role"] == "B")["inspection"][
+                    "target"].__setitem__("generation", 1),
+            "live extra right": lambda s: next(x for x in s["steps"]
+                if x["kind"] == "observe")["inspection"]["live"].__setitem__(
+                    "installed", ["receive", "send"]),
+            "guest extra right": lambda s: s["guests"]["A"]["comparison"].__setitem__(
+                "installed", ["receive", "send"]),
+        }
+        for label, change in changes.items():
+            with self.subTest(label=label):
+                scenario = sample()
+                change(scenario)
+                with self.assertRaises(ValueError):
+                    oracle.verify_scenario("baseline_forward", scenario)
 
 
 if __name__ == "__main__":
