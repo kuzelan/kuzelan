@@ -29,4 +29,12 @@ These are executable page fragments. Boot and relay evidence is separate.
 
 ## Run the three guests
 
-Run `./kuzelan m4.0 all` first, then `./kuzelan m4.2 all`. The latter needs the local QEMU and source-built kernel evidence. It checks every role image against pinned page hashes, runs 22 embedded permission trials per role, and observes the service result and both client buffers over three fresh three-VM scenarios. Keep the printed `ingress.json` in private `.evidence/`. The debugger sockets are trusted test transport.
+For an independent repeat, use a clean checkout of the revision under review and follow the [M4.0 prerequisites](../m4.0-platform/README.md#repeat-the-single-task-probe). Begin with an empty evidence directory and cached pinned tools.
+
+```sh
+env -u PYTHONPATH ./kuzelan m4.2 build
+./kuzelan m4.0 all
+env -u PYTHONPATH ./kuzelan m4.2 all
+```
+
+The live runner selects the newest M4.0 `probe.json`. Match its manifest digest to the fresh build and to `live.m40_manifest_sha256` in the printed `ingress.json`. Compare the runtime hashes with the standalone build. Check 22 trials on each of four images and 23 exchanges for each of the present, absent and restored stores. Compare the service result and both client buffers. Keep raw records private. The debugger sockets are trusted test transport. Follow the [upstream checklist](../../docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when replacing the temporary patch.

@@ -14,7 +14,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [three-VM check](verification/M4.2.md#three-vm-enforcement) passed at `f961875`. The separate [CI build](verification/M4.2.md#guest-build) failed at that revision because it could not import the M3 guest helpers. With the runner fix, `./kuzelan m4.2 build` passed locally with `PYTHONPATH` unset. Hosted verification is pending. For the live check run `./kuzelan m4.2 all` after `./kuzelan m4.0 all`. The relay trusts the host to preserve the input. The upstream kernel rerun and independent production transport remain open.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** A [fresh independent repeat](verification/M4.2.md#independent-repeat-after-the-ci-fix) passed at `fcaa7b6` after the standalone CI build fix. The reviewer ran `env -u PYTHONPATH ./kuzelan m4.2 build`, `./kuzelan m4.0 all` and `env -u PYTHONPATH ./kuzelan m4.2 all`, then checked the source-built kernel, role images and 69 live transfers. Hosted verification is pending. The relay trusts the host to preserve the input. The [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) now includes both M4.2 gates. A production transport remains open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 
@@ -158,4 +158,4 @@ Before committing a change run `python3 -B tools/documentation/check_docs.py --b
 
 ## Next action
 
-Use `./kuzelan m4.2 build` to reproduce the CI step after M1 and M2 setup. An independent repeat of the [live M4.2 checks](../experiments/m4.2-enforcement/README.md#run-the-three-guests) remains open. The next experiment is [M4.3](milestones/M4.md#acceptance-criteria), which swaps the relay bindings. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.
+Use `./kuzelan m4.2 build` to reproduce the CI step after M1 and M2 setup. The next experiment is [M4.3](milestones/M4.md#acceptance-criteria), which swaps the relay bindings. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.
