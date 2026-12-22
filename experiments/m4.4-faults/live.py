@@ -324,13 +324,16 @@ class Trace:
 
     def finish(self):
         require(not self.pending, "unfinished live route")
+        generations = self.gate.snapshot().generations
         for role, vm in (("A", self.clients["A"]), ("B", self.clients["B"]),
                          ("service", self.service)):
             if role in ("A", "B"):
                 self.finished_buffers[role] = self.buffers()[role]
             vm.finish()
             self.guests[role] = vm.record
-            self.step("finish", role, inspection=dict(target=identity(vm), done=True))
+            generation = generations[0 if role == "A" else 1] if role != "service" else 0
+            self.step("finish", role, inspection=dict(
+                target=identity(vm, generation), done=True))
 
     def record(self):
         return dict(identities=self.identities, calls=self.calls, steps=self.steps,
