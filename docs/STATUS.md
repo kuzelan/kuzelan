@@ -14,6 +14,8 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
+**M4.0 · Decision on `d1121a9`.** [Temporary source patch and rerun requirements](decisions/0017-source-kernel.md) for a single QEMU probe. Kernel semantics remain trusted. No communicating images approved. Next run `./kuzelan m3 all` for the historical control.
+
 **[M3 complete for one task on one virtual CPU](milestones/M3.md).** M3.1 defined the contract. [M3.2](verification/M3.md) rejected the debug image. [M3.2a–m](verification/M3-scheduling.md) established the two-thread comparison. [M3.2n–q](verification/M3-single.md) proved safe handover for one user thread under arbitrary scheduling delays. [M3.3](verification/M3-grant.md) and [M3.4](verification/M3-reproduction.md) detected and reproduced an extra right on the [v3 baseline](decisions/0015-v3-baseline.md). [M3.5](verification/M3-enforcement.md) tested the effect of that right. The [M3.6–M3.9 review](verification/M3-review.md) required a restricted v3 kernel, complete boot and fault checks and successful call histories in both proofs. **[M4 is next](milestones/M4.md).** The [assumption rule](verification/README.md#assumption-rule) applies throughout [M4–M15](ROADMAP.md). See the [verification matrix](verification/placement.md).
 
 The [decision](decisions/0007-roadmap.md) allows conditional models and synthetic experiments while a third-party guarantee is missing. Record assumptions and leave dependent claims open. No layout, runtime, service catalogue or production board has been chosen for deployment.
