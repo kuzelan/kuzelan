@@ -10,7 +10,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 **K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M2.7 achieved its reference replay objective. M1, M2, M2.5 and M2.6 remain partial.
 
-**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is next](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M4–M15 remain proposed.
+**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is in progress](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M5–M15 remain proposed.
 
 ## Phase 1 · Foundations
 
@@ -29,7 +29,7 @@ The status column tracks milestone acceptance. A **partial** milestone can alrea
 
 ## Phase 2 · Isolation and communication
 
-**M3 complete in scope · M4–M7 proposed**
+**M3 complete in scope · M4 in progress · M5–M7 proposed**
 
 Start with the single task in M3. From M4 through M7, use two callers and the [M1 read contract](milestones/M1.md#contract). Keep the policy fixed so a change in behaviour has a known reference. Across all later phases carry forward the [v3 startup requirement](decisions/0015-v3-baseline.md). Re-establish it for each changed layout. Timing and fairness may still matter for progress.
 

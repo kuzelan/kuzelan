@@ -4,18 +4,20 @@ from hashlib import sha256
 
 from installed import MASK48, Walker as Memory, pointer
 from probe import PAGE, PPTR_BASE, require
+import release_layout
 
 
-# Physical addresses from the SDK release kernel ELF. The kernel and host are
+# Physical addresses from the selected release kernel ELF. The kernel and host are
 # trusted. Snapshot before setup so the old CNode remains observable afterwards.
-CURRENT = 0x60023398
-IDLE = 0x60023420
-IDLE_PTR = 0xFFC0020C00
-CURRENT_SC = 0x60023518
-IDLE_SC = 0xFFC0023480
-ASIDS = 0x60022780
-HW_ASIDS = 0x60022B98
-IRQ_NODE = 0x60024000
+layout = release_layout.current()
+CURRENT = layout.CURRENT
+IDLE = layout.IDLE
+IDLE_PTR = layout.IDLE_PTR
+CURRENT_SC = layout.CURRENT_SC
+IDLE_SC = layout.IDLE_SC
+ASIDS = layout.ASIDS
+HW_ASIDS = layout.HW_ASIDS
+IRQ_NODE = layout.IRQ_NODE
 
 
 class Walker(Memory):
@@ -95,8 +97,7 @@ class Walker(Memory):
                 and self.words(CURRENT_SC) == (IDLE_SC if current == IDLE_PTR
                                                else PPTR_BASE + thread["sc"],), "current thread or SC")
         # Neither a runnable peer nor a pending scheduler action at any stop.
-        for start, count in ((0x60022B90, 1), (0x60023530, 2), (0x60022000, 80),
-                             (0x60026000, 8192)):
+        for start, count in layout.QUEUES:
             require(not any(self.words(start, count)), "unexpected scheduler queue")
         require(not self.slots(IRQ_NODE, 256), "unexpected IRQ capability")
         reached = set()

@@ -6,10 +6,11 @@ from pathlib import Path
 
 from probe import PAGE, require
 import guest_abi
-from cpu_profile import IMAGE
+
+IMAGE = guest_abi.layout.IMAGE
 
 CONTRACT = "d4a5167ff26464c11d2931fa6ae70c4b0257bf7a1ca2d40d774b561d0a3f6d64"
-PREFIX = "772dd8ddcc7b76af203e97f2915c283ecba1af950efb161d664a3d01822c0bf7"
+PREFIX = guest_abi.layout.PREFIX
 
 
 def contract():

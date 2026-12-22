@@ -39,8 +39,10 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | V3 proof generated from the two clean plans | `531cb2c37ccb4d9c37d8684cb3940881c0fc835a5e3240b179f2937ad382da3f` |
 | V2 standalone proof | `3859835d78a2ee1c53516c81cb9667dde745f737694f46efb804f54044fd2272` |
 | V2 combined proof | `589f0d3b50b214d14455833268d7d255b188d9fd209fa205b508dd6ccb2b0b24` |
-| Current v3 inputs · 53 files with the unified command | `14e446eed039a16b572f060901e498b527fda26b14d76e47eb4296defcfba19e` |
-| Current v2 inputs · 42 files with the unified command | `dfb2fb3cd65e465299dcb4146fdf4e68e8b47f9eb439a791ecdad3ded5f77297` |
+| M4.0 observer on `5b3ac95` plus changes · 54 v3 files | `c21a36b6b27d22887c88a70e52b27ea347c3466306e4932937725f430a6e6dc2` |
+| M4.0 observer on `5b3ac95` plus changes · 43 v2 files | `e3808685332dc3bf6ddcc8bdf291bf736287e38efb29cbe257803d545ece59b7` |
+| Unified command at `fa8b788` · 53 v3 files with the unified command | `14e446eed039a16b572f060901e498b527fda26b14d76e47eb4296defcfba19e` |
+| Unified command at `fa8b788` · 42 v2 files with the unified command | `dfb2fb3cd65e465299dcb4146fdf4e68e8b47f9eb439a791ecdad3ded5f77297` |
 | V3 inputs at `7e2a693` · 52 files with register aliases and proof checks | `89e59b1f33477a01e7fdcd9be1fcfccc39cb6995cba360ce26acece68613dfbd` |
 | V2 comparison inputs at `7e2a693` · 41 files with proof checks | `8d62bbab3079c763f588ae010d32089bb57506c72255904a3b6f6649970c5126` |
 | V3 experiment inputs · 52 files after integration | `0d25c90bedbabefa668b1ab53495560837fde3388f4d0cddde7c238cf0eccc26` |
@@ -48,7 +50,7 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | Original 21 December v3 inputs · 51 files | `9d7712ec6100bffa26e9c148f6521dcb226a907a3a1534fec8c75429e172c557` |
 | Original 21 December v2 inputs · 40 files | `8893d713b0eab473075c4e608bece3cf1bb445a965d348530b80d75e44779648` |
 
-Rehash each path in `sources` and calculate SHA-256 over `json.dumps(sources, sort_keys=True, separators=(",", ":")).encode()`. This digest excludes unrelated experiments and documentation. Check the separate [trial image pins](../../experiments/m3-permissions/trial_image.py) for every new task body.
+Rehash each path in `sources` and calculate SHA-256 over `json.dumps(sources, sort_keys=True, separators=(",", ":")).encode()`. This digest excludes unrelated experiments and documentation. Check the separate [SDK trial image pins](../../experiments/m3-permissions/release_layout.py) for every new task body.
 
 ## M3.6 · Direct processor access
 
@@ -141,3 +143,7 @@ For an observation-only repeat, use the pinned stock and restricted images and a
 **22 December 2026 · working tree on `0a3ae9d5dd9e`.** The [launcher](../../kuzelan) and the M1, M2 and M3 runners now appear in both source manifests. The [new digests](#reproduce) cover 53 primary and 42 comparison inputs. The initialiser, model statements, guest bytes and platform policy are unchanged.
 
 Local and independent runs passed `./kuzelan m3 all` and `./kuzelan m3 compare`. The reviewer used separate exports without the opposite version’s files. All three generated proof digests matched. The 22 trials reproduced the private write and readback, protected write fault, 13 processor traps and notification states 0 → 2 → 0. The debug inspection still returned 2. Withholding the middle entry slot reading in a disposable copy returned 1 without a grant record. These checks preserve the earlier one-task scope.
+
+## Shared observer
+
+The [M4.0 probe](M4.0.md) reuses the v3 checks with a separate pinned layout and build. M3 still selects the SDK layout by default, applies its original binary transformation only to the exact original loader and retains both debug and stock controls. On the M4.0 branch the local historical gates passed 53 and 17 tests, both v3 handover proofs, the v2 proofs and all 22 release trials. The v3 task, loader and proof identities stayed unchanged. Changes to the root launcher affect source manifests even when no model statement changes.

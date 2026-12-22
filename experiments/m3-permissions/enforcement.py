@@ -6,26 +6,22 @@ import tempfile
 import cpu_profile
 import debug_trial
 import grant
-import guest_abi
 from probe import PAGE, require
-import single_build
 import stock_control
 import trial_image as image
 import trial_observer
 import trial_policy
 
 
-def measure(m2, prepare, baseline, case):
+def measure(m2, guest, baseline, case):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        _, board, tools = prepare(m2, work, "release", guest_abi.KERNEL)
+        tools = guest(m2, work)
         require(all(baseline[k] == v for k, v in tools.items()), "different release inputs")
-        guest_abi.profile((board / "include/kernel/gen_config.h").read_bytes())
-        single_build.build(m2, work)
         loader = work / "loader.img"
         require(all(m2["sha"](work / k) == v for k, v in baseline["builds"].items()),
                 "different underlying v3 build")
-        payload = image.build(cpu_profile.restrict(loader.read_bytes()), case)
+        payload = image.build(loader.read_bytes(), case)
         spec = image.inspect(payload, case, baseline["proof"])
         if case != "extra":
             require(spec["calls"] == baseline["embedded"]["calls"], "different proved plan")
@@ -58,21 +54,25 @@ def compare(images, runs):
     return start
 
 
-def run(m2, prepare, baseline):
-    from test_enforcement import challenge
-
+def run(m2, prepare, baseline, guest):
     debug = debug_trial.run(m2, prepare)
     print("debug:", debug["decision"], flush=True)
     stock = stock_control.run(m2, prepare, baseline)
     print("stock v3: REJECT, direct cache and timer access reproduced", flush=True)
+    return dict(debug=debug, stock=stock, **trials(m2, guest, baseline))
+
+
+def trials(m2, guest, baseline):
+    from test_enforcement import challenge
+
     require(tuple(cpu_profile.contract()["deny_el0"]) == tuple(image.CPU)
             and set(image.CPU) == set(trial_policy.SYNDROMES), "platform coverage changed")
     images, runs = {}, {}
     for case in image.CASES:
-        images[case], record = measure(m2, prepare, baseline, case)
+        images[case], record = measure(m2, guest, baseline, case)
         runs[case] = record
         print(case, record["loader_sha256"], "authority", record["comparison"]["verdict"],
               "| observed", record["decision"], flush=True)
     offset = compare(images, runs)
     rejected = challenge(images, runs)
-    return dict(debug=debug, stock=stock, release=runs, signal_offset=offset, rejected=rejected, baseline=baseline)
+    return dict(release=runs, signal_offset=offset, rejected=rejected, baseline=baseline)

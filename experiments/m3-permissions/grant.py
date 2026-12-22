@@ -11,7 +11,7 @@ import single_proof
 
 CLEAN_PLAN = "381ed8ab2cf00f00fe104f247445f599a9edbd4cc2494d8a967207090ef77fbe"
 EXTRA_PLAN = "b934d9d73d72000db9aa30b677b2aeb4c8315300c0ee839e6f249cab30e4790c"
-EXTRA_IMAGE = "456ff324b021f9e58d7f4824ea596206bbe324ad2201bd28e96b37c13e83609d"
+EXTRA_IMAGE = guest_abi.layout.EXTRA_IMAGE
 # Count, twenty 11-word records, service, tag, three caps and four arguments.
 OFFSET = 8 + (20 * 11 + 9) * 8
 
@@ -57,7 +57,7 @@ def compare(clean, extra, restored):
     for run in runs:
         require(run["contract_sha256"] == single_policy.CONTRACT, "v3 contract changed")
         require(run["platform_sha256"] == cpu_profile.CONTRACT
-                and run["kernel_payload_sha256"] == cpu_profile.KERNEL, "wrong platform or kernel")
+                and run["kernel_payload_sha256"] == guest_abi.layout.PAYLOAD, "wrong platform or kernel")
         for key in ("sources", "builds", "kernel_sha256", "config_sha256", "sdk_sha256",
                     "qemu_sha256", "command"):
             require(run[key] == clean[key], f"changed experiment input: {key}")

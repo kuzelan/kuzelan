@@ -71,9 +71,9 @@ def challenge(images, runs):
     change("execute", "marker executed", "wrong saved task context",
            lambda t: t["kernel"]["abort"].update(saved=t["request"][:15] + (0x77,)))
     change("unmapped", "wrong address", "wrong abort syndrome or address",
-           lambda t: t["kernel"]["data"].update(regs=replace(t["kernel"]["data"]["regs"], 2, image.DATA)))
+           lambda t: t["kernel"]["data"].update(regs=replace(t["kernel"]["data"]["regs"], policy.layout.ESR_INDEX + 1, image.DATA)))
     change("write", "translation instead", "wrong abort syndrome or address",
-           lambda t: t["kernel"]["data"].update(regs=replace(t["kernel"]["data"]["regs"], 1, 0x938a0047)))
+           lambda t: t["kernel"]["data"].update(regs=replace(t["kernel"]["data"]["regs"], policy.layout.ESR_INDEX, 0x938a0047)))
     change("empty", "wrong slot", "wrong invocation lookup",
            lambda t: t["kernel"]["decode"].update(regs=replace(t["kernel"]["decode"]["regs"], 2, 1)))
     change("signal", "wrong privilege", "wrong kernel stop",

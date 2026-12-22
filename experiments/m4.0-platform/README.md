@@ -64,3 +64,26 @@ to retire the edit and rerun the dependent experiments. Keep the original
 failure control tied to this source.
 
 [Experiment index](../README.md) · [M3 evidence](../../docs/verification/M3-review.md)
+
+## Repeat the single-task probe
+
+On the tested Apple Silicon host, run `./kuzelan m1 setup`, `./kuzelan m2 setup` and
+`./kuzelan m4.0 setup` once. Then use the following commands from the root.
+
+```sh
+./kuzelan m3 all
+./kuzelan m3 compare
+./kuzelan m4.0 all
+```
+
+The first two commands use the historical SDK. The last command runs the
+four build controls again, then [packages and inspects](probe_guest.py)
+the source-built release guest. It requires three separate grant boots,
+both clean handover proofs and 22 fresh enforcement trials. Inspect
+`probe.json` beside `manifest.json`. The former binds the latter by
+SHA-256 and carries the raw observations, source digests and negative
+control names. A build manifest alone gives no guest credit.
+
+See [M4.0 evidence and limitations](../../docs/verification/M4.0.md).
+The [pinned layout](candidate.py) is specific to this ELF, compiler and
+one user task. Any change needs fresh review before updating pins.

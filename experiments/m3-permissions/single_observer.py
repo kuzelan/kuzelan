@@ -5,7 +5,7 @@ import socket
 import struct
 import subprocess
 
-from observer import Remote, stop_at
+from observer import Remote, kernel_stop, stop_at
 from probe import PAGE, PPTR_BASE, require
 from reconcile import aliases
 import guest_abi as release
@@ -71,7 +71,7 @@ def sample(remote, live, name, regs):
     remote.ok("Qqemu.PhyMemMode:1")
     walker = Walker(remote.read)
     snapshot = walker.boot() if name == "boot" else inventory(walker, live["boot"], name)
-    snapshot["dispatcher"] = sha256(walker.fetch(0x6001c420, 0xe4)).hexdigest()
+    snapshot["dispatcher"] = sha256(walker.fetch(release.layout.DISPATCH_PA, 0xe4)).hexdigest()
     snapshot["regs"] = regs
     snapshot["cpu"] = cpu_profile.read(remote)
     if name != "wait":
@@ -108,7 +108,7 @@ def capture(command, directory, env, spec):
             remote.stop("?")
             live = capture_entry(remote, spec)
             live["receive"] = stop_at(remote, 0x400370)
-            sample(remote, live, "wait", stop_at(remote, 0xffc00111a0))
+            sample(remote, live, "wait", kernel_stop(remote, release.layout.IDLE_PC))
             return live
         finally:
             vm.kill()
@@ -189,7 +189,7 @@ def check_stop(snapshot, name, caps, policy, spec):
             "unexpected notification queue")
     regs = snapshot["regs"]
     if waiting:
-        require(user["pc"] == 0x400374 and regs[32] == 0xffc00111a0, "wrong wait site")
+        require(user["pc"] == 0x400374 and regs[32] == release.layout.IDLE_PC, "wrong wait site")
         # AArch64 registerset.h indices 35,36. Read saved TLS only after switch to idle.
         require(snapshot["tls"] == (0, 0), "saved TLS")
     else:

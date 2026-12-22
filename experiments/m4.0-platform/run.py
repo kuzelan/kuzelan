@@ -87,6 +87,7 @@ def builder():
 
 def sources():
     paths = (ROOT / "kuzelan", SRC / "run.py", SRC / "build.sh", SRC / "test_build.py",
+             SRC / "candidate.py", SRC / "probe_guest.py",
              CLASSIC / "Dockerfile", CLASSIC / "sources.json")
     return {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
@@ -146,7 +147,7 @@ def build():
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m4.0", description=__doc__)
-    parser.add_argument("action", choices=("setup", "check", "build"))
+    parser.add_argument("action", choices=("setup", "check", "build", "all"))
     action = parser.parse_args().action
     if action == "setup":
         if not (CACHE / "builder.json").exists() or not (CACHE / "seL4.tar.gz").exists():
@@ -155,8 +156,11 @@ def main():
         require(sha(CACHE / "seL4.tar.gz") == ARCHIVE, "repeat ./kuzelan m2.6 setup")
         return
     subprocess.run([sys.executable, "-B", SRC / "test_build.py"], check=True, timeout=30)
-    if action == "build":
-        build()
+    if action in ("build", "all"):
+        directory = build()
+        if action == "all":
+            import probe_guest
+            probe_guest.qualify(directory)
 
 
 if __name__ == "__main__":

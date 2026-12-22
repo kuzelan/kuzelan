@@ -4,13 +4,16 @@ from hashlib import sha256
 import struct
 
 from probe import PAGE, require
+import release_layout
+
+layout = release_layout.current()
 
 KERNEL = "91f1011a47eb5e37321b21853281052ce2cdec0e91ea9c83d739e2c0f0cfebc8"
 HEADER = "af2438dbe27c14292d0222860b11b6c1d63091a8a2352e07e00a612f6789861f"
-DISPATCH = "2f9eb0c271c6203defd23fc2aa9cc3d379819e474333efea3db708bf80df6e96"
+DISPATCH = layout.DISPATCH
 ROOT = 0x400000
 IPC = 0xfffffff000
-BOOT = 0x6023e000
+BOOT = layout.BOOT
 ACCESS = {"r": ["read"], "rx": ["read", "execute"], "rw": ["read", "write"]}
 FRAMES = {"task": {"text": 22, "data": 23, "stack_low": 261, "stack_high": 262, "ipc_buffer": 263},
           "initialiser": {"text": 19, "plan": 20, "stack": 21, "ipc_buffer": 10, "boot_info": 9}}
@@ -54,12 +57,14 @@ def check_boot(boot, spec):
     slots = original(boot)
     kinds = {1: "tcb", 2: "cnode", 3: "vspace", 4: "irq_control", 5: "asid_control",
              6: "asid_pool", 9: "frame", 10: "frame", 11: "domain", 14: "sched_context",
-             15: "smc", 16: "page_table", 17: "page_table", 18: "sched_control"}
+             16: "page_table", 17: "page_table", 18: "sched_control"}
+    if layout.SMC:
+        kinds[15] = "smc"
     kinds.update(dict.fromkeys(range(19, 24), "frame"))
-    kinds.update(dict.fromkeys(range(24, 80), "untyped"))
+    kinds.update(dict.fromkeys(range(24, layout.END), "untyped"))
     require({i: cap["type"] for i, cap in slots.items()} == kinds, "boot slots")
-    require(slots[51] == dict(type="untyped", pa=0x60250000, size_bits=16,
-                              device=False, free_index=4096), "allocation source")
+    require(slots[51] == dict(type="untyped", pa=layout.BASE, size_bits=layout.BITS,
+                              device=False, free_index=1 << (layout.BITS - 4)), "allocation source")
     pages = boot["spaces"]["initialiser"]["pages"]
     require(set(pages) == set(range(ROOT, ROOT + 7 * PAGE, PAGE)), "boot mappings")
     for slot, va in ((10, 0x405000), (9, 0x406000)):
