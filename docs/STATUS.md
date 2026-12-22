@@ -10,7 +10,9 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 **[K0 is complete](milestones/K0.md#acceptance-record).** On 21 December 2026 the maintainer accepted the reviewed source and approved the initial local commit. Both independent review findings were fixed and retested.
 
-All five [foundation experiments](../experiments/README.md) have recorded results. M1, M2, M2.5 and M2.6 remain partial. M2.7 achieved its reference replay objective. There is no release or accepted system-wide isolation result. See the [charter](VISION.md) for the long-term goals.
+All five [foundation experiments](../experiments/README.md) have recorded results. M1, M2, M2.5, M2.6 and M2.7 completed their stated acceptance criteria within their experimental scopes. M3 is complete for one task on one virtual CPU. There is no release or accepted system-wide isolation result. See the [charter](VISION.md) for the long-term goals.
+
+**22 December 2026 · early milestone status audit at `d1121a9`.** The M1–M2.6 acceptance records support the scoped completion labels in the [roadmap](ROADMAP.md). For M2.5.5, the later [M3 inspection](verification/M3.md#inspection-result) checked the unchanged M2 guest's installed rights and rejected its policy match; the changed-priority guest's running priority remains unmeasured. The [matrix](verification/placement.md#coverage-by-milestone) retains the wider proof and deployment gaps. This documentation correction changes no executable or proof input. Recheck the notes with `python3 -B tools/documentation/check_docs.py --base HEAD` and `python3 -B tools/documentation/test_docs.py`.
 
 ## Current sequence
 
