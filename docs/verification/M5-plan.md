@@ -10,9 +10,11 @@ milestones: [M1, M3, M4, M5]
 
 [Milestone](../milestones/M5.md) · [Candidate decision](../decisions/0020-m5-shared-kernel.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
 
+The [M5.0 generated-graph probe](M5.0.md) is a necessary feasibility check with a rejected stock platform. It supplies no installed-state or live M5 acceptance evidence.
+
 ## Baseline and status
 
-Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c88d`, with M4 PR #6 merged. `research/m5` was created at exactly that commit in a clean worktree. No M5 kernel image, proof, installed-right inventory, live read or progress measurement exists at this planning revision. M4's independently repeated A0/B0/A2 record at `336b316` belongs to **three VMs and a trusted host relay**. M4 remains partial, with its patched-kernel and upstream gaps. Its request history is the comparison input only.
+Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c88d`, with M4 PR #6 merged. `research/m5` was created at exactly that commit in a clean worktree. At the planning revision no M5 kernel image, proof, installed-right inventory, live read or progress measurement existed. The later [M5.0](M5.0.md) generated a stock image and rejected its platform settings; no accepted M5 image exists. M4's independently repeated A0/B0/A2 record at `336b316` belongs to **three VMs and a trusted host relay**. M4 remains partial, with its patched-kernel and upstream gaps. Its request history is the comparison input only.
 
 | Call order | M4 route `(port, generation, number)` | Untrusted pair `(claim, key)` | Trusted data grant | M4 result | M5 comparison |
 | --- | --- | --- | --- | --- | --- |
@@ -51,8 +53,10 @@ Every live gate needs a fresh ignored `.evidence/` record with complete source a
 
 ## Reproduction at this revision
 
-For the plan, from `research/m5` run `python3 -B tools/documentation/check_docs.py --base c66246a` and `python3 -B tools/documentation/test_docs.py`. No executable M5 gate exists yet. The next implementation command must be added beside its experiment and recorded here before claiming an acceptance ID. The existing `./kuzelan m3 all` and `./kuzelan m3 compare` remain historical controls, not M5 qualification. Run them again if shared startup or observation code changes.
+For the plan, from `research/m5` run `python3 -B tools/documentation/check_docs.py --base c66246a` and `python3 -B tools/documentation/test_docs.py`. The later `./kuzelan m5.0 all` checks a generated graph and rejects the stock platform; no executable M5.1 acceptance gate exists yet. Add the next implementation command beside its experiment and record it here before claiming an acceptance ID. The existing `./kuzelan m3 all` and `./kuzelan m3 compare` remain historical controls, not M5 qualification. Run them again if shared startup or observation code changes.
 
 On 22 December 2026, the coordinator ran the two documentation commands locally: the structural check accepted 107 Markdown files and all 15 documentation tests passed. `git diff --check` passed. Self-review compared the M4 route tuple to [M4.1](M4.1.md#observations), the clean restoration to [M4.5](M4.5.md), the single-user proof boundary to [M3](M3-single.md#m32p--proof-and-limits), and the source-kernel dependency to [Decision 0017](../decisions/0017-source-kernel.md). These are document checks and source readings, not an independent review, a fresh M3 rerun or M5 implementation evidence.
+
+For planning commit `3aaa5b4`, both the [push workflow](https://github.com/kuzelan/kuzelan/actions/runs/51160068300) and [draft-PR workflow](https://github.com/kuzelan/kuzelan/actions/runs/51160157469) completed successfully. These were the repository's existing hosted gates, before M5.0 was added. They do not provide independent M5 review or a shared-kernel observation.
 
 The known dependency is the absence of a reviewed multi-user startup construction tied to an exact image. A model can investigate it, but M5.1 and later live acceptance wait for the startup and image gates. The requested independent Astra review also remains outstanding while the agent service returns 403.

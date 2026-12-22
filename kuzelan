@@ -18,6 +18,7 @@ EXPERIMENTS = {
     "m4.1": "m4.1-callers",
     "m4.2": "m4.2-enforcement",
     "m4.4": "m4.4-faults",
+    "m5.0": "m5.0-layout",
 }
 
 

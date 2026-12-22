@@ -1,0 +1,21 @@
+<system>
+  <protection_domain name="A" priority="1" budget="1000" period="10000" fpu="false">
+    <program_image path="task.elf" />
+  </protection_domain>
+  <protection_domain name="B" priority="1" budget="1000" period="10000" fpu="false">
+    <program_image path="task.elf" />
+  </protection_domain>
+  <protection_domain name="service" priority="2" budget="1000" period="10000" fpu="false">
+    <program_image path="task.elf" />
+    <map mr="store" vaddr="0x40000000" perms="rw" />
+  </protection_domain>
+  <memory_region name="store" size="0x1000" />
+  <channel>
+    <end pd="A" id="1" pp="true" notify="false" />
+    <end pd="service" id="3" notify="false" />
+  </channel>
+  <channel>
+    <end pd="B" id="1" pp="true" notify="false" />
+    <end pd="service" id="4" notify="false" />
+  </channel>
+</system>
