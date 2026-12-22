@@ -32,13 +32,13 @@ jobs:
       - run: ./kuzelan m1 all
       - run: ./kuzelan m4.0 check
       - run: ./kuzelan m4.1 all
-      - run: ./kuzelan m4.2 host
       - name: Install QEMU for the Arm boot experiment
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-arm libzstd1
       - run: ./kuzelan m2 setup
       - run: ./kuzelan m2 all
+      - run: ./kuzelan m4.2 build
       - name: Check M3 debug and stock rejection, restricted v3 proofs, grant restoration and live enforcement
         run: ./kuzelan m3 all
       - name: Check M2.5 SDK profiles and image substitution

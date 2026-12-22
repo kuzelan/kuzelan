@@ -46,12 +46,16 @@ def decision(remote, name, task):
 
 
 def attempt(remote, case, entry):
-    pc, _ = policy.request(case)
+    return attempt_at(remote, case, entry, image.ENTRY)
+
+
+def attempt_at(remote, case, entry, site):
+    pc, _ = policy.request(case, site)
     regs = stop_at(remote, pc)
     opcode = int.from_bytes(remote.read(pc, 4), "little")
     before = state(remote, entry)
     trace = {name: decision(remote, name, entry["user"]["pa"]) for name in policy.route(case)}
-    end = policy.IDLE if case in policy.FATAL else image.ENTRY + 4 * len(image.program(case))
+    end = policy.IDLE if case in policy.FATAL else site + 4 * len(image.program(case))
     final = kernel_stop(remote, end) if case in policy.FATAL else stop_at(remote, end)
     return dict(request=regs, opcode=opcode, before=before, kernel=trace,
                 final=final, after=state(remote, entry))

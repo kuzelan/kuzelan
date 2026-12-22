@@ -17,3 +17,11 @@ is one little-endian u64. Zero means malformed length, one Denied, two
 Missing and three in the low byte means Value with the u32 in bits 8–39.
 Unused high bits must be zero. This checks the service function given its
 inputs. The host gate cannot establish the origin of those inputs.
+
+## Rebuild the two runtimes
+
+After `./kuzelan m2 setup`, run `./kuzelan m4.2 build`. This includes
+the host gate. [Build both roles](roles.py) twice from the same
+[entry and service source](service.rs). Require the two pinned 3,584-byte
+suffixes and check every trial instruction at its designated site.
+These are executable page fragments. Boot and relay evidence is separate.

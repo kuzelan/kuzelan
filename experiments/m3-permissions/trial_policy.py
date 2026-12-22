@@ -15,10 +15,10 @@ FATAL = ("write", "execute", "unmapped", "halt", *image.CPU)
 KERNEL = layout.KERNEL
 
 
-def request(case):
+def request(case, entry=image.ENTRY):
     ops = image.program(case)
     i = 4 if case == "private" else len(ops) - 1
-    return image.ENTRY + i * 4, ops[i]
+    return entry + i * 4, ops[i]
 
 
 def route(case):
@@ -131,7 +131,12 @@ def check_send(case, events, slots):
 
 
 def verify(case, trial, spec):
-    pc, op = request(case)
+    return verify_at(case, trial, spec, image.ENTRY, image.INITIAL)
+
+
+def verify_at(case, trial, spec, entry, initial):
+    """M4 can embed the same trials at different sites in a pinned role image."""
+    pc, op = request(case, entry)
     start, end = trial["request"], trial["final"]
     require(start[32] == pc and start[33] & 31 == 0 and trial["opcode"] == op
             and start[:16] == operands(case), "wrong attempt")
@@ -144,8 +149,8 @@ def verify(case, trial, spec):
     require(slots[:2] == (low, 0) and slots[4:] == (0,)*4 and after["slots"] == slots,
             "wrong physical slots")
     require(before["text"] == after["text"] == spec["hashes"][3]
-            and before["data"] == image.digest(image.INITIAL)
-            and after["data"] == image.digest(image.WRITTEN if case == "private" else image.INITIAL),
+            and before["data"] == image.digest(initial)
+            and after["data"] == image.digest(image.WRITTEN[:4] + initial[4:] if case == "private" else initial),
             "unexpected page effect")
     active = (2, 0, 0, 0, 0)
     require(after["notification"] == (active if case == "extra" else (0,)*5),
@@ -165,7 +170,7 @@ def verify(case, trial, spec):
         require(end[32] == IDLE and end[33] & 31 in (8, 9) and after["current"] == IDLE_PTR
                 and after["status"] == 0, "missing inactive task")
         return check_fault(case, events)
-    require(end[32] == image.ENTRY + 4 * len(image.program(case)) and end[33] & 31 == 0
+    require(end[32] == entry + 4 * len(image.program(case)) and end[33] & 31 == 0
             and after["current"] == USER and after["status"] == 1, "wrong user return")
     if case == "private":
         require(end[10:14] == (0x5a, image.VALUE, image.DATA, 0x5a), "wrong readback")

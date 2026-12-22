@@ -9,7 +9,7 @@ path = [
     "experiments/m3-permissions/*.py", "experiments/m3-permissions/*.json",
     "experiments/m3-permissions/*.rs", "experiments/m3-permissions/*.ld",
     "experiments/m4.0-platform/*.py", "experiments/m4.0-platform/*.sh",
-    "experiments/m4.2-enforcement/*.py", "experiments/m4.2-enforcement/*.rs",
+    "experiments/m4.2-enforcement/*.py", "experiments/m4.2-enforcement/*.rs", "experiments/m4.2-enforcement/*.ld",
     "experiments/m4.1-callers/*.py", "experiments/m4.1-callers/*.rs",
     "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
     "tools/**.py", "tools/aws/*.sh",

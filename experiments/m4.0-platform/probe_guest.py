@@ -39,17 +39,14 @@ def load_region(elf, loader):
     return sha256(payload).hexdigest()
 
 
-def qualify(directory):
+def prepare_guest(directory):
     sys.path.insert(0, str(M3))
     import release_layout
     release_layout.select(candidate)
     m3 = runpy.run_path(str(M3 / "run.py"))
     m2 = runpy.run_path(str(m3["BOOT_RUNNER"]))
-    import enforcement
-    import grant
     import guest_abi
     import single_build
-    from test_grant import challenge
 
     source = directory / "restricted"
     before = m3["source_hashes"]()
@@ -79,6 +76,16 @@ def qualify(directory):
                      kernel_payload_sha256=payload, sdk_input_kernel_sha256=guest_abi.KERNEL)
         return tools
 
+    return m3, m2, guest, before, inputs, manifest_hash
+
+
+def qualify(directory):
+    m3, m2, guest, before, inputs, manifest_hash = prepare_guest(directory)
+    manifest = directory / "manifest.json"
+    import enforcement
+    import grant
+    from test_grant import challenge
+
     runs = []
     for name in ("clean", "extra", "restored"):
         record = m3["measure_single"](m2, before, extra=name == "extra", guest=guest)
@@ -94,3 +101,4 @@ def qualify(directory):
                   restored=runs[2], **trials)
     (directory / "probe.json").write_text(json.dumps(report, indent=2) + "\n")
     print("PASS M4.0 single-task probe. No kernel implementation proof or transport claim.")
+    return m3, m2, guest, report

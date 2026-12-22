@@ -39,6 +39,7 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | V3 proof generated from the two clean plans | `531cb2c37ccb4d9c37d8684cb3940881c0fc835a5e3240b179f2937ad382da3f` |
 | V2 standalone proof | `3859835d78a2ee1c53516c81cb9667dde745f737694f46efb804f54044fd2272` |
 | V2 combined proof | `589f0d3b50b214d14455833268d7d255b188d9fd209fa205b508dd6ccb2b0b24` |
+| M4.2 embedded trial support · 54 v3 files | `a7102fe514d2b917f56fc6f88164bab73c86d34d23b9e27b55b2c27bbbdd302e` |
 | M4.2 dispatch · 54 v3 files | `b7babeff58dff6a74bc037e3f46b19bd4b774722f7a39fadc7ab5faed632ffc4` |
 | M4.2 dispatch · 43 v2 files | `0f392a11744040a7ab93cd37d623b2a58ca032185512ff12d8d880ed27dc6c90` |
 | M4.0 and M4.1 together · 54 v3 files | `e0a0200bfab0a0702c5c7b2ad39560249a7be626d5cb1cffa9a2e15058fac9f2` |

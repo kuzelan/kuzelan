@@ -14,7 +14,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** On `83c26be` plus the [host checks](verification/M4.2.md), the service input proof and three failure controls passed. Run `./kuzelan m4.2 host`. The host must preserve the original input. VM enforcement remains open.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [host checks](verification/M4.2.md) passed at `47230b3`. With the runtime change, `./kuzelan m4.2 build` also reproduced the client and service code twice. The host must preserve the original input. VM enforcement remains open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 
@@ -42,7 +42,7 @@ For K0.6 an independent reviewer reproduced offline checks from the source expor
 
 ## Last checked snapshot
 
-**22 December 2026 · M4 integration.** Combining `784faef` and `e8e5a39` changes the launcher digest. Use the [combined M3 manifests](verification/M3-review.md#reproduce) for this checkout. The [M2.7 command migration](verification/M2.7.md#command-migration) still applies to historical evidence. The proof inputs, guest instructions and kernel source edit are unchanged by integration. Local M1, M2, M2.5, M2.6, both M3 gates, the full M4.0 probe, M4.1, E1 offline checks and both M2.7 offline suites passed. The independent integration review confirmed both M3 manifests, the caller proof and the recorded grant, memory and signal outcomes. No cloud run or full kernel replay took place. Hosted verification is pending.
+**22 December 2026 · M4 integration.** Combining `784faef` and `e8e5a39` changes the launcher digest. Use the [combined M3 manifests](verification/M3-review.md#reproduce) for that checkout. The [M2.7 command migration](verification/M2.7.md#command-migration) still applies to historical evidence. The proof inputs, guest instructions and kernel source edit are unchanged by integration. Local M1, M2, M2.5, M2.6, both M3 gates, the full M4.0 probe, M4.1, E1 offline checks and both M2.7 offline suites passed. The independent integration review confirmed both M3 manifests, the caller proof and the recorded grant, memory and signal outcomes. No cloud run or full kernel replay took place. Hosted verification is pending.
 
 **22 December 2026 · Unified command on `0a3ae9d5dd9e`.** Run `./kuzelan --help` from the repository root. Each [experiment](../experiments/README.md) now owns its runner. Commands shown beside earlier results are present-day equivalents unless explicitly labelled as historical. The original runs used separate root launchers. Earlier observations retain their original paths, source digests and proof scope. Use the [matching checkout](verification/M2.7.md#command-migration) to review archived records. The [merged M3 PR](https://github.com/kuzelan/kuzelan/pull/3) passed both [push](https://github.com/kuzelan/kuzelan/actions/runs/51005421882) and [PR verification](https://github.com/kuzelan/kuzelan/actions/runs/51005469890) with the previous layout. Hosted verification of the unified command remains open.
 
@@ -151,6 +151,7 @@ python3 -B tools/command/test_command.py
 ./kuzelan m3 compare
 ./kuzelan m4.0 check
 ./kuzelan m4.1 all
+./kuzelan m4.2 host
 ```
 
 Before committing a change run `python3 -B tools/documentation/check_docs.py --base HEAD`. Full kernel replay follows the [manual policy](verification/README.md#kernel-replay-policy). Use the [AWS review procedure](verification/aws.md#review-and-recovery) to check existing evidence offline.
