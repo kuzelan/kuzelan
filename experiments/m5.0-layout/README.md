@@ -42,9 +42,27 @@ a fresh SDK extraction, builds the three-domain image, checks its generated
 graph and negative controls, and finds the complete source-built kernel load
 segment inside the new loader. Its record is under ignored
 `.evidence/m50-restricted/`. The M4.0 one-task controls establish the kernel
-input; they do not establish three-user startup, installed authority or live
-reads. The unchanged M2 task is still only a stand-in. QEMU serial silence on
-the local release image is uninformative; no boot result is claimed.
+input; they do not establish three-user startup or live reads. The unchanged
+M2 task is still only a stand-in.
+
+Then inspect the exact restricted image and its disposable controls:
+
+```sh
+env -u PYTHONPATH ./kuzelan m5.0 observe --record .evidence/m50-restricted/REPLACE_WITH_FRESH_DIRECTORY
+```
+
+The observer stops at the packaged initialiser's `start_threads` symbol,
+reads the kernel's installed CSpaces, TCBs, scheduling contexts and mappings,
+then watches monitor, service, B and A enter. It rechecks each role's CSpace,
+VSpace, priority and FPU flag at entry. The changed notification and store-map
+images must fail the installed-state comparison; the restored clean image must
+pass. Four fresh boots inject an invalid CPtr at each `seL4_TCB_Resume` call,
+check the kernel error and compare installed authority after the partial
+resume. The debugger controls and source pins are in `observe.py`. The record
+is `observe.json` alongside the image. These are local QEMU observations,
+not an implementation proof, an arbitrary-schedule proof, a test of failures
+before `start_threads`, or a live read. The setup authority retained by the
+suspended initialiser and the monitor's TCB rights remain trusted components.
 
 The pinned [Microkit builder](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/tool/microkit/src/capdl/builder.rs#L1229-L1276)
 creates the endpoint caps. The [runtime](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/libmicrokit/src/main.c#L156-L189)

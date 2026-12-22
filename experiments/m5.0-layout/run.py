@@ -26,6 +26,10 @@ PINS = {
     "capdl": "81a385244969f65c50a8d0a087c696414ff71df5dd4d4b2d7b6ea48354a0b15d",
     "microkit": "c61b78dff4ce25d277e11c524d203e314c0dc1263bda91feef0a8d115a2b4725",
     "kernel": "91f1011a47eb5e37321b21853281052ce2cdec0e91ea9c83d739e2c0f0cfebc8",
+    "restricted_kernel": "7b06101bb35513b09444fe5d68a03593306b02b983d3a078b491661d2b46506f",
+    "restricted_loader": "796cc461a7da0e9946b0c3818efdbda5ef4f34f372aa1a9889bffe5f8ecb59c4",
+    "initialiser": "ec68f4d6e77cd98370298cd23161502d7be54d012033081414f5733beea581ef",
+    "monitor": "e5052ba11739c3f6bdc276942cc77ba4387bce2ad7c0a8b719dced0d6a2497cf",
 }
 
 
@@ -35,7 +39,11 @@ def sha(path):
 
 def source_hashes():
     paths = (ROOT / "kuzelan", M2 / "run.py", M2 / "task.rs", HERE / "run.py",
-             HERE / "policy.py", XML)
+             HERE / "policy.py", HERE / "observe.py", XML,
+             ROOT / "experiments/m3-permissions/installed.py",
+             ROOT / "experiments/m3-permissions/observer.py",
+             ROOT / "experiments/m3-permissions/probe.py",
+             ROOT / "tools/verification/qemu_remote.py")
     return {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
 
@@ -174,16 +182,43 @@ def restricted_checks(m40_path):
                 and (work / "restored/loader.img").read_bytes()
                 == (work / "clean/loader.img").read_bytes(),
                 "restricted restoration differs")
+        require(sha(work / "clean/loader.img") == PINS["restricted_loader"]
+                and sha(board / "elf/initialiser.elf") == PINS["initialiser"]
+                and sha(board / "elf/monitor.elf") == PINS["monitor"]
+                and sha(board / "elf/sel4.elf") == PINS["restricted_kernel"],
+                "changed restricted image input")
+        for source_file, dest_name in ((work / "clean/loader.img", "loader.img"),
+                                       (work / "clean/capdl.json", "capdl.json"),
+                                       (board / "elf/initialiser.elf", "initialiser.elf"),
+                                       (board / "elf/monitor.elf", "monitor.elf"),
+                                       (board / "elf/sel4.elf", "kernel.elf"),
+                                       (work / "task.elf", "task.elf")):
+            shutil.copyfile(source_file, evidence / dest_name)
+        for name in ("notify", "mapped", "restored"):
+            target = evidence / name
+            target.mkdir()
+            for source_file, dest_name in ((work / name / "loader.img", "loader.img"),
+                                           (work / name / "capdl.json", "capdl.json"),
+                                           (work / name / "system.xml", "system.xml"),
+                                           (board / "elf/monitor.elf", "monitor.elf"),
+                                           (work / "task.elf", "task.elf")):
+                shutil.copyfile(source_file, target / dest_name)
         record = dict(base_revision="c66246aba95f5bb17c32cfd42f0155c442f1c88d",
                       sources=before, m40_manifest=sha(manifest_path),
                       m40_probe=sha(probe_path), source_kernel=sha(source / "kernel.elf"),
                       sdk_archive=sha(archive), builder=sha(sdk / "bin/microkit"),
+                      qemu_sha256=manifest["qemu_sha256"],
                       initialiser=sha(board / "elf/initialiser.elf"),
+                      monitor=sha(board / "elf/monitor.elf"),
                       task=sha(work / "task.elf"),
                       clean=dict(loader=sha(work / "clean/loader.img"),
                                  capdl=sha(work / "clean/capdl.json"),
                                  kernel_payload=payload, generated=result),
                       controls=dict(notification=notify, mapping=mapped,
+                                    notify_loader=sha(work / "notify/loader.img"),
+                                    notify_capdl=sha(work / "notify/capdl.json"),
+                                    mapped_loader=sha(work / "mapped/loader.img"),
+                                    mapped_capdl=sha(work / "mapped/capdl.json"),
                                     restored_loader=sha(work / "restored/loader.img")),
                       installed_state="UNOBSERVED", startup="UNOBSERVED",
                       live_read="UNIMPLEMENTED")
@@ -285,10 +320,15 @@ def all_checks():
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m5.0", description=__doc__)
-    parser.add_argument("action", choices=("all", "restricted"))
+    parser.add_argument("action", choices=("all", "restricted", "observe"))
     parser.add_argument("--m40", help="fresh M4.0 evidence directory for restricted")
+    parser.add_argument("--record", help="restricted M5.0 image record directory for observe")
     args = parser.parse_args()
-    if args.action == "restricted":
+    if args.action == "observe":
+        require(args.record is not None, "observe requires --record directory")
+        from observe import observe
+        observe(Path(args.record).resolve(), PINS, source_hashes())
+    elif args.action == "restricted":
         require(args.m40 is not None, "restricted requires --m40 evidence directory")
         restricted_checks(args.m40)
     else:

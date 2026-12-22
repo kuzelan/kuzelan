@@ -10,11 +10,11 @@ milestones: [M1, M3, M4, M5]
 
 [Milestone](../milestones/M5.md) · [Candidate decision](../decisions/0020-m5-shared-kernel.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
 
-The [M5.0 generated-graph probe](M5.0.md) is a necessary feasibility check with a rejected stock platform. A subsequent restricted image packaging check matches the provisional source-built kernel load bytes in a new three-domain loader. Neither supplies installed-state or live M5 acceptance evidence.
+The [M5.0 generated-graph probe](M5.0.md) rejected the stock platform. A subsequent restricted image packages the provisional source-built kernel load bytes in a new three-domain loader. The local debugger observed installed rights, four user entries, two changed-image controls and four injected resume failures on that image. Those observations are partial startup and authority evidence; they do not establish arbitrary-schedule safety, a read workload or any M5 acceptance ID.
 
 ## Baseline and status
 
-Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c88d`, with M4 PR #6 merged. `research/m5` was created at exactly that commit in a clean worktree. At the planning revision no M5 kernel image, proof, installed-right inventory, live read or progress measurement existed. The later [M5.0](M5.0.md) generated a stock image and rejected its platform settings; no accepted M5 image exists. M4's independently repeated A0/B0/A2 record at `336b316` belongs to **three VMs and a trusted host relay**. M4 remains partial, with its patched-kernel and upstream gaps. Its request history is the comparison input only.
+Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c88d`, with M4 PR #6 merged. `research/m5` was created at exactly that commit in a clean worktree. At the planning revision no M5 kernel image, proof, installed-right inventory, live read or progress measurement existed. The later [M5.0](M5.0.md) generated a stock image, rejected its platform settings and observed a provisional restricted image. No accepted M5 service image exists. M4's independently repeated A0/B0/A2 record at `336b316` belongs to **three VMs and a trusted host relay**. M4 remains partial, with its patched-kernel and upstream gaps. Its request history is the comparison input only.
 
 | Call order | M4 route `(port, generation, number)` | Untrusted pair `(claim, key)` | Trusted data grant | M4 result | M5 comparison |
 | --- | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c8
 | B0 | `(9, 0, 0)` | `(B, 0)` | `(B, 0)` | Value(22) to B | B's distinct installed badge and kernel reply |
 | A2 | `(7, 0, 1)` | `(A, 2)` | `(A, 2)` | Missing to A | A's installed call badge and kernel reply |
 
-The port tuple is M4 history, not an M5 identifier. The generated M5 graph has A and B full badges `0x8000000000000003` and `0x8000000000000004`, respectively. Their actual installed values remain to be observed on the restricted image.
+The port tuple is M4 history, not an M5 identifier. The generated and observed restricted M5 graph has A and B full badges `0x8000000000000003` and `0x8000000000000004`, respectively. Those observations are tied to the stand-in role ELF; the eventual service image must be inspected afresh.
 
 The requested GPT-6.3 Astra specification reviewer failed to start twice with agent-service HTTP 403, “Daybreak isn't available for this model.” This is a tooling blocker to the requested independent review, not a security-sensitive refusal. The coordinator's design challenge is provisional; no completed M5 slice can claim independent acceptance until a fresh reviewer actually runs.
 
@@ -53,7 +53,7 @@ Every live gate needs a fresh ignored `.evidence/` record with complete source a
 
 ## Reproduction at this revision
 
-For the plan, from `research/m5` run `python3 -B tools/documentation/check_docs.py --base c66246a` and `python3 -B tools/documentation/test_docs.py`. The later `./kuzelan m5.0 all` checks a generated graph and rejects the stock platform; no executable M5.1 acceptance gate exists yet. Add the next implementation command beside its experiment and record it here before claiming an acceptance ID. The existing `./kuzelan m3 all` and `./kuzelan m3 compare` remain historical controls, not M5 qualification. Run them again if shared startup or observation code changes.
+For the plan, from `research/m5` run `python3 -B tools/documentation/check_docs.py --base c66246a` and `python3 -B tools/documentation/test_docs.py`. The later `./kuzelan m5.0 all` checks a generated graph and rejects the stock platform. The restricted and observe commands in [M5.0](M5.0.md) check the provisional shared-kernel image; no executable M5.1 acceptance gate exists yet. Add the next implementation command beside its experiment and record it here before claiming an acceptance ID. The existing `./kuzelan m3 all` and `./kuzelan m3 compare` remain historical controls, not M5 qualification. Run them again if shared startup or observation code changes.
 
 On 22 December 2026, the coordinator ran the two documentation commands locally: the structural check accepted 107 Markdown files and all 15 documentation tests passed. `git diff --check` passed. Self-review compared the M4 route tuple to [M4.1](M4.1.md#observations), the clean restoration to [M4.5](M4.5.md), the single-user proof boundary to [M3](M3-single.md#m32p--proof-and-limits), and the source-kernel dependency to [Decision 0017](../decisions/0017-source-kernel.md). These are document checks and source readings, not an independent review, a fresh M3 rerun or M5 implementation evidence.
 
