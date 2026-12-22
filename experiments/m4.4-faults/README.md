@@ -8,7 +8,7 @@ From the repository root, run:
 python3 -B experiments/m4.4-faults/test_protocol.py -v
 ```
 
-The direct protocol suite checks dispatch before reply, exact unsigned `u64` reply values, reverse delivery and duplicate rejection, both cancellation orders, loss, capacity, tick expiry, B-only restart, generation exhaustion, identity collisions and wrong-recipient refusal. `./kuzelan m4.4 check` runs it with the independent oracle tests, **13 offline tests** in the frozen local run. These tests use synthetic identities and values; they do not observe guest memory or service calls.
+The direct protocol suite checks dispatch before reply, exact unsigned `u64` reply values, reverse delivery and duplicate rejection, both cancellation orders, loss, capacity, tick expiry, B-only restart, generation exhaustion, identity collisions and wrong-recipient refusal. `./kuzelan m4.4 check` runs it with the independent oracle tests, **19 offline tests** in the post-review local run at `336b316`. These tests use synthetic identities and values; they do not observe guest memory or service calls.
 
 After [M4.0 setup](../m4.0-platform/README.md#repeat-the-single-task-probe), run from the repository root:
 
@@ -20,7 +20,7 @@ After [M4.0 setup](../m4.0-platform/README.md#repeat-the-single-task-probe), run
 ./kuzelan m4.4 all
 ```
 
-`all` checks the offline suites, M4.2 service proof and input table, the source-built role images and seven live scenarios plus a fresh restoration. Require exit 0 and inspect the printed private `.evidence/m4.4/*/faults.json`. Check its source hashes and M4.0 manifest against the fresh probe. A candidate or partial record is not acceptance. The [local result and scenario counts](../../docs/verification/M4.4.md#local-observations) remain tied to the recorded source snapshot.
+`all` checks the offline suites, M4.2 service proof and input table, the source-built role images and seven live scenarios plus a fresh restoration. Require exit 0 and inspect the printed private `.evidence/m4.4/*/faults.json`. Check its source hashes and M4.0 manifest against the fresh probe. A candidate or partial record is not acceptance. The [local result and scenario counts](../../docs/verification/M4.4.md#local-observations) are tied to `336b316`: 88 role trials, seven scenarios, three clean restoration calls and 23 rejected actual-record alterations. The older `321516e` local and `b731934` independent records remain historical; M4.5 independent repetition on the changed source is pending.
 
 ## Contract for a live host adapter
 
