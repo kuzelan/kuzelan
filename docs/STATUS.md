@@ -14,7 +14,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [host checks](verification/M4.2.md) passed at `47230b3`. With the runtime change, `./kuzelan m4.2 build` also reproduced the client and service code twice. The host must preserve the original input. The [three-VM live check](verification/M4.2.md#three-vm-enforcement) passed on the M4.2 branch after `fddd029`. Run `./kuzelan m4.2 all` after `./kuzelan m4.0 all`. The host relay is trusted. The upstream kernel rerun and independent production transport remain open.
+**[M4.2 · Enforcement](decisions/0018-observed-relay.md).** The [three-VM check](verification/M4.2.md#three-vm-enforcement) passed at `f961875`. The separate [CI build](verification/M4.2.md#guest-build) failed at that revision because it could not import the M3 guest helpers. With the runner fix, `./kuzelan m4.2 build` passed locally with `PYTHONPATH` unset. Hosted verification is pending. For the live check run `./kuzelan m4.2 all` after `./kuzelan m4.0 all`. The relay trusts the host to preserve the input. The upstream kernel rerun and independent production transport remain open.
 
 **[M4.0 · Single-task baseline](verification/M4.0.md).** At `784faef`, the [provisional kernel](decisions/0017-source-kernel.md) passed the local build and guest tests, including fresh clean, extra and restored boots. Reproduce with `./kuzelan m4.0 all` after [setup](../experiments/m4.0-platform/README.md). Trust the host and kernel semantics. [Upstream replay](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge), kernel proof and live image qualification remain open.
 
@@ -151,11 +151,11 @@ python3 -B tools/command/test_command.py
 ./kuzelan m3 compare
 ./kuzelan m4.0 check
 ./kuzelan m4.1 all
-./kuzelan m4.2 host
+./kuzelan m4.2 build
 ```
 
 Before committing a change run `python3 -B tools/documentation/check_docs.py --base HEAD`. Full kernel replay follows the [manual policy](verification/README.md#kernel-replay-policy). Use the [AWS review procedure](verification/aws.md#review-and-recovery) to check existing evidence offline.
 
 ## Next action
 
-Run `./kuzelan m4.1 all` for the [bounded model](verification/M4.1.md). For the provisional baseline, follow [M4.0 setup and checks](../experiments/m4.0-platform/README.md#repeat-the-single-task-probe). The next experiment is [M4.2](milestones/M4.md#acceptance-criteria). Keep the same caller and grant history. Review the [platform and transport decision](milestones/M4.md#platform-prerequisite) before implementing communication or building the three guests. Record what the relay can redirect and how the receiver authenticates its peer. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.
+Use `./kuzelan m4.2 build` to reproduce the CI step after M1 and M2 setup. An independent repeat of the [live M4.2 checks](../experiments/m4.2-enforcement/README.md#run-the-three-guests) remains open. The next experiment is [M4.3](milestones/M4.md#acceptance-criteria), which swaps the relay bindings. Repeat the [upstream checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when the source fix lands.

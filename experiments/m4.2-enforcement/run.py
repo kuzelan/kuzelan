@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import runpy
+import sys
 import tempfile
 
 import host
@@ -22,12 +23,11 @@ def main():
     record = host.run(full=action != "check")
     directory = Path(tempfile.mkdtemp(dir=host.ROOT / ".evidence/m4.2"))
     if action in ("build", "all"):
+        sys.path.insert(0, str(host.HERE.parent / "m3-permissions"))
         before = build_sources()
         with tempfile.TemporaryDirectory(dir=directory) as tmp:
             work = Path(tmp)
             if action == "all":
-                import sys
-                sys.path.insert(0, str(host.HERE.parent / "m3-permissions"))
                 sys.path.insert(0, str(host.HERE.parent / "m4.0-platform"))
                 import probe_guest
                 from m4_2_helpers import evidence
