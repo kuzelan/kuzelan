@@ -39,6 +39,7 @@ jobs:
       - run: ./kuzelan m2 setup
       - run: ./kuzelan m2 all
       - run: ./kuzelan m4.2 build
+      - run: ./kuzelan m4.4 check
       - name: Check M3 debug and stock rejection, restricted v3 proofs, grant restoration and live enforcement
         run: ./kuzelan m3 all
       - name: Check M2.5 SDK profiles and image substitution

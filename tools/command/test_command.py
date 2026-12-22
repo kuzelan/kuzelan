@@ -17,7 +17,7 @@ class CommandTests(unittest.TestCase):
                                       capture_output=True, text=True, timeout=10).stdout
 
             overview = help_for()
-            for name in ("m1", "m2", "m2.5", "m2.6", "m2.7", "e1", "m3", "m4.0", "m4.1", "m4.2"):
+            for name in ("m1", "m2", "m2.5", "m2.6", "m2.7", "e1", "m3", "m4.0", "m4.1", "m4.2", "m4.4"):
                 with self.subTest(name=name):
                     self.assertIn(name, overview)
                     self.assertIn(f"./kuzelan {name} ", help_for(name))
@@ -26,7 +26,7 @@ class CommandTests(unittest.TestCase):
 
     def test_rejected_arguments(self):
         for args in (("m26", "all"), ("../m1", "check"), ("unknown", "--help"),
-                     ("m4.0", "unknown"), ("m4.1", "unknown"), ("m4.2", "unknown"), ("m3", "unknown"), ("m2.7", "unknown")):
+                     ("m4.0", "unknown"), ("m4.1", "unknown"), ("m4.2", "unknown"), ("m4.4", "unknown"), ("m3", "unknown"), ("m2.7", "unknown")):
             with self.subTest(args=args):
                 result = subprocess.run([COMMAND, *args], capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 2)
