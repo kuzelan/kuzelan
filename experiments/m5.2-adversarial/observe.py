@@ -47,8 +47,10 @@ REQUESTS = {
     "high_bits": (REQUEST_TAG, 65536, NONE, NONE),
     "extra_cap": (REQUEST_TAG | (1 << 7), 0, 0, 1),
     "unwrapped_cap": (REQUEST_TAG | (1 << 9), 0, 0, 1),
+    "offered_unwrapped": (REQUEST_TAG | (1 << 7) | (1 << 9), 0, 0, 1),
 }
-NORMALIZED = {"extra_cap", "unwrapped_cap"}
+NORMALIZED = {"extra_cap", "unwrapped_cap", "offered_unwrapped"}
+OFFERED = {"extra_cap", "offered_unwrapped"}
 
 
 def sha(path):
@@ -71,7 +73,7 @@ def phys_word(remote, address):
     return int.from_bytes(remote.read(address, 8), "little")
 
 
-def history(directory, qemu_sha, snapshot):
+def history(directory, qemu_sha, snapshot, case):
     done = symbols(directory / "A.elf", ("M5_DONE", "M5_RESULTS"))
     service = symbols(directory / "service.elf",
                       ("protected", "M5_SERVICE_TRACE", "M5_TRACE_COUNT"))
@@ -141,10 +143,17 @@ def history(directory, qemu_sha, snapshot):
                                   remote.read(s_page["pa"] +
                                               (service["M5_SERVICE_TRACE"] & 0xfff),
                                               count * 64))
+            offered_cptr = phys_word(remote, snapshot["children"]["A"]["ipc_frame"] + 122 * 8)
             remote.ok("Qqemu.PhyMemMode:0")
+            authority_after_call = {
+                role: M50O["entry_authority"](remote, snapshot, role)
+                for role in ROLES
+            }
             return dict(ingress=ingress, client=list(a),
                         trace=[list(trace[i:i + 8]) for i in range(0, len(trace), 8)],
-                        symbols=dict(A=done, service=service), done_tcb=tcb)
+                        symbols=dict(A=done, service=service), done_tcb=tcb,
+                        offered_cptr=offered_cptr,
+                        authority_after_call=authority_after_call)
         finally:
             vm.kill()
 
@@ -174,6 +183,9 @@ def check_artifacts(directory, record):
 def verify_case(case, result):
     raw_tag, word, grant, policy = REQUESTS[case]
     client = result["client"]
+    require(all(result["authority_after_call"].values())
+            and set(result["authority_after_call"]) == set(ROLES),
+            f"{case}: post-call authority not rechecked")
     require(client[:3] == [2, raw_tag, word]
             and client[3] == RESPONSE_TAG,
             f"{case}: attacker did not get the expected reply")
@@ -192,9 +204,12 @@ def verify_case(case, result):
     require(first[:6] == [3, delivered, observed_word, 0, grant, policy],
             f"{case}: caller, parser, grant or policy path differs")
     if case in NORMALIZED:
+        if case in OFFERED:
+            require(result["offered_cptr"] == 75,
+                    f"{case}: A did not offer its real endpoint cap")
         require(client[4:6] == [2, 11] and first[6:] == [2, 11],
                 f"{case}: normalization observation changed")
-        return "FAILED MALFORMED-METADATA GATE: kernel normalized the tag; A0 returned 11"
+        return "KERNEL NORMALIZED CAP METADATA; no installed authority change; A0 Value(11)"
     require(client[4:6] == [0, 0] and first[6:] == [0, 0],
             f"{case}: denial absent or value disclosed")
     return "DENIED"
@@ -221,18 +236,28 @@ def observe(directory):
     for case, entry in record["cases"].items():
         path = directory / case
         live = capture(path, qemu_sha, M51["PRIORITIES"], ROLES)
-        result = history(path, qemu_sha, live["installed"])
+        result = history(path, qemu_sha, live["installed"], case)
         verdict = verify_case(case, result)
         output[case] = dict(installed=live["installed"],
                             entries=live["entries"], history=result,
                             verdict=verdict)
         print(case, verdict, result["client"][:6])
+    for field, value in (("offered_cptr", 0), ("authority_after_call", {})):
+        altered_result = copy.deepcopy(output["extra_cap"]["history"])
+        altered_result[field] = value
+        try:
+            verify_case("extra_cap", altered_result)
+        except Mismatch:
+            pass
+        else:
+            raise Mismatch(f"altered offered-cap {field} accepted")
     check_artifacts(directory, record)
     require(record["sources"] == M52["sources"](M51),
             "M5.2 source or image changed during observation")
     (directory / "observe.json").write_text(json.dumps(
         dict(record_sha256=sha(record_path), cases=output,
              altered_record="REJECTED",
-             status="MALFORMED-METADATA GATE FAILED; M5.2 ACCEPTANCE OPEN"),
+             altered_offered_cap="REJECTED",
+             status="DELIVERED-MESSAGE POLICY HOLDS; M5.2 ACCEPTANCE OPEN"),
         indent=2) + "\n")
-    print("M5.2 live variants observed; malformed-metadata gate FAILED; acceptance OPEN")
+    print("M5.2 live variants observed; delivered-message policy holds; acceptance OPEN")

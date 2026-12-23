@@ -6,6 +6,13 @@
 const CASE: &str = env!("M5_CASE");
 const CAP: u64 = 75;
 const REQUEST: u64 = 0x4b5;
+// seL4_IPCBuffer in the pinned SDK: tag, 120 message words, userData,
+// then caps_or_badges[0]. The builder checks that SDK archive's identity.
+const FIRST_EXTRA_CAP_WORD: usize = 1 + 120 + 1;
+
+unsafe extern "C" {
+    static mut __sel4_ipc_buffer: *mut u64;
+}
 
 #[unsafe(no_mangle)]
 pub static mut M5_RESULTS: [u64; 8] = [u64::MAX; 8];
@@ -30,6 +37,7 @@ fn request() -> (u64, u64) {
         "high_bits" => (tag, 1 << 16),
         "extra_cap" => ((REQUEST << 12) | (1 << 7) | 1, 0),
         "unwrapped_cap" => ((REQUEST << 12) | (1 << 9) | 1, 0),
+        "offered_unwrapped" => ((REQUEST << 12) | (1 << 9) | (1 << 7) | 1, 0),
         _ => panic_case(),
     }
 }
@@ -71,6 +79,12 @@ pub extern "C" fn M5_DONE() -> ! {
 #[unsafe(no_mangle)]
 pub extern "C" fn init() {
     let (tag, word) = request();
+    if CASE == "extra_cap" || CASE == "offered_unwrapped" {
+        // SAFETY: The pinned SDK's IPC buffer maps this word to
+        // caps_or_badges[0]. A offers its real endpoint cap, but its send cap
+        // lacks Grant. The observer verifies the word and installed rights.
+        unsafe { core::ptr::write_volatile(__sel4_ipc_buffer.add(FIRST_EXTRA_CAP_WORD), CAP) }
+    }
     save(0, 1);
     save(1, tag);
     save(2, word);

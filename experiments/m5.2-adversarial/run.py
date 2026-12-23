@@ -23,7 +23,8 @@ from policy import Mismatch, inspect, require  # noqa: E402
 
 CASES = ("forged_b0", "forged_b2", "wrong_a1", "wrong_a3",
          "absent_a0", "mismatch_a0", "mismatch_a2", "bad_label",
-         "no_word", "two_words", "high_bits", "extra_cap", "unwrapped_cap")
+         "no_word", "two_words", "high_bits", "extra_cap", "unwrapped_cap",
+         "offered_unwrapped")
 SERVICE_CFG = {"absent_a0": "grant_absent_a0",
                "mismatch_a0": "grant_mismatch_a0",
                "mismatch_a2": "grant_mismatch_a2"}
@@ -41,8 +42,9 @@ PINS = {
     "no_word": ("a17d310656767e6981e0f0d1dbd917b796e868f998938f15416efddf876bd83b", "fac3906411b7c322bcbfd7ccc26bfeff58439e2d355176f09d80862cc5ff1ccc", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
     "two_words": ("6069eb299f8ace0fc0a063bf6283ea0d9faf1102e561d1d93174bf9898b5818b", "6f975f2e3f3159622266f9a189b6cb0cb8806e43649e9e957ac36c0e465553ce", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
     "high_bits": ("7e972d1e2e7b9cb65de89c5a793663773573b87b0b6ab4ce595d6633f9fa6898", "124774258540585c8fddae558c25eec6a3eb5f9c68a599c9e179d7c46c465482", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
-    "extra_cap": ("299b2fe8bc694c37457bafd2dd0764db3cc6c77362930af88c964c61f24bafc6", "ee51b02dec0150ec9b52dde361718768bf72d26baef68913adfaf3819739d1c4", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
+    "extra_cap": ("82f63358756610a3552da8062f8d7a394b546d91e2166d6453f4792738afb240", "1c5d17f47da352d935a6ef96a4ee0d663c4928b0e7015828b8d35f9cfb0044e2", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "bbc43b9d62bb261db7e0bf9a80dbe0fd547054791aeae4edc5c986dbf6fd55f1"),
     "unwrapped_cap": ("3822009569e6f07d65fe9e5344380a82ff80ad9747b1f89bce78f487b9c794ff", "30ac7f3138933261d90d84375d4283391031ffde5fe8f49f0e3b9e3398d356f7", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
+    "offered_unwrapped": ("9aaebbf5910e302e259fc10eedd6219e5378224ed1a5af4d2fd77e8c601cab7f", "9adad698e34c9aec431b5820f6c9a5f6e5e12e16f80ac103c94bc8639818f2d3", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "bbc43b9d62bb261db7e0bf9a80dbe0fd547054791aeae4edc5c986dbf6fd55f1"),
 }
 
 
@@ -130,6 +132,9 @@ def build(m40_path):
         board = sdk / "board/qemu_virt_aarch64/release"
         require(sha(sdk / "bin/microkit") == m50["PINS"]["microkit"],
                 "changed Microkit builder")
+        require(sha(board / "include/sel4/shared_types.h") ==
+                "e0b4182a43251bb29d8d6745bb2f730f748da469cf5189a46da3692611ce624f",
+                "changed IPC buffer layout header")
         m40 = runpy.run_path(str(ROOT / "experiments/m4.0-platform/run.py"))
         for name, target in (("kernel.elf", "elf/sel4.elf"),
                              ("gen_config.h", "include/kernel/gen_config.h"),
