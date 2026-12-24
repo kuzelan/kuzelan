@@ -24,6 +24,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 - [M4.1](verification/M4.1.md#model-rerun) reproduced both reply orders in the bounded model. The model assumes intact bindings.
 - [M4.2](verification/M4.2.md#upstream-rerun) matched the standalone build, 88 role trials and 69 exchanges. The service denied A’s forged B claim in both store configurations.
 - [M4.3](verification/M4.3.md#upstream-rerun) reproduced disclosure when the host swapped ports. Detection came after delivery. Restoring the correct ports restored the denials.
+- [M4.4](verification/M4.4.md#upstream-rerun) ran seven fault scenarios and clean restoration. The host refused stale replies after client and service restarts. All 23 altered records failed comparison.
 
 ## Earlier milestone results
 
@@ -183,4 +184,4 @@ Before committing a change run `python3 -B tools/documentation/check_docs.py --b
 
 The reviewed documentation is at `4d67ab1` on `fix/m4-claude-review`; the post-review source and evidence revision is `336b316`. The local M4.4 run (fault record SHA-256 `819a4d2c4f9e734b7e269a6335918ddef7d445755ce27e52dff940e4388f4e92`) and [independent M4.5 repeat](verification/M4.5.md#post-review-independent-repeat-at-336b316) (fault record SHA-256 `23469ed1f2a064d8d22cd2ed9ff02067287a954b516d9664b026c7c945937942`) passed separately at that source revision. Their distinct fresh manifests and altered-record controls are recorded separately. The older records remain tied to `321516e` and `b731934` and are not revalidated by the strengthened oracle.
 
-Next in the [upstream rerun checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) at `29dacc7`, run `./kuzelan m4.4 check`. The independent repeat is pending. Trust the host and kernel effects. M4 system acceptance remains partial.
+Next in the [upstream rerun checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) at `29dacc7`, run `./kuzelan m4.0 setup`. The independent repeat is pending. Trust the host and kernel effects. M4 system acceptance remains partial.
