@@ -18,7 +18,11 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 
 ## Current sequence
 
-**24 December 2026 · M4.0 upstream build on `c66246a` plus the migration.** [Both unmodified profiles](verification/M4.0.md#upstream-build-comparison) at seL4 `8ba0f98` reproduced the prior binaries. Only one preprocessor line marker changed in each C comparison. Both historical controls passed. No matching kernel proof applies. Fresh guest checks and independent review remain open. Start with `./kuzelan m3 all` after setup.
+**24 December 2026 · Upstream rerun at `29dacc7`.** The [pristine seL4 builds](verification/M4.0.md#upstream-build-comparison) at `8ba0f98` reproduced both historical binaries. One line marker changed in each preprocessed C file. No matching kernel proof applies.
+
+- [M4.0](verification/M4.0.md#upstream-guest-rerun) repeated the SDK controls and verified both clean handovers on the source build. All 22 trials matched. Only the guest with extra send authority could signal.
+
+## Earlier milestone results
 
 **[M4.5 · Clean restoration and independent repeat](verification/M4.5.md).** The first independent repeat at `b731934` remains historical evidence with 13 offline tests and 15 altered-record controls. After Claude's source-changing review fixes, a second reviewer ran from a clean detached `336b316` checkout and empty private evidence. The fresh M4.0 manifest SHA-256 `ea5ff40c89534a8dc301f02e24e411c851e0140bacfe1325188c3c752180aed9` matched the probe and final M4.4 record; all 25 source hashes matched. M3 and M4.0–M4.4 gates exited zero after DNS and Docker access retries. Nineteen offline tests, 23 altered-record controls, seven live scenarios and 88 role trials passed. The restricted clean restoration again had A/B ports 7/9, receive-only slot 1, unchanged forward-baseline loader identities, A0 Value(11), B0 Value(22), A2 Missing, and A/B buffer words 2/5635. The [independent record](verification/M4.5.md#post-review-independent-repeat-at-336b316) accepts the local patched-kernel M4.5 criterion at `336b316`. The patched kernel, trusted host and raw `u64` client reply remain assumptions. The upstream rerun and M4 system acceptance remain open.
 
@@ -176,4 +180,4 @@ Before committing a change run `python3 -B tools/documentation/check_docs.py --b
 
 The reviewed documentation is at `4d67ab1` on `fix/m4-claude-review`; the post-review source and evidence revision is `336b316`. The local M4.4 run (fault record SHA-256 `819a4d2c4f9e734b7e269a6335918ddef7d445755ce27e52dff940e4388f4e92`) and [independent M4.5 repeat](verification/M4.5.md#post-review-independent-repeat-at-336b316) (fault record SHA-256 `23469ed1f2a064d8d22cd2ed9ff02067287a954b516d9664b026c7c945937942`) passed separately at that source revision. Their distinct fresh manifests and altered-record controls are recorded separately. The older records remain tied to `321516e` and `b731934` and are not revalidated by the strengthened oracle.
 
-Follow the [upstream rerun checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) from a clean checkout. Run `./kuzelan m3 all`, `./kuzelan m3 compare` and `./kuzelan m4.0 all` before the relay experiments. The historical M4.5 repeat only covers the local patch. The M4.3 disclosure still limits claims about a hostile host.
+Next in the [upstream rerun checklist](decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) at `29dacc7`, run `./kuzelan m4.1 all`. The independent repeat is pending. Trust the host and kernel effects. M4 system acceptance remains partial.
