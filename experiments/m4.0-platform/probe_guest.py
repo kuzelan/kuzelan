@@ -9,7 +9,7 @@ import struct
 import sys
 
 import candidate
-from run import DISABLED, require, sha, sources
+from run import DISABLED, check_manifest, require, sha, sources
 
 HERE = Path(__file__).resolve().parent
 M3 = HERE.parent / "m3-permissions"
@@ -53,7 +53,7 @@ def prepare_guest(directory):
     manifest = directory / "manifest.json"
     manifest_hash = sha(manifest)
     inputs = json.loads(manifest.read_text())
-    require(inputs["sources"] == sources(), "changed build inputs")
+    check_manifest(inputs, directory)
 
     def guest(m2, work):
         # Prepare only a disposable SDK copy. The old ELF is checked before replacement.

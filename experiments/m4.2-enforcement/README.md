@@ -37,7 +37,7 @@ env -u PYTHONPATH ./kuzelan m4.2 build
 env -u PYTHONPATH ./kuzelan m4.2 all
 ```
 
-The live runner selects the newest M4.0 `probe.json`. Match its manifest digest to the fresh build and to `live.m40_manifest_sha256` in the printed `ingress.json`. Compare the runtime hashes with the standalone build. Check 22 trials on each of four images and 23 exchanges for each of the present, absent and restored stores. Compare the service result and both client buffers. Keep raw records private. The debugger sockets are trusted test transport. Follow the [upstream checklist](../../docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) when replacing the temporary patch.
+The live runner selects the newest M4.0 `probe.json`. Match its manifest digest to the fresh build and to `live.m40_manifest_sha256` in the printed `ingress.json`. Compare the runtime hashes with the standalone build. Check 22 trials on each of four images and 23 exchanges for each of the present, absent and restored stores. Compare the service result and both client buffers. Keep raw records private. The debugger sockets are trusted test transport. Follow the [upstream checklist](../../docs/decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) for comparisons with the historical patched build.
 
 ## Swapped port control
 
