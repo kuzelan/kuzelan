@@ -11,7 +11,7 @@ Choose a question, then open its directory for the code, setup and expected fail
 | Which kernel configuration has a reproducible proof? | [M2.7 · Kernel proofs](m2.7-kernel-proofs/README.md) | `./kuzelan m2.7 check` tests the reader offline |
 | Can the reference Pi kernel reach user mode on the emulated board? | [E1 · Pi boot](e1-pi-boot/README.md) | `./kuzelan e1 setup-8g` then `./kuzelan e1 boot-8g` for the local machine. Use [`./kuzelan e1 memory`](e1-pi-boot/README.md#root-task-memory) for root allocation and denial. `./kuzelan e1 all` reproduces the stock fault |
 | Do installed permissions match the contract? | [M3 · Installed permissions](m3-permissions/README.md) | `./kuzelan m3 all` checks debug rejection, [v3 grant restoration](../docs/verification/M3-grant.md) and [live enforcement and processor controls](../docs/verification/M3-review.md) after M1 and M2 setup. [Repeat independently](../docs/verification/M3-reproduction.md). `./kuzelan m3 compare` reproduces [v2](../docs/verification/M3-scheduling.md) separately |
-| Can a source build enforce the processor policy? | [M4.0 · Provisional platform](m4.0-platform/README.md) | `./kuzelan m4.0 check` |
+| Can a source build enforce the processor policy? | [M4.0 · Upstream kernel](m4.0-platform/README.md) | `./kuzelan m4.0 check` |
 | Can a delayed reply reach the wrong caller? | [M4.1 · Bounded caller model](m4.1-callers/README.md) | `./kuzelan m4.1 all` |
 | Can a forged request reveal B0? | [M4.2 · Enforcement](m4.2-enforcement/README.md) | `./kuzelan m4.2 build` |
 | What happens if the host swaps caller ports? | [M4.3 · Swapped bindings](m4.2-enforcement/README.md#swapped-port-control) | `./kuzelan m4.2 misbind` after M4.0 |
