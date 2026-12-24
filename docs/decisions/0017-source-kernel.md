@@ -10,7 +10,7 @@ milestones: [M3, M4]
 
 ## Upstream selection on 24 December 2026
 
-[seL4 PR 1892](https://github.com/seL4/seL4/pull/1892) landed as [8ba0f98](https://github.com/seL4/seL4/commit/8ba0f98b6fd20a74b8eae9cf8ce9eee3d91c291d). Use that exact revision for both new M4.0 profiles. Remove the local edit and retain the old source only for default and failing controls. This leaves M2.6, M2.7 and both historical M3 configurations unchanged. [Build comparison](../verification/M4.0.md#upstream-build-comparison) records the full source delta and cost of repeating the dependent experiments. Only fresh guest observations can support the new source.
+[seL4 PR 1892](https://github.com/seL4/seL4/pull/1892) landed as [8ba0f98](https://github.com/seL4/seL4/commit/8ba0f98b6fd20a74b8eae9cf8ce9eee3d91c291d). Use that exact revision for both new M4.0 profiles. Remove the local edit and retain the old source only for default and failing controls. This leaves M2.6, M2.7 and both historical M3 configurations unchanged. [Build comparison](../verification/M4.0.md#upstream-build-comparison) records the full source delta. Only fresh guest observations can support the new source.
 
 ## Original question
 

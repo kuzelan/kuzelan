@@ -25,7 +25,7 @@ All five [foundation experiments](../experiments/README.md) have recorded result
 - [M4.2](verification/M4.2.md#upstream-rerun) matched the standalone build, 88 role trials and 69 exchanges. The service denied A’s forged B claim in both store configurations.
 - [M4.3](verification/M4.3.md#upstream-rerun) reproduced disclosure when the host swapped ports. Detection came after delivery. Restoring the correct ports restored the denials.
 - [M4.4](verification/M4.4.md#upstream-rerun) ran seven fault scenarios and clean restoration. The host refused stale replies after client and service restarts. All 23 altered records failed comparison.
-- [M4.5](verification/M4.5.md#independent-upstream-repeat) independently repeated the complete sequence and restored the three clean guest images, permissions, port assignments and read results. This closes the local upstream rerun. M4 remains partial because the host supplies caller identity and controls reply delivery.
+- [M4.5](verification/M4.5.md#independent-upstream-repeat) independently repeated the complete sequence and restored the three clean guest images, permissions, port assignments and read results. In both runs the probe and three live records matched their own build manifest, and all build and fault source hashes matched `29dacc7`. This closes the local upstream rerun. M4 remains partial because the host supplies caller identity and controls reply delivery.
 
 ## Earlier milestone results
 
