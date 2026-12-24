@@ -39,6 +39,8 @@ The local experiments used Apple Silicon, Python 3.15.2, Rust 1.100.1, Verus 0.2
 | V3 proof generated from the two clean plans | `531cb2c37ccb4d9c37d8684cb3940881c0fc835a5e3240b179f2937ad382da3f` |
 | V2 standalone proof | `3859835d78a2ee1c53516c81cb9667dde745f737694f46efb804f54044fd2272` |
 | V2 combined proof | `589f0d3b50b214d14455833268d7d255b188d9fd209fa205b508dd6ccb2b0b24` |
+| SDK controls at `c66246a` · 54 primary files | `14c483823cebd6ce6dcd67f9dc125e318d514f6a565a09adb2b8a03fa7efd529` |
+| SDK controls at `c66246a` · 43 v2 files | `65e0c03d362bd4d9c20f13b16640808024a491118d5ab8fe713b8eeb40912c64` |
 | M4.2 embedded trial support · 54 v3 files | `a7102fe514d2b917f56fc6f88164bab73c86d34d23b9e27b55b2c27bbbdd302e` |
 | M4.2 dispatch · 54 v3 files | `b7babeff58dff6a74bc037e3f46b19bd4b774722f7a39fadc7ab5faed632ffc4` |
 | M4.2 dispatch · 43 v2 files | `0f392a11744040a7ab93cd37d623b2a58ca032185512ff12d8d880ed27dc6c90` |
@@ -152,3 +154,15 @@ Local and independent runs passed `./kuzelan m3 all` and `./kuzelan m3 compare`.
 ## Shared observer
 
 The [M4.0 probe](M4.0.md) reuses the v3 checks with a separate pinned layout and build. M3 still selects the SDK layout by default, applies its original binary transformation only to the exact original loader and retains both debug and stock controls. On the M4.0 branch the local historical gates passed 53 and 17 tests, both v3 handover proofs, the v2 proofs and all 22 release trials. The v3 task, loader and proof identities stayed unchanged. Changes to the root launcher affect source manifests even when no model statement changes.
+
+## SDK controls for the upstream rerun
+
+**24 December 2026 · `c66246a`.** Both [historical controls](../decisions/0017-source-kernel.md#retire-the-patch-after-upstream-merge) exited zero in a clean Apple Silicon worktree with cached tools and empty evidence. The release runs used the [Microkit 2.4.0 seL4 17.0.0 ELF and configuration](M3-release.md#reproduce) from `62e345c240a15671484530b4e6e069ce266c28d7`. Only restricted v3 used the [boot transformation](#m36--direct-processor-access). All files in both [source manifests](#reproduce) matched the checkout.
+
+**Primary gate.** `env -u PYTHONPATH ./kuzelan m3 all` passed 53 tests and reproduced the v1 rejection. In [M3.3](M3-grant.md) only the middle guest had send in task slot 1 at all four observations. A fresh boot restored the clean loader and receive-only slot. Both clean 24-call proofs verified and replayed 12 named functions each with zero errors under `--no-cheating`. Each rejected 11 proof mutations. The middle guest received no proof.
+
+**Live trials.** The debug guest reached DebugHalt and the stock timer compare register changed from 0 to 90 and back. All 22 restricted trials matched, including the 13 named processor traps. The task wrote 90 to its private page and read back 90. A write to `0x400000` raised a permission fault (`0x938a004f`) with unchanged code. Across three fresh boots the same signal was denied, accepted and denied again, leaving notification states 0 → 2 → 0. The checks rejected 52 grant, 95 release and two debug controls.
+
+**Historical comparison.** `env -u PYTHONPATH ./kuzelan m3 compare` passed 17 tests. All 31 calls matched the plan. Setup was inactive and the unbound task held receive only. The standalone and combined v2 proofs verified and replayed 10 and 23 functions respectively with zero errors under `--no-cheating`. The initialiser checks rejected four mutations and the scheduling checks rejected five. Reconstructing the three [proof inputs](#proof-inputs) from the recorded v3 and v2 calls reproduced their reviewed digests.
+
+The [trust assumptions](#m39--independent-acceptance) still apply. V2 retains the stock processor exports and assumes the [pinned scheduler model and monotone clock](M3-scheduling.md). These runs provide no evidence for a replacement kernel or communication between guests.
