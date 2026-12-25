@@ -115,6 +115,10 @@ pub extern "C" fn init() {
     {
         record(0, 1, 0);
         timed_b0();
+        // A kernel entry after the measured reply refreshes ksCurTime. The
+        // observer checks the compiled Yield and its following instruction.
+        yield_cpu();
+        save(13, 2);
     }
 }
 

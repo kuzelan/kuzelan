@@ -12,6 +12,21 @@ milestones: [M3, M4, M5]
 
 Before crediting M5.1–M5.5, check whether a setup failure can leave a child running with unfinished authority. The [model](../../experiments/m5.0-layout/startup_model.py) checks every ordering of the abstract completion events. The [observer](../../experiments/m5.0-layout/startup.py) tests one compiled order on the clean [M5.1](M5.1.md) read image and challenges every invocation in that trace. Timing, progress and other images need separate checks.
 
+A fresh read-only startup challenge at `b3a5e259` checked the exact 188-call
+trace, 70 retained-effect retry projections, pre-SVC TCB slots and pinned
+restricted kernel source. It found no path in this scoped trace that releases
+an unfinished child under the explicitly trusted initialiser, monitor and
+kernel semantics. Retype reset can retain a free-index effect before
+preemption but creates no requested object before that return; TCB cap and
+scheduling mutations do not restart an inactive target. The four Resume
+calls follow the final installed-state barrier. This supports a conditional
+source-audited startup safety argument for arbitrary scheduling pauses on
+this image. The 188 injected errors occur before each intended effect, and
+no live post-effect preemption was induced. The kernel implementation,
+compiler, observer and arbitrary initialiser control flow are not proved by
+this challenge. M5.1 startup acceptance awaits the lead decision and
+whole-PR review.
+
 ## Repeat
 
 Run the first command offline. For the second, follow the [M4.0 setup and controls](../../experiments/m4.0-platform/README.md#repeat-the-single-task-probe) and [M5.1 build](../../experiments/m5.1-read/README.md) in the same checkout. Replace `FRESH` with the new M5.1 directory name. The observer checks the clean build record and its paired M4.0 manifest and probe, then boots the image itself. It consumes no prior read observations.

@@ -61,8 +61,8 @@ def main():
                    args.sdk_archive or ROOT / ".tools/m2/sdk.tar.gz")
             (evidence / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print("M5.5 icount observation", result["status"])
-            if args.action == "all" and not result["virtual_time_correspondence_verified"]:
-                raise ValueError("QEMU icount to seL4 timer correspondence unverified; no virtual-time progress bound")
+            if args.action == "all" and not result["virtual_time_bound_verified"]:
+                raise ValueError("post-Yield timer bracket unverified; no virtual-time progress bound")
         print("Evidence", evidence.relative_to(ROOT))
     except Exception as exc:
         (evidence / "failure.txt").write_text(f"{type(exc).__name__}: {exc}\n")

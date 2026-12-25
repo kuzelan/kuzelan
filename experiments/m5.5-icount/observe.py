@@ -26,6 +26,8 @@ A_SPIN = 0x200078
 B_SYSCALL = 0x2000a8
 B_RETURN = 0x2000ac
 B_DONE = 0x2000cc  # after B's reply and completion marker stores.
+B_YIELD = 0x2000d0
+B_AFTER_YIELD = 0x2000d4
 MONITOR_FAULT = 0x200010
 TIME_PA = 0x60027280
 SC_HEAD = 0x48
@@ -39,6 +41,20 @@ DECLARED_LIMIT_TICKS = 8 * PERIOD_TICKS
 MAX_PRE_ISSUE_STOPS = 64
 STORE_HASH = "d04d6e325ccc4b475b34590077f36d5ff1e9083d4e82d9b9285666fb840f6bab"
 MAX_WORD = 2**64 - 1
+
+
+def timer_bracket(before_issue, after_yield, frequency):
+    require(frequency == EXPECTED_FREQ, "virtual counter frequency changed")
+    require(0 <= before_issue < after_yield <= MAX_WORD,
+            "nonpositive, wrapped or regressed timer bracket")
+    delta = after_yield - before_issue
+    require(delta <= DECLARED_LIMIT_TICKS,
+            "B reply exceeded declared conservative timer bound")
+    return dict(before_issue_ticks=before_issue,
+                after_yield_ticks=after_yield,
+                upper_bound_ticks=delta,
+                declared_limit_ticks=DECLARED_LIMIT_TICKS,
+                within_declared_limit=True)
 
 
 def sha(path):
@@ -120,7 +136,7 @@ def finish(remote, snapshot, issue, timing):
             and a[8] == 1 and all(a[i] == MAX_WORD for i in range(9, 16)),
             "A spin marker or A0 result changed before B receipt")
     require(b[:5] == (2, 1, RESPONSE_TAG, 2, 22)
-            and b[8:13] == (2, 1, RESPONSE_TAG, 2, 22),
+            and b[8:14] == (2, 1, RESPONSE_TAG, 2, 22, 2),
             "B measured reply buffer missing or wrong")
     require(budget["state"] & THREAD_STATE_MASK == THREAD_STATE_RUNNING,
             "A stopped being runnable before B receipt")
@@ -131,22 +147,20 @@ def finish(remote, snapshot, issue, timing):
     b0 = (4, REQUEST_TAG, 1, 1, 1, 1, 2, 22)
     require(Counter(rows) == Counter((a0, b0, b0)),
             "service badge, grant or read result differs")
-    require(all(b[i] == MAX_WORD for i in range(13, 16)),
+    require(all(b[i] == MAX_WORD for i in range(14, 16)),
             "unexpected B trace write")
     require(timing["instruction_delta"] > 0, "missing instruction interval")
     require(PERIOD_TICKS * 100 == EXPECTED_FREQ,
             "counter frequency and configured period disagree")
-    require(budget["kernel_time"] >= issue["a_budget"]["kernel_time"],
-            "post-interrupt kernel-time sample regressed")
+    bound = timer_bracket(issue["a_budget"]["kernel_time"],
+                          budget["kernel_time"], timing["counter_frequency"])
     return dict(a_trace=list(a), b_trace=list(b), service_trace=rows,
                 service_trace_count=count, store_prefix_sha256=store_hash,
                 a_budget=budget, icount=timing,
-                kernel_time_after_interrupt=budget["kernel_time"],
-                diagnostic_kernel_time_delta=(budget["kernel_time"] -
-                                              issue["a_budget"]["kernel_time"]),
+                kernel_time_after_yield_and_interrupt=budget["kernel_time"],
+                timer_bracket=bound,
                 timer_frequency=EXPECTED_FREQ,
-                proposed_limit_ticks=DECLARED_LIMIT_TICKS,
-                virtual_time_correspondence_verified=False,
+                virtual_time_bound_verified=True,
                 issue=issue)
 
 
@@ -161,10 +175,12 @@ def plugin_events(path, before):
             require(len(parts) == 3, "malformed idle record")
             events.append(dict(kind="idle", count=int(parts[2])))
         else:
-            require(len(parts) == 9, "malformed instruction event")
+            require(len(parts) == 11, "malformed instruction event")
             events.append(dict(kind="event", pc=int(parts[2], 16),
                                count=int(parts[3]),
-                               regs=tuple(int(p, 16) for p in parts[4:])))
+                               regs=tuple(int(p, 16) for p in parts[4:9]),
+                               marker=int(parts[9], 16),
+                               frequency=int(parts[10], 16)))
     issues = [i for i, e in enumerate(events)
               if e["kind"] == "event" and e["pc"] == B_SYSCALL
               and e["regs"] == (75, REQUEST_TAG, 1, 0, MAX_WORD)]
@@ -174,15 +190,26 @@ def plugin_events(path, before):
     dones = [i for i, e in enumerate(events)
              if e["kind"] == "event" and e["pc"] == B_DONE
              and e["regs"][1:4] == (RESPONSE_TAG, 2, 22)]
-    require(len(issues) == len(returns) == len(dones) == 1
-            and issues[0] < returns[0] < dones[0]
+    yields = [i for i, e in enumerate(events)
+              if e["kind"] == "event" and e["pc"] == B_YIELD
+              and e["regs"][4] == MAX_WORD - 10 and e["marker"] == 2]
+    after_yields = [i for i, e in enumerate(events)
+                    if e["kind"] == "event" and e["pc"] == B_AFTER_YIELD
+                    and e["marker"] == 2]
+    require(len(issues) == len(returns) == len(dones) == len(yields)
+            == len(after_yields) == 1
+            and issues[0] < returns[0] < dones[0] < yields[0] < after_yields[0]
             and not any(e["kind"] == "idle" for e in events[issues[0]:returns[0] + 1]),
-            f"missing, duplicate or idle B issue/return event: {events}")
+            f"missing, duplicate, out-of-order or idle B event: {events}")
+    frequencies = {e["frequency"] for e in events if e["kind"] == "event"}
+    require(frequencies == {EXPECTED_FREQ},
+            f"QEMU virtual counter frequency differs: {frequencies}")
     delta = events[returns[0]]["count"] - events[issues[0]]["count"]
     require(delta > 0, "nonpositive instruction count")
     return dict(events=events, issue_index=issues[0], return_index=returns[0],
-                done_index=dones[0], instruction_delta=delta, shift=0,
-                idle_events=0)
+                done_index=dones[0], yield_index=yields[0],
+                after_yield_index=after_yields[0], instruction_delta=delta,
+                counter_frequency=EXPECTED_FREQ, shift=0, idle_events=0)
 
 
 def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
@@ -190,7 +217,8 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
     log = directory / f"icount-pause-{issue_pause_seconds}.log"
     command = qemu_command(qemu_sha) + [
         "-icount", "shift=0,align=off,sleep=off", "-plugin",
-        f"{plugin},out={log},issue={B_SYSCALL:x},return={B_RETURN:x},done={B_DONE:x}"]
+        f"{plugin},out={log},issue={B_SYSCALL:x},return={B_RETURN:x},"
+        f"done={B_DONE:x},yield={B_YIELD:x},after_yield={B_AFTER_YIELD:x}"]
     client, guest = socket.socketpair()
     with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
                                          stdout=guest, stderr=subprocess.PIPE) as vm:
@@ -231,6 +259,9 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                     require(remote.read(B_SYSCALL - 4, 12)
                             == bytes.fromhex("a80a80d2010000d4c80c80d2"),
                             "B issue/receipt instructions changed")
+                    require(remote.read(B_YIELD, 8)
+                            == bytes.fromhex("010000d4481500f9"),
+                            "B Yield and post-Yield instructions changed")
                     issue = pre_issue(remote, snapshot, raw)
                     issue.update(registers=list(regs[:8]), pc=pc, tcb=tcb)
                     if issue_pause_seconds:
@@ -247,17 +278,15 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                     deadline = time.monotonic() + 40
                     while time.monotonic() < deadline:
                         rows = log.read_text().splitlines()[before:]
-                        done_seen = any(
-                            len(p) == 9 and p[0] == "event" and
-                            int(p[2], 16) == B_DONE and
-                            tuple(int(x, 16) for x in p[5:8]) ==
-                            (RESPONSE_TAG, 2, 22)
+                        after_yield_seen = any(
+                            len(p) == 11 and p[0] == "event" and
+                            int(p[2], 16) == B_AFTER_YIELD
                             for p in (row.split(",") for row in rows))
-                        if done_seen or "stop" in response or "error" in response:
+                        if after_yield_seen or "stop" in response or "error" in response:
                             break
                         require(vm.poll() is None, "QEMU exited before B receipt")
                         time.sleep(0.005)
-                    require(done_seen, "B post-reply plugin event missing")
+                    require(after_yield_seen, "B post-Yield plugin event missing")
                     client.sendall(b"\x03")
                     worker.join(5)
                     require(not worker.is_alive() and "error" not in response
@@ -268,7 +297,7 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                     result = finish(remote, snapshot, issue, timing)
                     result.update(command=command, plugin_sha256=sha(plugin),
                                   post_issue_interrupt_pc=core_registers(remote)[32],
-                                  post_issue_stop_after_done=True,
+                                  post_issue_stop_after_yield=True,
                                   issue_pause_seconds=issue_pause_seconds)
                     return result
                 remote.stop("s")
@@ -305,12 +334,11 @@ def observe(evidence, built, plugin):
     second = trial(evidence / "restored", qemu_sha, baseline, plugin)
     paused = trial(evidence / "clean", qemu_sha, baseline, plugin,
                    issue_pause_seconds=1)
-    require(first["b_trace"][:13] == second["b_trace"][:13]
+    require(first["b_trace"][:14] == second["b_trace"][:14]
             and first["service_trace"] == second["service_trace"],
             "restored B reply or service history differs")
     return dict(build_sha256=sha(evidence / "build.json"),
                 mapped_rejection=mapped_rejection,
                 installed=baseline, clean=first, restored=second,
-                pause_control=paused, virtual_time_correspondence_verified=False,
-                status="LOCAL INSTRUCTION INTERVAL OBSERVED; "
-                       "VIRTUAL-TIME CORRESPONDENCE UNVERIFIED")
+                pause_control=paused, virtual_time_bound_verified=True,
+                status="LOCAL CONSERVATIVE VIRTUAL-TIME BOUND OBSERVED")

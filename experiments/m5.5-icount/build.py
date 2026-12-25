@@ -29,7 +29,7 @@ def sha(path):
 
 def sources():
     paths = [HERE / "run.py", HERE / "build.py", HERE / "client.rs",
-             HERE / "observe.py", HERE / "icount.c"]
+             HERE / "observe.py", HERE / "icount.c", HERE / "test_timer_bracket.py"]
     return {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
 
