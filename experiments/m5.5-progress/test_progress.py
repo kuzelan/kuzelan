@@ -2,9 +2,9 @@
 
 import unittest
 
-from progress import (BOUNDED_STOPS, BOUNDED_TICKS, MAX_STOPS_AFTER_B_ISSUE,
+from progress import (BOUNDED_STOPS, BOUNDED_TICKS, B_ISSUE, MAX_STOPS_AFTER_B_ISSUE,
                       PERIOD_TICKS, REQUEST_TAG, RESPONSE_TAG, sampled_period_verdicts,
-                      validate, validate_bounded)
+                      validate, validate_b_issue_step, validate_bounded)
 from variant import source_hashes
 
 
@@ -82,6 +82,25 @@ class ProgressVerdict(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "A2 request started before B0 issue"):
             validate(events)
 
+    def test_step_reaches_same_b_syscall_registers(self):
+        before = [0] * 34
+        before[0:3] = [75, REQUEST_TAG, 1]
+        before[7] = 2**64 - 1
+        before[32] = B_ISSUE
+        after = before.copy()
+        after[32] += 4
+        validate_b_issue_step(tuple(before), tuple(after))
+        wrong_pc = after.copy()
+        wrong_pc[32] += 4
+        with self.assertRaisesRegex(ValueError, "post-step PC not at syscall"):
+            validate_b_issue_step(tuple(before), tuple(wrong_pc))
+        for register in (0, 1, 2, 7):
+            with self.subTest(register=register):
+                changed = after.copy()
+                changed[register] ^= 1
+                with self.assertRaisesRegex(ValueError, "issue registers changed"):
+                    validate_b_issue_step(tuple(before), tuple(changed))
+
     def test_separate_bounded_progress(self):
         events = fixture()
         events["B_warmup_return"] = {"time_ticks": 1150}
@@ -108,9 +127,9 @@ class ProgressVerdict(unittest.TestCase):
 
     def test_stronger_sampled_bounds_remain_visible(self):
         self.assertEqual(sampled_period_verdicts(3_812_504), {
-            "one": {"limit_ticks": 625_000, "passed": False},
-            "two": {"limit_ticks": 1_250_000, "passed": False},
-            "eight": {"limit_ticks": 5_000_000, "passed": True},
+            "one": {"limit_ticks": 625_000, "threshold_met": False},
+            "two": {"limit_ticks": 1_250_000, "threshold_met": False},
+            "eight": {"limit_ticks": 5_000_000, "threshold_met": True},
         })
 
     def test_transitive_observer_sources_are_hashed(self):

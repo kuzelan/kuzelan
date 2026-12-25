@@ -77,7 +77,7 @@ def validate(events):
 
 
 def validate_bounded(events):
-    """The separate declared bounded-progress verdict after the strict failure."""
+    """The declared threshold for one instrument-coupled regression trace."""
     required = ("A0_return", "A_spin", "B_warmup_return", "B_issue", "B_service",
                 "B_return", "A2_issue", "A2_return")
     require(all(name in events for name in required), "missing bounded-progress sample")
@@ -115,10 +115,17 @@ def validate_bounded(events):
 
 
 def sampled_period_verdicts(delta):
-    """Report historical bounds alongside the accepted empirical follow-up."""
+    """Compare historical thresholds in the instrumented replay."""
     return {name: {"limit_ticks": periods * PERIOD_TICKS,
-                   "passed": delta <= periods * PERIOD_TICKS}
+                   "threshold_met": delta <= periods * PERIOD_TICKS}
             for name, periods in (("one", 1), ("two", 2), ("eight", 8))}
+
+
+def validate_b_issue_step(before, after):
+    """The measured B call registers must survive the step to its SVC."""
+    require(after[32] == B_ISSUE + 4, "B0 post-step PC not at syscall")
+    require(after[:3] == before[:3] and after[7] == before[7],
+            "B0 issue registers changed before syscall")
 
 
 def physical(remote, address, size):
@@ -255,6 +262,11 @@ def trial(directory, qemu_sha, baseline):
                     break
                 remote.ok(f"z1,{pc:x},4")
                 remote.stop("s")
+                if role == "B" and pc == B_ISSUE and "B_issue" in events:
+                    stepped = core_registers(remote)
+                    validate_b_issue_step(regs, stepped)
+                    events["B_issue"]["post_step_pc"] = stepped[32]
+                    events["B_issue"]["post_step_registers"] = [*stepped[:3], stepped[7]]
                 if pc in active:
                     remote.ok(f"Z1,{pc:x},4")
             else:
@@ -322,4 +334,4 @@ def observe(evidence, build, m51_path):
     return dict(build_sha256=sha(evidence / "build.json"),
                 mapped_rejection=mapped_rejection,
                 clean_installed=baseline, clean=clean, restored=restored,
-                status="LOCAL M5.5 PROGRESS OBSERVATION; ACCEPTANCE OPEN")
+                status="LOCAL M5.5 INSTRUMENT-COUPLED REGRESSION; ACCEPTANCE OPEN")

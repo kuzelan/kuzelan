@@ -28,7 +28,7 @@ Planning input is remote `main` at merge `c66246aba95f5bb17c32cfd42f0155c442f1c8
 
 The port tuple is M4 history, not an M5 identifier. The generated and observed restricted M5 graph has A and B full badges `0x8000000000000003` and `0x8000000000000004`, respectively. Those observations are tied to the stand-in role ELF; the eventual service image must be inspected afresh.
 
-The requested GPT-6.3 Astra specification reviewer failed to start twice with agent-service HTTP 403, “Daybreak isn't available for this model.” This is a tooling blocker to the requested independent review, not a security-sensitive refusal. The coordinator's design challenge is provisional; no completed M5 slice can claim independent acceptance until a fresh reviewer actually runs.
+At this planning snapshot, an independent specification review did not complete. The coordinator's design challenge was provisional, and that planning record alone could not support independent M5 acceptance.
 
 ## Falsifiers and checks in order
 
@@ -63,4 +63,4 @@ On 22 December 2026, the coordinator ran the two documentation commands locally:
 
 For planning commit `3aaa5b4`, both the [push workflow](https://github.com/kuzelan/kuzelan/actions/runs/51160068300) and [draft-PR workflow](https://github.com/kuzelan/kuzelan/actions/runs/51160157469) completed successfully. These were the repository's existing hosted gates, before M5.0 was added. They do not provide independent M5 review or a shared-kernel observation.
 
-The known dependency is the absence of a reviewed multi-user startup construction tied to an exact image. A model can investigate it, but M5.1 and later live acceptance wait for the startup and image gates. The requested independent Astra review also remains outstanding while the agent service returns 403.
+The known dependency at this planning snapshot was the absence of a reviewed multi-user startup construction tied to an exact image. A model could investigate it, but M5.1 and later live acceptance required startup and image gates. Independent review of this plan also remained open at that snapshot.
