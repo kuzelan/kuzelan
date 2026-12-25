@@ -3,7 +3,8 @@
 import unittest
 
 from policy import Mismatch
-from startup import ALIAS_LOAD, alias_trap
+from startup import (ALIAS_LOAD, POST_SUSPEND, SUSPEND_STORE, alias_trap,
+                     retired_self_suspend)
 from startup_model import COMPLETE, ROLES, SLOTS, TOTAL, check_authority, check_history, explore, invariant
 
 
@@ -86,3 +87,26 @@ class StartupTests(unittest.TestCase):
         regs[32] = ALIAS_LOAD
         with self.assertRaisesRegex(Mismatch, "alias watch control failed"):
             alias_trap(b"T05thread:01;awatch:253000;", regs, 0x25eff8)
+
+    def test_self_suspend_requires_pinned_store_target_and_inactive_state(self):
+        initialiser = 0xbfc07400
+        regs = [0] * 34
+        regs[12] = (1 << 39) + initialiser
+        regs[32] = POST_SUSPEND
+        regs[33] = 8
+        self.assertEqual(retired_self_suspend(regs, initialiser, initialiser, 0,
+                                              SUSPEND_STORE)["state"], 0)
+        regs[32] += 4
+        with self.assertRaisesRegex(Mismatch, "post-store stop missing"):
+            retired_self_suspend(regs, initialiser, initialiser, 0, SUSPEND_STORE)
+        regs[32] = POST_SUSPEND
+        regs[12] += 1024
+        with self.assertRaisesRegex(Mismatch, "targeted another thread"):
+            retired_self_suspend(regs, initialiser, initialiser, 0, SUSPEND_STORE)
+        regs[12] -= 1024
+        with self.assertRaisesRegex(Mismatch, "targeted another thread"):
+            retired_self_suspend(regs, initialiser, initialiser + 1024, 0, SUSPEND_STORE)
+        with self.assertRaisesRegex(Mismatch, "not inactive"):
+            retired_self_suspend(regs, initialiser, initialiser, 2, SUSPEND_STORE)
+        with self.assertRaisesRegex(Mismatch, "state store changed"):
+            retired_self_suspend(regs, initialiser, initialiser, 0, b"\x00" * 4)

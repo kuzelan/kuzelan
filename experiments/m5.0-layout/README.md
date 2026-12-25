@@ -66,6 +66,17 @@ not an implementation proof, an arbitrary-schedule proof, a test of failures
 before `start_threads`, or a live read. The setup authority retained by the
 suspended initialiser and the monitor's TCB rights remain trusted components.
 
+The later [M5 startup campaign](../../docs/verification/M5-startup.md) uses the
+M5.1 read image rather than this graph probe. Run its offline model and live
+failure replay separately from the repository root:
+
+```sh
+env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py check
+env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record FRESH_M51_RECORD
+```
+
+The live command requires a fresh, source-matched M5.1 evidence directory.
+
 The pinned [Microkit builder](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/tool/microkit/src/capdl/builder.rs#L1229-L1276)
 creates the endpoint caps. The [runtime](https://github.com/seL4/microkit/blob/b2558a900c036bded0b7c54437fcebbdff96f937/libmicrokit/src/main.c#L156-L189)
 uses the low six badge bits. The [pinned capDL initialiser](https://github.com/seL4/rust-sel4/blob/c819c27b076130cba9821c4555f23773e4b0bffd/crates/sel4-capdl-initializer/src/initialize.rs#L83-L112)

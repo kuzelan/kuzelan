@@ -13,7 +13,7 @@ import tempfile
 import time
 import unittest
 
-from observe import (ENTRY, ROOT, START_THREADS, Remote, Walker, breakpoint,
+from observe import (ENTRY, PPTR_BASE, ROOT, START_THREADS, Remote, Walker, breakpoint,
                      core_registers, current, entry_authority, installed,
                      qemu_command, sha)
 from observer import kernel_stop
@@ -26,6 +26,8 @@ INIT_ENTRY = 0x222c38
 ABORT = 0x222d20
 HANDLE_FAULT = 0xffc001bc00
 ACTIVATE = 0xffc0017cd4
+POST_SUSPEND = 0xffc00189c4  # pinned suspend(): after inactive state store
+SUSPEND_STORE = bytes.fromhex("8ba101f9")  # str x11, [x12, #0x340]
 IPC = 0x261000
 PRIORITIES = {"A": 2, "B": 1, "service": 3}
 ALIAS_START = 0x253000
@@ -109,6 +111,17 @@ def alias_trap(trap, regs, address):
     require(trap.startswith(b"T05") and b"awatch:253000;" in trap
             and regs[32] == ALIAS_LOAD and regs[0] == address and regs[33] & 31 == 0,
             f"alias watch control failed at {address:#x}: {trap!r}, pc={regs[32]:#x}")
+
+
+def retired_self_suspend(regs, initialiser, active_tcb, state, store):
+    """Confirm the pinned self-suspend reached its inactive-state store."""
+    require(regs[32] == POST_SUSPEND and regs[33] & 31 in (8, 9),
+            "self-suspend post-store stop missing")
+    require(store == SUSPEND_STORE, "self-suspend kernel state store changed")
+    require(active_tcb == initialiser and regs[12] == PPTR_BASE + initialiser,
+            "self-suspend targeted another thread")
+    require(state == 0, "initialiser not inactive after self-suspend")
+    return dict(pc=regs[32], target=initialiser, state=state, store=store.hex())
 
 
 def watch_payload(remote):
@@ -225,6 +238,16 @@ def run_boot(remote, pcs, baseline=None, fault=None):
         require(reply == int(call[2] >> 12 == 17), "unexpected setup response tag")
         replies.append(reply)
         remote.stop("s")
+    if fault is None:
+        # activateThread is a generic kernel entry and can run on an earlier
+        # interrupt. First observe the pinned store in suspend(self).
+        regs = kernel_stop(remote, POST_SUSPEND)
+        active_tcb = current(remote)
+        store = remote.read(POST_SUSPEND - 4, 4)
+        with physical(remote) as w:
+            state = w.words(initialiser + 0x340)[0] & 15
+        result["retirement"] = retired_self_suspend(
+            regs, initialiser, active_tcb, state, store)
     result["activation_pc"] = kernel_stop(remote, ACTIVATE)[32]
     completed = TOTAL - 1 if fault is None else fault
     result["at_activation"] = thread_states(remote, initialiser, root, completed)
@@ -316,7 +339,7 @@ def campaign(directory, model):
             print("Checked failures", index + 1, flush=True)
     restored = boot(command, clean, pcs)
     for key in ("calls", "replies", "boot", "installed", "retained", "aliases",
-                "data_watch"):
+                "data_watch", "retirement"):
         require(baseline[key] == restored[key], f"restoration changed {key}")
     require(identity == inputs(directory) and qemu_command(identity["m40"]["qemu"]) == command,
             "startup inputs changed during campaign")
