@@ -11,6 +11,20 @@ path = [
     "experiments/m4.0-platform/*.py", "experiments/m4.0-platform/*.sh",
     "experiments/m4.2-enforcement/*.py", "experiments/m4.2-enforcement/*.rs", "experiments/m4.2-enforcement/*.ld",
     "experiments/m4.1-callers/*.py", "experiments/m4.1-callers/*.rs",
+    "experiments/m4.4-faults/*.py",
+    "experiments/m5.0-layout/*.py", "experiments/m5.0-layout/*.xml",
+    "experiments/m5.1-read/*.py", "experiments/m5.1-read/*.rs", "experiments/m5.1-read/*.xml",
+    "experiments/m5.1-overlap/*.py", "experiments/m5.1-reverse/*.py", "experiments/m5.1-reverse/*.rs",
+    "experiments/m5.1-values/*.py",
+    "experiments/m5.2-adversarial/*.py", "experiments/m5.2-adversarial/*.rs",
+    "experiments/m5.2-transfer/*.py", "experiments/m5.2-transfer/*.rs", "experiments/m5.2-grant-positive/*.py",
+    "experiments/m5.2-grant-positive-builder/*.py", "experiments/m5.2-grant-positive-builder/*.rs",
+    "experiments/m5.3-enforcement/*.py", "experiments/m5.5-progress/*.py",
+    "experiments/m5.3-direct/*.py", "experiments/m5.3-mint-fp/*.py",
+    "experiments/m5.3-fp/*.py", "experiments/m5.3-fp-completion/*.py",
+    "experiments/m5.3-vspace/*.py", "experiments/m5.3-vspace/*.c",
+    "experiments/m5.4-surplus/*.py", "experiments/m5.5-continuous/*.py", "experiments/m5.5-continuous/*.rs",
+    "experiments/m5.5-icount/*.py", "experiments/m5.5-icount/*.rs", "experiments/m5.5-icount/*.c",
     "experiments/e1-pi-boot/*.py", "experiments/e1-pi-boot/*.rs",
     "tools/**.py", "tools/aws/*.sh",
     "experiments/m1-verified-read/Cargo.toml", "experiments/m1-verified-read/demo.expected",
@@ -23,6 +37,12 @@ path = [
     "experiments/m2.7-kernel-proofs/replay/Dockerfile", "experiments/m2.7-kernel-proofs/replay/*.py", "experiments/m2.7-kernel-proofs/replay/*.sh",
 ]
 SPDX-FileCopyrightText = "2026 Kuzelan contributors"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+# Microkit 2.4.0 source context and Kuzelan's test-only modifications.
+[[annotations]]
+path = "experiments/m5.2-grant-positive-builder/builder.patch"
+SPDX-FileCopyrightText = ["Copyright 2025, UNSW", "2026 Kuzelan contributors"]
 SPDX-License-Identifier = "BSD-2-Clause"
 
 [[annotations]]

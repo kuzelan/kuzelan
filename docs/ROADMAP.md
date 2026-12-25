@@ -10,7 +10,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 **K0 complete · 21 December 2026.** The maintainer approved the [initial research baseline](milestones/K0.md#acceptance-record). All five [foundation experiments](../experiments/README.md) have results. M1, M2, M2.5, M2.6 and M2.7 have met their stated acceptance criteria within their experimental scopes.
 
-**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is in progress](milestones/M4.md).** Can a service identify two callers across three separate virtual machines and return each reply to the right caller? M5–M15 remain proposed.
+**[M3 complete](milestones/M3.md) · one task on one virtual CPU.** The [v3 trials](verification/M3-enforcement.md) showed that adding a single permission changed what the task could do. The kernel denied the signal, accepted it with send enabled and denied it again after restoration. The [M3.6–M3.9 review](verification/M3-review.md) also found and removed direct cache and timer access on a restricted v3 guest. **[M4 is partial](milestones/M4.md).** Its three-VM trusted-host experiment and upstream rerun passed locally and independently, while the system claim remains open. [M5 has a proposed shared-kernel plan](verification/M5-plan.md); M5–M15 acceptance remains open.
 
 ## Phase 1 · Foundations
 
@@ -29,7 +29,7 @@ The status column tracks each milestone's stated acceptance criteria. **Complete
 
 ## Phase 2 · Isolation and communication
 
-**M3 complete in scope · M4 in progress · M5–M7 proposed**
+**M3 complete in scope · M4 partial · M5–M7 proposed**
 
 Start with the single task in M3. From M4 through M7, use two callers and the [M1 read contract](milestones/M1.md#contract). Keep the policy fixed so a change in behaviour has a known reference. Across all later phases carry forward the [v3 startup requirement](decisions/0015-v3-baseline.md). Re-establish it for each changed layout. Timing and fairness may still matter for progress.
 
@@ -37,7 +37,7 @@ Start with the single task in M3. From M4 through M7, use two callers and the [M
 | --- | --- |
 | [M3 · Inspect permissions and test enforcement](milestones/M3.md) | **Complete.** M3.1–M3.2q rejected the debug guest, preserved [v2 for comparison](verification/M3-scheduling.md) and established the [v3 handover](verification/M3-single.md). [M3.3](verification/M3-grant.md) detected and restored an extra right. [M3.4](verification/M3-reproduction.md) independently reproduced the result. [M3.5](verification/M3-enforcement.md) exercised permissions and confirmed debug excess. [M3.6–M3.9](verification/M3-review.md) restricted processor access, required complete observations, strengthened both proofs and repeated independent review. |
 | [M4 · Communicate across VMs](milestones/M4.md) | [M4.1](verification/M4.1.md) checks both completion orders in a model. [M4.2](verification/M4.2.md) exchanges requests among three VMs through a [trusted host relay](decisions/0018-observed-relay.md). [M4.3](verification/M4.3.md) shows disclosure when the host exchanges sender bindings. [M4.4](verification/M4.4.md) observes a trusted host route gate under delayed and stale messages. [M4.5](verification/M4.5.md#independent-upstream-repeat) independently repeated clean restoration on upstream seL4 at `8ba0f98`. General system acceptance remains open. |
-| [M5 · Share one core](milestones/M5.md) | Establish safe startup with multiple users on one kernel under arbitrary scheduling delays. Check endpoints, forbidden mappings and peer progress. |
+| [M5 · Share one core](milestones/M5.md) | [M5.1](verification/M5.1.md) locally observed the A0/B0/A2 read history, present-value and reversed-completion controls. The [startup campaign](verification/M5-startup.md) ties one compiled setup order to early-failure and restoration observations under trusted initialiser and kernel behaviour. [M5.2](verification/M5.2.md) denied twelve adversarial requests; a [disposable builder extension](verification/M5.2-grant-positive-builder.md) measured Grant transfer against a no-Grant control. [M5.3](verification/M5.3.md) checked installed authority, direct denials, disabled-FPU fault delivery and client VSpace operations. [M5.4](verification/M5.4.md) independently reproduced the surplus-right rejection and restoration. The [M5.5 timer bracket](verification/M5.5-icount.md) bounded B's reply with guest timer access denied. A's budget was depleted at the pre-issue sample. A running during B's call remains unobserved. These local results are conditional on the pinned images and trusted components. Lead acceptance remains open. |
 | [M6 · Reuse a verified service](milestones/M6.md) | Have another developer integrate the unchanged service into a second workload. Vary the workload and transport separately. |
 | [M7 · Compose services](milestones/M7.md) | Misconnect a broker while the read still satisfies its contract. Determine whether a wrong reply was prevented or only detected. |
 

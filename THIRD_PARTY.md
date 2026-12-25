@@ -10,9 +10,19 @@ Kuzelan's [licences](README.md#licensing) cover the project's own contributions.
 - The [Isabelle session](experiments/m2.7-kernel-proofs/replay/audit/ROOT) depends on InfoFlowC. Its [audit](experiments/m2.7-kernel-proofs/replay/audit/KuzelanAudit.thy) imports [InfoFlowC_Image_Toplevel](https://github.com/seL4/l4v/blob/3f1683ca0e020a137c9c9ab3873eaecb0f8fa75f/proof/infoflow/refine/InfoFlowC_Image_Toplevel.thy), marked GPL-2.0-only by Proofcraft Pty Ltd in 2026. Kuzelan applies [GPL-2.0-only](LICENSES/GPL-2.0-only.txt) to that session. The [l4v repository](https://github.com/seL4/l4v/blob/3f1683ca0e020a137c9c9ab3873eaecb0f8fa75f/LICENSE.md) contains other licences as well. Check file headers and metadata when reusing individual theories.
 - Upstream manuals and examples have their own terms. For instance, the [Microkit project](https://github.com/seL4/microkit/blob/2.4.0/LICENSE.md) uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for documentation. Retain attribution and applicable share-alike terms for adaptations. A link to a manual does not apply Kuzelan's documentation licence to it.
 
+## Microkit builder patch
+
+The [M5.2 patch](experiments/m5.2-grant-positive-builder/builder.patch) includes source from [Microkit 2.4.0 at b2558a9](https://github.com/seL4/microkit/tree/b2558a900c036bded0b7c54437fcebbdff96f937/tool/microkit/src) in `sdf/channels.rs`, `sdf/cspace.rs` and `capdl/builder.rs`. Kuzelan added a test-only Grant option for calls from A to the service and a way for the service to address its own capability table at slot 5. The [experiment](experiments/m5.2-grant-positive-builder/README.md) applies the patch to a temporary source copy.
+
+Upstream source © 2025, UNSW (original notice `Copyright 2025, UNSW`). Modifications © 2026 Kuzelan contributors. Both use [BSD-2-Clause](LICENSES/BSD-2-Clause.txt). Keep both notices, the licence conditions and the disclaimer with any copy of the patch.
+
 ## Boot and build inputs
 
 The [Microkit launcher](experiments/m2-microkit-boot/run.py) pins [SDK 2.4.0](https://github.com/seL4/microkit/releases/tag/2.4.0). The runtime, interface header and linker script carry BSD-2-Clause notices. The SDK also supplies a kernel, loader, initialiser and monitor. Inspect those components individually for each image.
+
+The [M5.0 generated-graph probe](experiments/m5.0-layout/README.md) reuses that checked SDK archive and the unchanged M2 task, and reads the pinned rust-sel4 capDL initialiser source. The generated capDL and loader stay in ignored private evidence. No upstream source or binary is added to the published repository by the probe. Its stock kernel is a rejected platform control, not a qualified M5 image.
+
+The [M5.1 service](experiments/m5.1-read/README.md), [present-value controls](experiments/m5.1-values/README.md), [adversarial images](experiments/m5.2-adversarial/README.md), [enforcement trials](experiments/m5.3-enforcement/README.md) and [progress variant](experiments/m5.5-progress/README.md) reuse Microkit 2.4.0 and the separately pinned upstream seL4 `8ba0f98` restricted source build. The disposable builders link the SDK runtime, linker script, initialiser, monitor and generated loader. Inspect those linked and embedded components and their notices for any later binary distribution. The published repository contains source and controls, while built images remain in ignored private evidence.
 
 The [M4.0 build](experiments/m4.0-platform/README.md) builds [seL4 8ba0f98](https://github.com/seL4/seL4/commit/8ba0f98b6fd20a74b8eae9cf8ce9eee3d91c291d) without edits. It uses the older M2.6 source for historical controls only and a disposable SDK copy for packaging. Keep kernels and images private. Record the corresponding source and review notices before any distribution.
 
