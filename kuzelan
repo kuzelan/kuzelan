@@ -23,6 +23,7 @@ EXPERIMENTS = {
     "m5.1-values": "m5.1-values",
     "m5.2": "m5.2-adversarial",
     "m5.3": "m5.3-enforcement",
+    "m5.4": "m5.4-surplus",
     "m5.5": "m5.5-progress",
 }
 

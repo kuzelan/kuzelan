@@ -19,7 +19,8 @@ from observe import (ENTRY, PPTR_BASE, ROOT, START_THREADS, Remote, Walker, brea
 from observer import kernel_stop
 from policy import require
 from startup_model import (ROLES, SETUP, SLOTS, TOTAL, check_authority,
-                           check_history, explore)
+                           check_history, check_retry_history, explore)
+from startup_effects import RETRY_CALLS, TCB_CALLS, check_kernel_source, ledger
 
 HERE = Path(__file__).resolve().parent
 INIT_ENTRY = 0x222c38
@@ -96,6 +97,32 @@ def thread_states(remote, initialiser, root, completed):
                 require(state in allowed, "unexpected child activity at setup cut")
                 states[role] = state
         return states
+
+
+def validate_pre_tcb(index, call, cap, state, slots):
+    """Reject an unexpected target, old cap slot or runnable TCB."""
+    cptr, label, occupied = TCB_CALLS[index]
+    require(call[1] == cptr and call[2] >> 12 == label, "wrong pre-TCB invocation")
+    require(cap is not None and cap["type"] == "tcb", "wrong pre-TCB target cap")
+    kinds = {0: "cnode", 1: "vspace", 2: "frame", 3: "endpoint"}
+    require(state == 0 and set(slots) == set(occupied)
+            and all(slots[i]["type"] == kinds[i] for i in occupied),
+            f"pre-TCB old slots or target activity changed at {index}: "
+            f"state={state}, slots={[(i, cap['type']) for i, cap in slots.items()]}")
+    return dict(index=index, cptr=cptr, tcb=cap["pa"], state=state,
+                old_slots={str(i): slots[i] for i in occupied})
+
+
+def pre_tcb_state(remote, initialiser, root, index, call):
+    """Read the target's old internal caps before a pinned TCB invocation."""
+    require(current(remote) == initialiser, "wrong pre-TCB invocation")
+    with physical(remote) as w:
+        cap = w.slots(root + call[1] * 32, 1).get(0)
+        require(cap is not None and cap["type"] == "tcb", "wrong pre-TCB target cap")
+        tcb = cap["pa"]
+        state = w.words(tcb + 0x340)[0] & 15
+        slots = w.slots(tcb - 1024, 5)
+    return validate_pre_tcb(index, call, cap, state, slots)
 
 
 def inventory(remote, roots):
@@ -185,7 +212,7 @@ def run_boot(remote, pcs, baseline=None, fault=None):
                 "changed initial state")
     for pc in [*pcs, ENTRY, START_THREADS, ABORT]:
         remote.ok(f"Z1,{pc:x},4")
-    calls, replies = [], []
+    calls, replies, pre_tcb = [], [], []
     for index in range(TOTAL):
         remote.stop("c")
         regs = core_registers(remote)
@@ -212,6 +239,12 @@ def run_boot(remote, pcs, baseline=None, fault=None):
         if baseline is not None:
             require(call == baseline["calls"][index], "different pre-failure call history")
         calls.append(call)
+        if index in TCB_CALLS:
+            sample = pre_tcb_state(remote, initialiser, root, index, call)
+            if baseline is not None:
+                require(sample == baseline["pre_tcb"][len(pre_tcb)],
+                        "changed pre-TCB old slots")
+            pre_tcb.append(sample)
         remote.ok(f"z1,{pc:x},4")
         if index == fault:
             remote.ok("P0=" + struct.pack("<Q", 0).hex())
@@ -260,6 +293,7 @@ def run_boot(remote, pcs, baseline=None, fault=None):
         for role in ROLES:
             entry_authority(remote, snapshot, role)
         result["authority_rechecked"] = True
+    result["pre_tcb"] = pre_tcb
     if fault is None:
         result.update(calls=calls, replies=replies, cuts=check_history(calls))
     return result
@@ -289,6 +323,7 @@ def inputs(directory):
     matched = next((p for p in candidates if sha(p) == record["m40"]["manifest"]), None)
     require(matched and m51["check_m40"](matched.parent, m40) == record["m40"],
             "missing or stale M4.0 record")
+    check_kernel_source(json.loads(matched.read_text()))
     pins = m51["PINS"]
     clean = {name: pins[name] for name in ("loader.img", "capdl.json", "A.elf",
                                              "B.elf", "service.elf")}
@@ -302,7 +337,7 @@ def inputs(directory):
         require(record[name] == m50["PINS"][key] == sha(folder / (name + ".elf")),
                 f"changed {name} ELF")
     sources = dict(record["sources"])
-    for name in ("startup.py", "startup_model.py", "startup_test.py"):
+    for name in ("startup.py", "startup_model.py", "startup_test.py", "startup_effects.py"):
         sources[str((HERE / name).relative_to(ROOT))] = sha(HERE / name)
     return dict(sources=sources, m40=record["m40"], record_sha256=sha(directory / "record.json"),
                 clean=clean, kernel=record["kernel"], initialiser=record["initialiser"],
@@ -321,12 +356,18 @@ def challenge(calls):
     raise ValueError("early release accepted")
 
 
-def campaign(directory, model):
+def campaign(directory, model, output_dir=None):
     identity = inputs(directory)
+    manifest_path = next(p for p in (ROOT / ".evidence/m40-build").glob("*/manifest.json")
+                         if sha(p) == identity["m40"]["manifest"])
+    manifest = json.loads(manifest_path.read_text())
     command = qemu_command(identity["m40"]["qemu"])
     clean = directory / "clean"
     pcs = sites(clean / "initialiser.elf")
     baseline = boot(command, clean, pcs)
+    effect_ledger = ledger(baseline["calls"], manifest)
+    retries = check_retry_history(baseline["calls"], baseline["cuts"], effect_ledger,
+                                  baseline["pre_tcb"], RETRY_CALLS)
     rejected = challenge(baseline["calls"])
     print("Setup trace", SETUP, "calls. Early release rejected.", flush=True)
     trials = []
@@ -338,18 +379,19 @@ def campaign(directory, model):
         if (index + 1) % 50 == 0:
             print("Checked failures", index + 1, flush=True)
     restored = boot(command, clean, pcs)
-    for key in ("calls", "replies", "boot", "installed", "retained", "aliases",
+    for key in ("calls", "replies", "boot", "installed", "retained", "aliases", "pre_tcb",
                 "data_watch", "retirement"):
         require(baseline[key] == restored[key], f"restoration changed {key}")
     require(identity == inputs(directory) and qemu_command(identity["m40"]["qemu"]) == command,
             "startup inputs changed during campaign")
     result = dict(inputs=identity, model=model, command=command, svc_sites=pcs,
+                  effect_ledger=effect_ledger, retry_model=retries,
                   baseline=baseline, early_release=rejected, failures=trials, restored=restored)
-    parent = ROOT / ".evidence/m5-startup"
+    parent = output_dir if output_dir is not None else ROOT / ".evidence/m5-startup"
     parent.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(dir=parent)) / "startup.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
-    print("Evidence", output.relative_to(ROOT), sha(output))
+    print("Evidence", output, sha(output))
     print("PASS M5.1 local startup trace,", TOTAL, "call failures and restoration")
 
 
@@ -357,16 +399,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "all"))
     parser.add_argument("--record", type=Path, help="fresh M5.1 evidence directory")
+    parser.add_argument("--output-dir", type=Path, help="private startup evidence destination")
     args = parser.parse_args()
     if (args.action == "all") != bool(args.record):
         parser.error("only all requires --record")
+    if args.output_dir and args.action != "all":
+        parser.error("only all accepts --output-dir")
     tests = unittest.defaultTestLoader.loadTestsFromName("startup_test")
     require(tests.countTestCases() > 0 and unittest.TextTestRunner().run(tests).wasSuccessful(),
             "failed startup checks")
     model = explore()
     print("PASS M5.1 bounded startup model", model, flush=True)
     if args.action == "all":
-        campaign(args.record.resolve(), model)
+        campaign(args.record.resolve(), model,
+                 args.output_dir.resolve() if args.output_dir else None)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,11 @@ env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py check
 env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record .evidence/m51-read/FRESH
 ```
 
+In an isolated checkout whose private input evidence is read-only, pass
+`--output-dir /private/tmp/PRIVATE-STARTUP-DIR` to the second command. The
+destination must be private and writable. The command otherwise writes under
+the checkout's ignored `.evidence/m5-startup/` directory.
+
 A successful live run writes a fresh private `startup.json` under `.evidence/m5-startup/`. Inspect the source hashes, image pins, QEMU command, setup calls, mapping inventories, failure positions and restoration. A changed input, timeout, missing stop or unexplained state fails the command. The 45-second deadline per boot limits the observer and establishes no guest timing bound.
 
 ## Model and controls
@@ -28,6 +33,18 @@ A successful live run writes a fresh private `startup.json` under `.evidence/m5-
 Sixteen completion bits describe the object pool, four page maps, four configured threads including scheduling and register setup, four leaf capability spaces and three links from user roots to leaves. The monitor has one CNode. Completion can occur in any order, even orders infeasible for the real builder. A partially completed stage keeps its bit clear. The initialiser can stop at every cut. Once all bits are set it can resume children in any order. Any released subset may run immediately, before the next resume, or after a failure. Scheduling pauses and repeat dispatches leave these bits unchanged under the authority assumptions below. There is no priority or budget premise.
 
 The invariant requires all 16 bits whenever any child is released, and a successful release for every dispatched child. The model's release guard enforces that same requirement, so the state count alone is not independent evidence that the compiled initialiser uses the guard. The search reaches 131,232 states and checks closure under its modeled transitions. Each of the 65,535 incomplete masks admits no release. With every bit set, each of the four children has three possible states, unreleased, released or dispatched. Every case admits both a running and a stopped initialiser. The [tests](../../experiments/m5.0-layout/startup_test.py) allow an early release with a missing root link as a negative control. A separate mutation moves the first resume ahead of the service root link in the observed trace and must fail the invariant before the trace digest comparison.
+
+The same model projects each of the 70 source-audited late-effect calls as a
+retained effect, a kernel preemption with no success reply, a retry at the
+same compiled SVC index, and then a successful completion. A Retype reset may
+lower the source untyped free index and clear memory before any new object is
+created. TCB calls may change internal cap slots, priority or scheduling
+context. Those effects are carried across the retry; they are not modeled as
+an unchanged failure. Every projection preserves the incomplete setup cut and
+an inactive, unreleased child. Negative controls make a partially configured
+child runnable or release it before completion and must fail. The observed
+183-call setup prefix and the installed-state check at `start_threads` supply
+the separate compiled-order and final-state checks.
 
 ## Compiled path
 
@@ -44,21 +61,77 @@ The live check uses the [upstream kernel](M4.0.md#upstream-build-comparison) wit
 
 The canonical call sequence SHA-256 is `ff9dddcebadace1349871dcf7e535d4459acc4e609c717e46532d4b86367b5b8`. At `start_threads` the observer independently decodes the [installed state](M5.0.md) again on this read image. It requires all four children inactive with their final roots, mappings, scheduling configuration and endpoint bindings. The initialiser has no observed call that changes those bindings after that point.
 
+### Pinned syscall effect ledger
+
+The [effect ledger](../../experiments/m5.0-layout/startup_effects.py) assigns every one of the 188 compiled calls to exactly one of 17 generated invocation labels. It rejects a changed call digest, count, label or restricted kernel source. The source pin is seL4 `8ba0f98b6fd20a74b8eae9cf8ce9eee3d91c291d`, archive SHA-256 `8eba986708cce85cf174bf7488a9d6616ff2dc4b46b070b5e371572444f3b741`, and restricted `kernel_all_pp.c` SHA-256 `a0017967a5faa4f2512ad60243187b18caac58282f054ca19444c2dbf9473c10`. The labels below are from that preprocessed configuration, with MCS enabled and one CPU. “Prechecked” describes the C path reviewed, not a verified kernel atomicity theorem. “Open” identifies a path that needs an observed-state argument before excluding a post-effect return.
+
+| Label | Calls | Invocation | Source path | Effect audit |
+| ---: | ---: | --- | --- | --- |
+| 1 | 58 | UntypedRetype | `src/object/untyped.c` | Open: reset can mutate before preemption |
+| 3 | 4 | TCBWriteRegisters | `src/object/tcb.c` | Prechecked, `resumeTarget=0` |
+| 5 | 4 | TCBConfigure | `src/object/tcb.c` | Open: sequential TCB cap replacement |
+| 8 | 4 | TCBSetSchedParams | `src/object/tcb.c` | Open: fault-cap deletion precedes scheduler updates |
+| 9 | 4 | TCBSetTimeoutEndpoint | `src/object/tcb.c` | Open: TCB cap replacement |
+| 12 | 1 | TCBSuspend | `src/object/tcb.c` | Prechecked, self-retirement |
+| 13 | 4 | TCBResume | `src/object/tcb.c` | Prechecked, each restart is a release effect |
+| 14 | 3 | TCBBindNotification | `src/object/tcb.c` | Prechecked |
+| 17 | 4 | TCBSetFlags | `src/object/tcb.c` | Prechecked |
+| 21 | 34 | CNodeCopy | `src/object/cnode.c` | Prechecked, decode before insert |
+| 22 | 12 | CNodeMint | `src/object/cnode.c` | Prechecked, decode before insert |
+| 30 | 1 | DomainSetSet | `src/object/domain.c` | Prechecked |
+| 33 | 8 | SchedControlConfigureFlags | `src/object/schedcontrol.c` | Prechecked for this single-CPU build |
+| 44 | 18 | ARMPageTableMap | `src/arch/arm/64/kernel/vspace.c` | Prechecked, decode before map |
+| 46 | 24 | ARMPageMap | `src/arch/arm/64/kernel/vspace.c` | Prechecked, decode before map |
+| 47 | 1 | ARMPageUnmap | `src/arch/arm/64/kernel/vspace.c` | Prechecked, unmap path |
+| 54 | 4 | ARMASIDPoolAssign | `src/arch/arm/64/kernel/vspace.c` | Prechecked, decode before assign |
+
+In `resetUntypedCap` (pinned `kernel_all_pp.c:25365–25402`), a reused untyped cap with no children and a nonzero free index can have memory cleared and its free index lowered before `preemptionPoint()` returns `EXCEPTION_PREEMPTED`. The following `invokeUntyped_Retype` (`:25415–25436`) propagates that result without creating the requested objects. This is a partial effect during a preempted invocation, not a user error response: `handleInvocation` (`:9493–9500`) returns without replying, and `activateThread` (`:19003–19008`) restarts the syscall PC. The bounded [model](../../experiments/m5.0-layout/startup_model.py) still checks 32,768 unfinished Retype masks with a changed free index and rejects release from such a cut. The observed first Retype uses untyped slot 139 with size bits 16 and free index 4096, leaving zero free bytes. It succeeded, so the pinned decoder necessarily selected reset on that call; preemption during reset was not observed. The inventory does not establish `ensureNoChildren` or reset reachability at each of the other 57 Retype calls, so the retry projection conservatively admits a partial reset at all 58.
+
+Before each of the 12 TCB calls at indices 135, 137, 139, 143, 145, 147, 151, 152, 154, 158, 160 and 162, the observer now reads the target CPtr, TCB state and all five internal cap slots immediately before SVC. It requires an inactive target and the exact old occupied-slot pattern from the compiled order. Configure requires all five empty; SetSchedParams requires only CTable, VTable and Buffer present; SetTimeoutEndpoint additionally requires the Fault slot for A, B and service. The monitor fault CPtr is zero at call 152, so its Fault slot remains empty at call 154. Any extra, missing or wrong-type slot fails before injection. This is the concrete old-state premise for `installTCBCap` (`:24803–24822`): its first `cteDelete` sees a null destination slot. The source's `finaliseSlot` loop (`:20443–20476`) is skipped on a null slot. The later TCB mutators (`:24824–24916`) install caps or adjust priority and scheduling context without restarting the target. `setPriority` (`:19459–19484`) and `schedContext_bindTCB` (`:23328–23346`) enqueue a thread only if it is runnable; the pinned `isRunnable` (`:8015–8027`) accepts only Running or Restart. The model also allows a retained partial TCB mutation and another same-index retry. This source argument and the live old-slot observations do not constitute a kernel proof.
+
 Each failure boot repeats the successful prefix, substitutes a null CPtr at exactly one invocation and requires kernel error 2. The next observations must be the initialiser abort instruction at `0x222d20`, the kernel fault handler and an inactive initialiser at the next thread activation. Earlier failures leave every created child inactive. A failed resume leaves only the previously resumed children active or waiting. A failed final self-suspend leaves all four released. The observer rechecks child roots, leaf slots, mappings, priorities and FPU flags at activation for all five release and retirement failures. The monitor may already have entered its receive wait. A final clean boot must reproduce the call history and both inventories.
 
 ## Retained authority and limits
 
-The recorded release inventory counted 135 frame, 55 untyped, 20 page-table, eight CNode, five TCB, five VSpace, five scheduling-context, five endpoint, four reply and three notification capabilities in the initialiser. It also held one each for IRQ control, ASID control, ASID pool, domain and scheduling control. These counts are read from the private record and are not asserted as fixed totals by the runner. Suspension or a fatal fault does not revoke them. The monitor retains a fault endpoint, a reply object and control of the three user TCBs. Correct initialiser and monitor behaviour remain trusted. Each user has its own VSpace and lacks a TCB, CNode or untyped capability. No user endpoint offers Grant. The argument relies on seL4 enforcing these bindings and its transfer rules.
+The recorded release inventory counted 135 frame, 55 untyped, 20 page-table, eight CNode, five TCB, five VSpace, five scheduling-context, five endpoint, four reply and three notification capabilities in the initialiser. It also held one each for IRQ control, ASID control, ASID pool, domain and scheduling control. These counts are read from the private record and are not asserted as fixed totals by the runner. Suspension or a fatal fault does not revoke them. The monitor retains a fault endpoint, a reply object and control of the three user TCBs. Correct initialiser and monitor behaviour remain trusted. Each user has its own VSpace and leaf CNode, but lacks a setup CNode, TCB or untyped cap. User CNode operations remain a separate M5.3 question. No user endpoint offers Grant. The argument relies on seL4 enforcing these bindings and its transfer rules.
 
 The child mappings are disjoint from one another. The initialiser also maps **twelve child image pages** with read, write and execute permissions at `0x253000` through `0x25efff`. These include writable child data. The observer matches every overlap to an image page and rejects extra aliases, including the store. At `start_threads`, a positive stack watch first checks QEMU's data-watch mechanism. The observer then watches the exact `0x253000`–`0x25efff` alias range and executes the pinned `ldr x8, [x0]` at `0x21c7d8` with X0 set to `0x253000` and `0x25eff8` in turn. Each read must stop at that PC with the watched-range trap. QEMU reports the range base (`awatch:253000`) for both stops, so X0 and the pinned instruction establish the individual effective addresses. With the watch removed, a single step must complete at `0x21c7dc` with the expected eight-byte value. The observer restores X0, X8 and PC, checks the full core register set, then reinstalls the same range watch before release. Any access during release and retirement produces an unexpected stop instead of the next SVC, abort or kernel transition. This samples data accesses and supplies no instruction-fetch or arbitrary-control-flow proof.
 
 The bounded model assumes monotone setup and preservation of authority by dispatch, ordinary calls and fault handling. The compiled trace, installed-state checks and failure campaign test those premises on a pinned image. They do not verify every instruction or possible kernel error, the compiler, the loader, the QEMU observer or the kernel implementation. Arbitrary scheduling in the model does not imply that every schedule ran in QEMU. Changes to the image or setup path require fresh inspection. See the [assumption rule](README.md#assumption-rule) and [platform decision](../decisions/0016-platform-authority.md).
 
-## Open startup assumption
+## Remaining startup assumptions
 
-The failure boots substitute a null CPtr, so each call is rejected before its intended operation. They do not exercise an error after a partial effect. The bounded model treats each completed setup invocation as atomic and assumes monotone completion. Whether every relevant kernel operation either completes or leaves no partial authority on error remains unproved for this image. A partial-effect failure or changed compiled setup order must be analyzed before accepting arbitrary-order startup safety. The observed call order and 188 early rejections do not close that gap.
+The scoped pre-release retry argument uses the pinned C paths, exact compiled calls, pre-SVC TCB slot readings, final installed-state comparison and the initialiser's successful-prefix order. The only source-audited late effect from these 70 calls that can precede a return is Retype reset or a TCB mutation. A Retype reset creates no child object before a preemption return. The TCB paths do not call `restart` on their target; while its state remains inactive, assigning caps, priority or a scheduling context cannot dispatch it. `TCBResume` begins only after all 183 setup invocations succeeded and the observed installed state is final. A preempted syscall resumes at the same PC without a user error reply. This is a source-current, pinned-image safety argument for partial effects before first release. It does not prove the kernel C implementation, compiler, seL4 cap isolation, or arbitrary initialiser control flow.
+
+The 188 failure boots substitute a null CPtr, so they reject before each intended operation. They do not directly induce kernel preemption during Retype reset or TCB cap replacement. The preemption/retry result is conditional on the pinned source audit and correct QEMU memory observation, rather than a live post-effect control. The retained initialiser authority and writable image aliases remain trusted as described above. Other images, changed call arguments, other schedules, later IPC paths and progress require their own checks. A changed compiled setup order or kernel source invalidates this argument and fails the source/trace pins.
 
 ## Integrated launcher repeat
+
+The source-current PR checkout repeated `all` against `.evidence/m51-read/tmp9nb_a9i1`. Fourteen offline tests, all 70 retained-effect retry projections, 12 exact pre-SVC TCB checks, 188 null-CPtr failure boots and restoration passed. The private `.evidence/m5-startup/tmpae6t5uty/startup.json` SHA-256 is `babfb836821b2bcd5d115c4072274a15aab8cea7fd4de9d01f4d5b59dbfdda96`. This rerun used the integrated source and does not add a live post-effect preemption.
+
+On 25 December 2026, the scoped retry slice on base `624bae6` passed 14
+offline controls, the 131,232-state model, all 70 retained-effect/same-index
+retry projections, the 12 exact pre-SVC TCB old-slot and inactive readings,
+the early-release mutation, all 188 null-CPtr failure boots and clean
+restoration. The private startup result SHA-256 is
+`0e848c84511962760f590f815496a3398969220803d4c342429a0eb82f175620`.
+Its M5.1 input record SHA-256 is
+`625f6fcb67ba0d751816edb219c842c90eacedfa311d74b91a7793baed75eb22`;
+the restricted kernel ELF is
+`7b06101bb35513b09444fe5d68a03593306b02b983d3a078b491661d2b46506f`
+and initialiser ELF is
+`ec68f4d6e77cd98370298cd23161502d7be54d012033081414f5733beea581ef`.
+The private record pins the four startup source SHA-256 values:
+`startup.py` `72bdc9e19b73c2ee9baad088cb0917d080aba6f5511fcf4b09e7bf9af3c46825`,
+`startup_model.py` `1fd020a25125dcfe1a75d6aa050e6a37c6f6db112eceee409e19cdf3960465bf`,
+`startup_effects.py` `9b273e45f75632ed9bdb70a14fbf401934243968e6f45f3f115afc2571c21106`,
+and `startup_test.py` `3c4a16cdeb93abd357c372445e7c935f9372f180a810f8125829bfebc65a20fe`.
+The command was `env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record .evidence/m51-read/tmp4s5q_vjy --output-dir PRIVATE-STARTUP-DIR`, with the
+private M5.1 input linked read-only from the earlier isolated checkout. The
+output directory was outside published source. No live post-effect
+preemption was induced; the source/observer premises and limits above apply.
+
+On 25 December 2026, at base revision `624bae6` plus the startup effect ledger and model changes, `env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record .evidence/m51-read/tmp4s5q_vjy` passed 12 offline tests, 131,232 abstract states, 32,768 adversarial partial Retype cuts, the early-release negative control, all 188 null-CPtr failure boots and clean restoration. The new private result is `.evidence/m5-startup/tmp_r0dgwep/startup.json`, SHA-256 `a260e604db8abd4976e87b6012294eadcc18db7aa239f116f1b85bf0c1a4cd18`. It contains the 188-row, 17-label ledger and source hashes for all four startup Python files. Its 70 open rows are explicit audit gaps, not passed late-effect controls. The pinned M5.1 and M4 input records were linked read-only into this isolated checkout; no earlier evidence was copied. `python3 -B tools/documentation/test_docs.py` passed 15 tests. The structural docs check reports the required `docs/STATUS.md` body update as outstanding in this isolated slice. No new live post-effect fault was injected.
 
 On 25 December 2026 the coordinator reran the eight offline tests, 131,232-state model, 188 null-CPtr failure boots and clean restoration against `.evidence/m51-read/tmp4s5q_vjy`. The fresh private record is `.evidence/m5-startup/tmphj4o1uw3/startup.json`, SHA-256 `7b3327fe36265e974bf19e946f463ae6d9c89e465e2e4b8e99439565a07d71d0`. The compiled order, partial-effect assumption and independent repetition gaps below remain open.
 

@@ -23,6 +23,110 @@ def invariant(ready, released, ran):
     require(ran & ~released == 0, "dispatch before successful release")
 
 
+def partial_retype_cut(ready, released, ran, old_free_index, new_free_index):
+    """A reset can change the untyped cap before returning PREEMPTED.
+
+    The effect is deliberately separate from the completed Retype bit. This
+    models resetUntypedCap's clear/free-index/preemption loop, not an observed
+    M5.1 Retype error. A preempted invocation may restart; this adversarial
+    stop models an interruption before that restart completes.
+    """
+    require(old_free_index > new_free_index >= 0 and not ready & 1,
+            "not a partial untyped reset")
+    invariant(ready, released, ran)
+    return dict(ready=ready, released=released, ran=ran, stopped=True,
+                untyped_free_index=new_free_index, completed_retype=False)
+
+
+def explore_partial_retype():
+    """Check all unfinished Retype stages with an effect before the reply."""
+    cuts = 0
+    for tail in range(1 << 15):
+        ready = tail << 1
+        state = partial_retype_cut(ready, 0, 0, 4, 3)
+        require(not state["completed_retype"] and state["untyped_free_index"] == 3,
+                "partial effect was treated as an atomic failure")
+        cuts += 1
+    require(cuts == 1 << 15, "incomplete partial Retype exploration")
+    return cuts
+
+
+def preempted_retry(index, label, ready, released, ran, target_state,
+                    effect, effect_target_state=0, effect_released=0):
+    """Project a source-audited partial effect before any successful reply.
+
+    The kernel restarts the same SVC after PREEMPTED. A changed untyped free
+    index, TCB cap slot, priority or SC binding is retained across that retry.
+    This transition deliberately does not assert that the effect is absent.
+    """
+    require(index < SETUP and label in (1, 5, 8, 9), "wrong retry call")
+    require(target_state == 0 and released == ran == 0,
+            "retry entered after child activity")
+    possible = {
+        1: {"free_index_decreased": True, "objects_created": False},
+        5: {"tcb_slots_may_change": [0, 1, 2]},
+        8: {"tcb_slots_may_change": [3], "priority_or_sc_may_change": True},
+        9: {"tcb_slots_may_change": [4]},
+    }
+    require(effect == possible[label], "wrong partial effect path")
+    require(effect_target_state == 0, "partial setup made child runnable")
+    require(effect_released == 0, "release during partial setup")
+    invariant(ready, effect_released, ran)
+    return dict(call=index, retry_at=index, ready=ready,
+                released=effect_released, ran=ran, target_state=effect_target_state,
+                retained_effect=effect, success_reply=False)
+
+
+def complete_retry(cut, index, next_ready, next_released):
+    """Advance only when a reply succeeds at the same compiled SVC index."""
+    require(cut["retry_at"] == index and not cut["success_reply"],
+            "preempted call was skipped")
+    require(next_released == 0 and next_ready | cut["ready"] == next_ready,
+            "retry changed release or lost completed setup")
+    invariant(next_ready, next_released, cut["ran"])
+    return dict(call=index, next_call=index + 1, ready=next_ready,
+                released=next_released, success_reply=True)
+
+
+def check_retry_history(calls, cuts, rows, pre_tcb, retry_calls):
+    """Apply a retained partial effect and same-index retry to all 70 calls.
+
+    The effect classification and inactive TCB samples come from the pinned
+    source audit and live observer. This is a scoped transition check, not a
+    proof that the kernel has no other effects or of arbitrary scheduling.
+    """
+    require(len(calls) == len(cuts) == len(rows) == TOTAL
+            and len(retry_calls) == 70 and len(pre_tcb) == 12,
+            "incomplete retry inputs")
+    observed = {sample["index"]: sample for sample in pre_tcb}
+    require(len(observed) == 12, "duplicate pre-TCB sample")
+    checked = []
+    for index in retry_calls:
+        label = calls[index][2] >> 12
+        require(rows[index]["index"] == index and rows[index]["label"] == label
+                and rows[index]["effect_audit"] == "late", "wrong retry audit row")
+        ready, released = cuts[index - 1]
+        next_ready, next_released = cuts[index]
+        if label != 1:
+            sample = observed[index]
+            require(sample["cptr"] == calls[index][1] and sample["state"] == 0,
+                    "unobserved active TCB retry target")
+        effect = {
+            1: {"free_index_decreased": True, "objects_created": False},
+            5: {"tcb_slots_may_change": [0, 1, 2]},
+            8: {"tcb_slots_may_change": [3], "priority_or_sc_may_change": True},
+            9: {"tcb_slots_may_change": [4]},
+        }[label]
+        cut = preempted_retry(index, label, ready, released, 0, 0, effect)
+        success = complete_retry(cut, index, next_ready, next_released)
+        checked.append(dict(index=index, label=label, effect=effect,
+                            retained=cut["retained_effect"],
+                            retry_at=cut["retry_at"], next_call=success["next_call"]))
+    require(len(checked) == 70 and checked[-1]["index"] < SETUP,
+            "incomplete pre-release retry check")
+    return checked
+
+
 def explore(guard=COMPLETE):
     """Exhaust all completion orders, resumes, first dispatches and stops.
 
@@ -62,7 +166,8 @@ def explore(guard=COMPLETE):
     # released but never dispatched, or dispatched. Each cut can stop.
     require(stops == (1 << 16) - 1 + 3**4 and len(seen) == 2 * stops,
             "incomplete startup exploration")
-    return dict(states=len(seen), stopped=stops)
+    return dict(states=len(seen), stopped=stops,
+                partial_retype_cuts=explore_partial_retype())
 
 
 def check_history(calls):
