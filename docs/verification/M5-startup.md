@@ -24,8 +24,8 @@ source-audited startup safety argument for arbitrary scheduling pauses on
 this image. The 188 injected errors occur before each intended effect, and
 no live post-effect preemption was induced. The kernel implementation,
 compiler, observer and arbitrary initialiser control flow are not proved by
-this challenge. M5.1 startup acceptance awaits the lead decision and independent live
-reproduction; the exact-model whole-PR reviews are complete.
+this challenge. The [independent repeat](#integrated-launcher-repeat) passed.
+M5.1 startup acceptance awaits the lead decision.
 
 ## Repeat
 
@@ -119,15 +119,32 @@ The child mappings are disjoint from one another. The initialiser also maps **tw
 
 The bounded model assumes monotone setup and preservation of authority by dispatch, ordinary calls and fault handling. The compiled trace, installed-state checks and failure campaign test those premises on a pinned image. They do not verify every instruction or possible kernel error, the compiler, the loader, the QEMU observer or the kernel implementation. Arbitrary scheduling in the model does not imply that every schedule ran in QEMU. Changes to the image or setup path require fresh inspection. See the [assumption rule](README.md#assumption-rule) and [platform decision](../decisions/0016-platform-authority.md).
 
-## Remaining startup assumptions
+## From compiled calls to the startup invariant
 
-The scoped pre-release retry argument uses the pinned C paths, exact compiled calls, pre-SVC TCB slot readings, final installed-state comparison and the initialiser's successful-prefix order. The only source-audited late effect from these 70 calls that can precede a return is Retype reset or a TCB mutation. A Retype reset creates no child object before a preemption return. The TCB paths do not call `restart` on their target; while its state remains inactive, assigning caps, priority or a scheduling context cannot dispatch it. `TCBResume` begins only after all 183 setup invocations succeeded and the observed installed state is final. A preempted syscall resumes at the same PC without a user error reply. This is a source-current, pinned-image safety argument for partial effects before first release. It does not prove the kernel C implementation, compiler, seL4 cap isolation, or arbitrary initialiser control flow.
+At `1815ee2` a static recheck matched the [integrated record](#integrated-launcher-repeat) to all 19 recorded source hashes, the restricted preprocessed kernel, the call digest above and the clean M5.1 loader `f96c11b6c3bad9a4e4c7372cf0277b5c8218d0d25e5dddc09c18a0465721c5e2`. The following zero-based calls set the bits in `baseline.cuts` and `restored.cuts`. Each column gives the last successful call for that stage in [check_history](../../experiments/m5.0-layout/startup_model.py). Bit 0 covers the whole object pool at call 58.
 
-The 188 failure boots substitute a null CPtr, so they reject before each intended operation. They do not directly induce kernel preemption during Retype reset or TCB cap replacement. The preemption/retry result is conditional on the pinned source audit and correct QEMU memory observation, rather than a live post-effect control. The retained initialiser authority and writable image aliases remain trusted as described above. Other images, changed call arguments, other schedules, later IPC paths and progress require their own checks. A changed compiled setup order or kernel source invalidates this argument and fails the source/trace pins.
+| Child | TCB slot | Page maps (bits 1–4) | Registers with resume off (bits 5–8) | Leaf (bits 9–12) | Root link (bits 13–15) | Resume |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 212 | 76 | 140 | 167 | 180 | 183 |
+| B | 213 | 90 | 148 | 171 | 181 | 184 |
+| Monitor | 214 | 110 | 155 | 176 | Single CNode | 185 |
+| Service | 215 | 128 | 163 | 179 | 182 | 186 |
+
+**Before release.** The initialiser starts alone. The kernel must supply cleared memory for each new TCB. In the pinned `kernel_all_pp.c`, zero means Inactive (4293), and `createObject` initialises the architecture context and domain without starting the thread (22448–22474). No setup call in this trace resumes a child. In particular the four register writes leave the conditional `restart` at 25081–25083 untaken. A pause, abort or partial setup therefore leaves every created child inactive, independent of which stage finished first.
+
+**Retry.** A Retype reset requires no children of the source untyped (25313–25320). Under the kernel's allocation and derivation rules, its partial clear cannot overwrite an already installed object. Each preemption before object creation leaves the same incomplete stage. Another retry or an indefinite stop preserves that condition. For the 12 TCB calls the observed destination slots are empty on first entry. The model also admits partial mutations, but the source argument only needs the target to remain inactive and setup to advance solely on success. The 70 projections each check one retry, with no live post-effect preemption or claim that a retry must succeed. The 188 null-CPtr boots exercise the separate pre-effect failure path.
+
+**Release and failure.** The last root link changes the ready mask from `0x7fff` to `0xffff` with no releases. The [installed-state reader](../../experiments/m5.0-layout/observe.py) checks the resulting bindings at `start_threads`, including scheduling contexts, IPC frames and FPU flags. The [processor switch checks](M5.3.md) are separate. The debugger observes this boundary. The trusted initialiser must follow the successful prefix and stop on errors even without the debugger.
+
+Count a release as soon as `restart` sets the target to Restart (19040–19052, 24796–24800), even if the initialiser has yet to receive the reply. A failure before that effect preserves the previous released subset. A failure after it allows the new child to run immediately. Both subsets consist entirely of finished children. Failure at self-suspend leaves all four released. Neither a late pause nor a permanent stop requires another setup step to make them safe. This reasoning requires the monitor and initialiser to preserve the bindings and the kernel to enforce the transfer restrictions above. A runnable child before the last root link, a setup cap reachable from a user, or an unchecked change to the compiled prefix blocks the dependent M5.1–M5.5 claims. The model covers arbitrary orders of its abstract events. Only the pinned compiled order has the source and observation checks described here.
 
 ## Integrated launcher repeat
 
 The source-current PR checkout repeated `all` against `.evidence/m51-read/tmp9nb_a9i1`. Fourteen offline tests, all 70 retained-effect retry projections, 12 exact pre-SVC TCB checks, 188 null-CPtr failure boots and restoration passed. The private `.evidence/m5-startup/tmpae6t5uty/startup.json` SHA-256 is `babfb836821b2bcd5d115c4072274a15aab8cea7fd4de9d01f4d5b59dbfdda96`. This rerun used the integrated source and does not add a live post-effect preemption.
+
+The repeat at `1815ee2` on the same M5.1 input passed again (private `tmpmd4thjrm/startup.json`, SHA-256 `937a3e4ece64278a181139b1f3c89bbdad39795361708c8aab885899efb34fc7`). The only JSON difference was the monitor state at abort on failed call 187. This time it was Restart (2), previously BlockedOnReceive (3). The monitor was already released at call 185, so both samples satisfy the same release invariant. The baseline and restored histories matched across runs.
+
+An [independent run](M5-plan.md#independent-local-repeats-at-1815ee2) passed all 188 failure cuts again. Against the preceding repeat, only the next TCB and monitor state at activation differed on calls 186 and 187. The released monitor was still in Restart and selected next. The initialiser was inactive, and service stayed inactive on failed resume 186. This variation illustrates why a specific next thread is unnecessary for the invariant.
 
 On 25 December 2026, the scoped retry slice on base `624bae6` passed 14
 offline controls, the 131,232-state model, all 70 retained-effect/same-index
@@ -169,4 +186,4 @@ The coordinator repeated the full campaign after the M5.1 read observer update o
 
 The final local rerun after the reviewer prompted tighter TCB-binding checks used M4.0 record `.evidence/m40-build/tmpw63ubtuz` and M5.1 record `.evidence/m51-read/tmpp9tcrnfr`. The startup result `.evidence/m5-startup/tmpafw4e5de/startup.json` has SHA-256 `77cce8b54b5533ae8c3cdea80d9bce4cb34a014bb7cced8d92471571a1cc89be`. The eight offline tests, 188 failure boots, early-release rejection and restoration passed. An independent rerun of this exact candidate remains open.
 
-After the last review-driven observer changes before launcher integration, the coordinator repeated the campaign against `.evidence/m51-read/tmpt669j8jh`. The resulting `.evidence/m5-startup/tmpwqazkxid/startup.json` has SHA-256 `6d4d316de5a2f3994f4e38b9d1ce237a279aadaf8e1eea88adcefb7259ce293e`. All eight offline tests, 188 failure boots and restoration passed. The integrated launcher repeat above supersedes this local record; independent reproduction remains open.
+After the last review-driven observer changes before launcher integration, the coordinator repeated the campaign against `.evidence/m51-read/tmpt669j8jh`. The resulting `.evidence/m5-startup/tmpwqazkxid/startup.json` has SHA-256 `6d4d316de5a2f3994f4e38b9d1ce237a279aadaf8e1eea88adcefb7259ce293e`. All eight offline tests, 188 failure boots and restoration passed. The [integrated repeat and independent rerun](#integrated-launcher-repeat) supersede this local record.
