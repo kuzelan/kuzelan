@@ -10,6 +10,12 @@ Kuzelan's [licences](README.md#licensing) cover the project's own contributions.
 - The [Isabelle session](experiments/m2.7-kernel-proofs/replay/audit/ROOT) depends on InfoFlowC. Its [audit](experiments/m2.7-kernel-proofs/replay/audit/KuzelanAudit.thy) imports [InfoFlowC_Image_Toplevel](https://github.com/seL4/l4v/blob/3f1683ca0e020a137c9c9ab3873eaecb0f8fa75f/proof/infoflow/refine/InfoFlowC_Image_Toplevel.thy), marked GPL-2.0-only by Proofcraft Pty Ltd in 2026. Kuzelan applies [GPL-2.0-only](LICENSES/GPL-2.0-only.txt) to that session. The [l4v repository](https://github.com/seL4/l4v/blob/3f1683ca0e020a137c9c9ab3873eaecb0f8fa75f/LICENSE.md) contains other licences as well. Check file headers and metadata when reusing individual theories.
 - Upstream manuals and examples have their own terms. For instance, the [Microkit project](https://github.com/seL4/microkit/blob/2.4.0/LICENSE.md) uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for documentation. Retain attribution and applicable share-alike terms for adaptations. A link to a manual does not apply Kuzelan's documentation licence to it.
 
+## Microkit builder patch
+
+The [M5.2 patch](experiments/m5.2-grant-positive-builder/builder.patch) includes source from [Microkit 2.4.0 at b2558a9](https://github.com/seL4/microkit/tree/b2558a900c036bded0b7c54437fcebbdff96f937/tool/microkit/src) in `sdf/channels.rs`, `sdf/cspace.rs` and `capdl/builder.rs`. Kuzelan added a test-only Grant option for calls from A to the service and a way for the service to address its own capability table at slot 5. The [experiment](experiments/m5.2-grant-positive-builder/README.md) applies the patch to a temporary source copy.
+
+Upstream source © 2025, UNSW (original notice `Copyright 2025, UNSW`). Modifications © 2026 Kuzelan contributors. Both use [BSD-2-Clause](LICENSES/BSD-2-Clause.txt). Keep both notices, the licence conditions and the disclaimer with any copy of the patch.
+
 ## Boot and build inputs
 
 The [Microkit launcher](experiments/m2-microkit-boot/run.py) pins [SDK 2.4.0](https://github.com/seL4/microkit/releases/tag/2.4.0). The runtime, interface header and linker script carry BSD-2-Clause notices. The SDK also supplies a kernel, loader, initialiser and monitor. Inspect those components individually for each image.

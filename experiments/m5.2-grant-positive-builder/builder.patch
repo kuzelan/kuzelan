@@ -1,0 +1,125 @@
+--- a/tool/microkit/src/sdf/channels.rs
++++ b/tool/microkit/src/sdf/channels.rs
+@@ -21,6 +21,7 @@
+     pub id: u64,
+     pub notify: bool,
+     pub pp: bool,
++    pub grant: bool,
+     pub setvar_id: Option<String>,
+ }
+ 
+@@ -46,7 +47,7 @@
+             ));
+         }
+ 
+-        check_attributes(xml_sdf, node, &["pd", "id", "pp", "notify", "setvar_id"])?;
++        check_attributes(xml_sdf, node, &["pd", "id", "pp", "grant", "notify", "setvar_id"])?;
+         let end_pd = checked_lookup(xml_sdf, node, "pd")?;
+         let end_id: i64 = sdf_parse_required_attribute(xml_sdf, node, "id")?;
+ 
+@@ -64,6 +65,10 @@
+ 
+         let notify = sdf_parse_attribute(xml_sdf, node, "notify")?.unwrap_or(true);
+         let pp = sdf_parse_attribute(xml_sdf, node, "pp")?.unwrap_or(false);
++        let grant = sdf_parse_attribute(xml_sdf, node, "grant")?.unwrap_or(false);
++        if grant && !pp {
++            return Err(value_error(xml_sdf, node, "grant requires pp=true".to_string()));
++        }
+ 
+         if let Some(pd) = pds.get(end_pd) {
+             let setvar_id = node.attribute("setvar_id").map(ToOwned::to_owned);
+@@ -72,6 +77,7 @@
+                 id: end_id.try_into().unwrap(),
+                 notify,
+                 pp,
++                grant,
+                 setvar_id,
+             })
+         } else {
+@@ -114,6 +120,14 @@
+                 "cannot ppc bidirectionally".to_string(),
+             ));
+         }
++        let grant_from_a = end_a.grant && end_a.pp && end_a.pd.as_ref() == "A"
++            && end_b.pd.as_ref() == "service" && !end_b.grant;
++        let grant_from_b = end_b.grant && end_b.pp && end_b.pd.as_ref() == "A"
++            && end_a.pd.as_ref() == "service" && !end_a.grant;
++        if (end_a.grant || end_b.grant) && !(grant_from_a || grant_from_b) {
++            return Err(value_error(xml_sdf, node,
++                "experimental grant requires an A-to-service protected call".to_string()));
++        }
+ 
+         Ok(Channel {
+             end_a: end_a.clone(),
+--- a/tool/microkit/src/sdf/cspace.rs
++++ b/tool/microkit/src/sdf/cspace.rs
+@@ -17,6 +17,7 @@
+     Tcb,
+     Sc,
+     VSpace,
++    CNode,
+ }
+ 
+ #[derive(Debug, PartialEq, Eq)]
+@@ -91,6 +92,7 @@
+                 "cap_tcb" => CapMap::from_xml(CapMapType::Tcb, xml_sdf, &*child)?,
+                 "cap_sc" => CapMap::from_xml(CapMapType::Sc, xml_sdf, &*child)?,
+                 "cap_vspace" => CapMap::from_xml(CapMapType::VSpace, xml_sdf, &*child)?,
++                "cap_cnode" => CapMap::from_xml(CapMapType::CNode, xml_sdf, &*child)?,
+                 child_name => {
+                     let location = loc_string(xml_sdf, child.range().start);
+                     if let Some(type_name) = child_name.strip_prefix("cap_") {
+--- a/tool/microkit/src/capdl/builder.rs
++++ b/tool/microkit/src/capdl/builder.rs
+@@ -1257,7 +1257,11 @@
+                 .endpoint
+                 .expect("exists as needs_ep() is true");
+             let pd_a_ep_cap =
+-                capdl_util_make_endpoint_cap(pd_b_ep_id, RIGHTS_EP_CALL, pd_a_ep_badge);
++                capdl_util_make_endpoint_cap(
++                    pd_b_ep_id,
++                    Rights { grant: channel.end_a.grant, ..RIGHTS_EP_CALL },
++                    pd_a_ep_badge,
++                );
+             pd_a_shadow_cspace.insert_cap_into_microkit_cnode(
+                 &mut spec_container,
+                 pd_a_ep_cap_idx as u32,
+@@ -1272,7 +1276,11 @@
+                 .endpoint
+                 .expect("exists as needs_ep() is true");
+             let pd_b_ep_cap =
+-                capdl_util_make_endpoint_cap(pd_a_ep_id, RIGHTS_EP_CALL, pd_b_ep_badge);
++                capdl_util_make_endpoint_cap(
++                    pd_a_ep_id,
++                    Rights { grant: channel.end_b.grant, ..RIGHTS_EP_CALL },
++                    pd_b_ep_badge,
++                );
+             pd_b_shadow_cspace.insert_cap_into_microkit_cnode(
+                 &mut spec_container,
+                 pd_b_ep_cap_idx as u32,
+@@ -1327,10 +1335,25 @@
+             // the pd_name. But for now, they do.
+             let pd_src_shadow_cspace = &pd_shadow_cspaces[&cap_map.pd];
+ 
++            if cap_map.cap_type == CapMapType::CNode {
++                // Experimental receive path: CPtr 5 names this PD's own
++                // Microkit leaf CNode. Root-slot insertion cannot be reached
++                // as a CPtr through the two-level PD CSpace.
++                if pd.name.as_ref() != "service" || cap_map.pd != pd.name || cap_map.slot != 5 {
++                    return Err("cap_cnode requires service self-map at leaf slot 5".to_string());
++                }
++                pd_shadow_cspaces[&pd.name].insert_cap_into_microkit_cnode(
++                    &mut spec_container,
++                    5,
++                    capdl_util_make_cnode_cap(pd_src_shadow_cspace.microkit_cnode, 0, 0),
++                );
++                continue;
++            }
+             let cap_map_obj = match cap_map.cap_type {
+                 CapMapType::Tcb => capdl_util_make_tcb_cap(pd_src_shadow_cspace.tcb),
+                 CapMapType::Sc => capdl_util_make_sc_cap(pd_src_shadow_cspace.sched_context),
+                 CapMapType::VSpace => capdl_util_make_page_table_cap(pd_src_shadow_cspace.vspace),
++                CapMapType::CNode => unreachable!(),
+             };
+ 
+             // Map this into the destination pd's cspace and the specified slot.

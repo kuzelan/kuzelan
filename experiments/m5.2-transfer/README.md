@@ -28,6 +28,7 @@ metadata or read value, a changed kernel branch, or incomplete restoration.
 
 The pinned Microkit builder does not issue Grant on this protected-call cap,
 and the service has no receive CNode cap or target slot. This control therefore
-tests the no-Grant side only. A Grant-enabled positive installation image
-requires a reviewed builder or initialiser change and remains open. The local
-result is a sampled QEMU observation, not a kernel implementation proof.
+tests the stock no-Grant side only. A later
+[test-only builder control](../m5.2-grant-positive-builder/README.md) observed a Grant-enabled
+installation on a separate changed image. The local result here is a sampled
+QEMU observation, not a kernel implementation proof.

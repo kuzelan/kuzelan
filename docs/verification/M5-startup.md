@@ -24,8 +24,8 @@ source-audited startup safety argument for arbitrary scheduling pauses on
 this image. The 188 injected errors occur before each intended effect, and
 no live post-effect preemption was induced. The kernel implementation,
 compiler, observer and arbitrary initialiser control flow are not proved by
-this challenge. M5.1 startup acceptance awaits the lead decision and
-whole-PR review.
+this challenge. M5.1 startup acceptance awaits the lead decision and independent live
+reproduction; the exact-model whole-PR reviews are complete.
 
 ## Repeat
 
@@ -60,6 +60,11 @@ an inactive, unreleased child. Negative controls make a partially configured
 child runnable or release it before completion and must fail. The observed
 183-call setup prefix and the installed-state check at `start_threads` supply
 the separate compiled-order and final-state checks.
+
+The 70 projections and 32,768 Retype masks are bookkeeping checks over fixed
+effect premises, not independent tests of kernel effect correctness. The
+source audit, 12 pre-SVC old-state readings and final installed-state barrier
+carry the scoped argument; counting more masks cannot detect a wrong premise.
 
 ## Compiled path
 
@@ -100,7 +105,7 @@ The [effect ledger](../../experiments/m5.0-layout/startup_effects.py) assigns ev
 | 47 | 1 | ARMPageUnmap | `src/arch/arm/64/kernel/vspace.c` | Prechecked, unmap path |
 | 54 | 4 | ARMASIDPoolAssign | `src/arch/arm/64/kernel/vspace.c` | Prechecked, decode before assign |
 
-In `resetUntypedCap` (pinned `kernel_all_pp.c:25365–25402`), a reused untyped cap with no children and a nonzero free index can have memory cleared and its free index lowered before `preemptionPoint()` returns `EXCEPTION_PREEMPTED`. The following `invokeUntyped_Retype` (`:25415–25436`) propagates that result without creating the requested objects. This is a partial effect during a preempted invocation, not a user error response: `handleInvocation` (`:9493–9500`) returns without replying, and `activateThread` (`:19003–19008`) restarts the syscall PC. The bounded [model](../../experiments/m5.0-layout/startup_model.py) still checks 32,768 unfinished Retype masks with a changed free index and rejects release from such a cut. The observed first Retype uses untyped slot 139 with size bits 16 and free index 4096, leaving zero free bytes. It succeeded, so the pinned decoder necessarily selected reset on that call; preemption during reset was not observed. The inventory does not establish `ensureNoChildren` or reset reachability at each of the other 57 Retype calls, so the retry projection conservatively admits a partial reset at all 58.
+In `resetUntypedCap` (pinned `kernel_all_pp.c:25365–25402`), a reused untyped cap with no children and a nonzero free index can have memory cleared and its free index lowered before `preemptionPoint()` returns `EXCEPTION_PREEMPTED`. The following `invokeUntyped_Retype` (`:25415–25436`) propagates that result without creating the requested objects. This is a partial effect during a preempted invocation, not a user error response: `handleInvocation` (`:9493–9500`) returns without replying, and `activateThread` (`:19003–19008`) restarts the syscall PC. The bounded [model](../../experiments/m5.0-layout/startup_model.py) still checks 32,768 unfinished Retype masks with a fixed changed free index and rejects release from such a cut. That count does not challenge the free-index effect premise. The observed first Retype uses untyped slot 139 with size bits 16 and free index 4096, leaving zero free bytes. It succeeded, so the pinned decoder necessarily selected reset on that call; preemption during reset was not observed. The inventory does not establish `ensureNoChildren` or reset reachability at each of the other 57 Retype calls, so the retry projection conservatively admits a partial reset at all 58.
 
 Before each of the 12 TCB calls at indices 135, 137, 139, 143, 145, 147, 151, 152, 154, 158, 160 and 162, the observer now reads the target CPtr, TCB state and all five internal cap slots immediately before SVC. It requires an inactive target and the exact old occupied-slot pattern from the compiled order. Configure requires all five empty; SetSchedParams requires only CTable, VTable and Buffer present; SetTimeoutEndpoint additionally requires the Fault slot for A, B and service. The monitor fault CPtr is zero at call 152, so its Fault slot remains empty at call 154. Any extra, missing or wrong-type slot fails before injection. This is the concrete old-state premise for `installTCBCap` (`:24803–24822`): its first `cteDelete` sees a null destination slot. The source's `finaliseSlot` loop (`:20443–20476`) is skipped on a null slot. The later TCB mutators (`:24824–24916`) install caps or adjust priority and scheduling context without restarting the target. `setPriority` (`:19459–19484`) and `schedContext_bindTCB` (`:23328–23346`) enqueue a thread only if it is runnable; the pinned `isRunnable` (`:8015–8027`) accepts only Running or Restart. The model also allows a retained partial TCB mutation and another same-index retry. This source argument and the live old-slot observations do not constitute a kernel proof.
 
@@ -146,7 +151,7 @@ private M5.1 input linked read-only from the earlier isolated checkout. The
 output directory was outside published source. No live post-effect
 preemption was induced; the source/observer premises and limits above apply.
 
-On 25 December 2026, at base revision `624bae6` plus the startup effect ledger and model changes, `env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record .evidence/m51-read/tmp4s5q_vjy` passed 12 offline tests, 131,232 abstract states, 32,768 adversarial partial Retype cuts, the early-release negative control, all 188 null-CPtr failure boots and clean restoration. The new private result is `.evidence/m5-startup/tmp_r0dgwep/startup.json`, SHA-256 `a260e604db8abd4976e87b6012294eadcc18db7aa239f116f1b85bf0c1a4cd18`. It contains the 188-row, 17-label ledger and source hashes for all four startup Python files. Its 70 open rows are explicit audit gaps, not passed late-effect controls. The pinned M5.1 and M4 input records were linked read-only into this isolated checkout; no earlier evidence was copied. `python3 -B tools/documentation/test_docs.py` passed 15 tests. The structural docs check reports the required `docs/STATUS.md` body update as outstanding in this isolated slice. No new live post-effect fault was injected.
+On 25 December 2026, at base revision `624bae6` plus the startup effect ledger and model changes, `env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py all --record .evidence/m51-read/tmp4s5q_vjy` passed 12 offline tests, 131,232 abstract states, 32,768 modeled partial Retype masks, the early-release negative control, all 188 null-CPtr failure boots and clean restoration. The new private result is `.evidence/m5-startup/tmp_r0dgwep/startup.json`, SHA-256 `a260e604db8abd4976e87b6012294eadcc18db7aa239f116f1b85bf0c1a4cd18`. It contains the 188-row, 17-label ledger and source hashes for all four startup Python files. Its 70 open rows are explicit audit gaps, not passed late-effect controls. The pinned M5.1 and M4 input records were linked read-only into this isolated checkout; no earlier evidence was copied. `python3 -B tools/documentation/test_docs.py` passed 15 tests. The structural docs check reports the required `docs/STATUS.md` body update as outstanding in this isolated slice. No new live post-effect fault was injected.
 
 On 25 December 2026 the coordinator reran the eight offline tests, 131,232-state model, 188 null-CPtr failure boots and clean restoration against `.evidence/m51-read/tmp4s5q_vjy`. The fresh private record is `.evidence/m5-startup/tmphj4o1uw3/startup.json`, SHA-256 `7b3327fe36265e974bf19e946f463ae6d9c89e465e2e4b8e99439565a07d71d0`. The compiled order, partial-effect assumption and independent repetition gaps below remain open.
 

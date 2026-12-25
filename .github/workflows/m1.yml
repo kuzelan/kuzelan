@@ -43,6 +43,12 @@ jobs:
       - run: ./kuzelan m5.2 check
       - run: ./kuzelan m5.3 check
       - run: ./kuzelan m5.5 check
+      - name: Test current M5 authority and timer controls offline
+        run: |
+          env -u PYTHONPATH python3 -B experiments/m5.2-transfer/test_transfer.py -v
+          env -u PYTHONPATH python3 -B experiments/m5.3-vspace/test_vspace.py -v
+          env -u PYTHONPATH python3 -B experiments/m5.4-surplus/test_surplus.py -v
+          env -u PYTHONPATH python3 -B experiments/m5.5-icount/test_timer_bracket.py -v
       - run: ./kuzelan m4.1 all
       - name: Install QEMU for the Arm boot experiment
         run: |

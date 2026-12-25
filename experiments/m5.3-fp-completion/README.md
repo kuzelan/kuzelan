@@ -22,7 +22,7 @@ env -u PYTHONPATH python3 -B experiments/m5.3-fp-completion/run.py all \
   --m40 .evidence/m40-build/FRESH_RECORD
 ```
 
-Run `./m1 setup` and `./m2 setup` first. The existing M4.0 and M5.1 records
+Run `./kuzelan m1 setup` and `./kuzelan m2 setup` first. The existing M4.0 and M5.1 records
 must match this exact source and image. A failed boot, missing breakpoint,
 timeout or changed authority fails the run. The check action only validates
 source and image identity; it does not boot the fault route.
