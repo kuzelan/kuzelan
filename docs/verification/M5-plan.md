@@ -40,7 +40,9 @@ Two independent agents repeated the startup and M5.1–M5.3 gates on 25 December
 | M5.3 VSpace | `9d7e5fb190a9b664e9c3bbeda59ddad4f7258bc118158176139f3ef6390ed869` |
 | M5.4 surplus | `768bfcfd590613c577fb8eb9cbede889b18149f51ec343b517cd38dfe3594aa7` |
 
-The coordinator matched the clean read, 15-case, Grant comparison and authority observation digests. The [startup repeats](M5-startup.md#integrated-launcher-repeat) differed in permitted scheduling observations after release. The [Grant builder repeat](M5.2-grant-positive-builder.md#independent-live-repeat) reproduced all four images and graphs despite different builder executable digests. In the VSpace repeat, only the compiled observer plugin digest and the private output paths in the compiler and six QEMU commands changed. The six trial observations and restoration results matched. The original planning observations below retain their own dates and source identities.
+The coordinator matched the clean read, 15-case, Grant comparison and authority observation digests. The new `m53-fp/result-1798216466.json` and `m53-fp-completion/result-1798216476.json` observations were byte-identical to the earlier `result-1798203781.json` and `result-1798205598.json` in the respective private directories.
+
+The [startup repeats](M5-startup.md#integrated-launcher-repeat) differed in permitted scheduling observations after release. The [Grant builder repeat](M5.2-grant-positive-builder.md#independent-live-repeat) reproduced all four images and graphs despite different builder executable digests. In the VSpace repeat, only the compiled observer plugin digest and the private output paths in the compiler and six QEMU commands changed. The six trial observations and restoration results matched. The original planning observations below retain their own dates and source identities.
 
 ## Baseline and status
 
@@ -90,7 +92,7 @@ These are limits on acceptance, independent of the repeated test results.
 
 ## M1 assumptions on the clean M5.1 path
 
-The [service](../../experiments/m5.1-read/service.rs) supplies the context to [M1](../../experiments/m1-verified-read/src/core.rs). Its compiler, runtime, initialiser, monitor and restricted kernel remain trusted. The M1 proof covers the sequential policy given its inputs. The observations below check how the image supplies those inputs.
+This map updates the planning premises using the observations and source review at `1815ee2` on 25 December 2026. The [service](../../experiments/m5.1-read/service.rs) supplies the context to [M1](../../experiments/m1-verified-read/src/core.rs). Its compiler, runtime, initialiser, monitor and restricted kernel remain trusted. The M1 proof covers the sequential policy given its inputs. The observations below check how the image supplies those inputs.
 
 | M1 context premise | Evidence and boundary |
 | --- | --- |
