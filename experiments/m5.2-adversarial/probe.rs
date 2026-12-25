@@ -30,7 +30,7 @@ fn request() -> (u64, u64) {
         "wrong_a1" => (tag, 1 << 8),
         "wrong_a3" => (tag, 3 << 8),
         "absent_a0" | "mismatch_a0" => (tag, 0),
-        "mismatch_a2" => (tag, 2 << 8),
+        "absent_a2" | "mismatch_a2" => (tag, 2 << 8),
         "bad_label" => (((REQUEST - 1) << 12) | 1, 0),
         "no_word" => (REQUEST << 12, 0),
         "two_words" => ((REQUEST << 12) | 2, 0),

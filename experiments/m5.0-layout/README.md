@@ -2,8 +2,10 @@
 
 This probe asks whether Microkit 2.4.0 can **generate** a three-domain graph
 with two distinct protected-call badges and a store frame mapped only by the
-service. It uses the unchanged M2 Rust task in all three domains. It contains
-no M1 service, makes no calls and does not boot a guest. The stock SDK kernel
+service. It uses the unchanged M2 Rust task in all three domains. The `all`
+graph-generation action contains no M1 service, makes no calls and does not
+boot a guest. The separate `observe` action boots the restricted image to
+inspect installed state. The stock SDK kernel
 is an expected **rejected platform control** because user cache operations and
 physical timer exports are enabled. No M5 acceptance ID passes here.
 

@@ -22,10 +22,11 @@ sys.path.insert(0, str(M51))
 from policy import Mismatch, inspect, require  # noqa: E402
 
 CASES = ("forged_b0", "forged_b2", "wrong_a1", "wrong_a3",
-         "absent_a0", "mismatch_a0", "mismatch_a2", "bad_label",
+         "absent_a0", "absent_a2", "mismatch_a0", "mismatch_a2", "bad_label",
          "no_word", "two_words", "high_bits", "extra_cap", "unwrapped_cap",
          "offered_unwrapped")
 SERVICE_CFG = {"absent_a0": "grant_absent_a0",
+               "absent_a2": "grant_absent_a2",
                "mismatch_a0": "grant_mismatch_a0",
                "mismatch_a2": "grant_mismatch_a2"}
 # (loader, A ELF, service ELF, capDL). B, initialiser and monitor use the
@@ -36,6 +37,7 @@ PINS = {
     "wrong_a1": ("763c3cae82651bc19378d356ba8ad8b06f3d458d88be91472495130fb17ee207", "40a5cdb8424e69bacef09a2b8b3b28ef494b302105eea64bcaf8e7fbe79401b1", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
     "wrong_a3": ("ad9a1ad5477ec0aa1a0e68d8d7e4cb29e82cf46d141fe3a6edc6a7cfb3e24088", "f40924a8429183625c21d58de906146d9833d0782b594b35cbc233c90e0e7e0d", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
     "absent_a0": ("91a27ba355f1fc1639d601c0ef79edab37eb7292261070a95de04ebefda0350a", "3ec580e52d5aede3fb10498cc24e38d845ef6b72bfd765ebce7d0fceef4ac590", "41671dda960c2283425cf3b1557bd5e3cd862893b607969a6120e2266a8a1b83", "478a143ad758f3f6f39d70eda16989a868bf29ada2de706f2d6d5cb7588b7e80"),
+    "absent_a2": ("420694a8b97aec407812ff93abb87654e7bcfd112815b9b6553a5db51f8992d9", "c52733842576b7e99d62a7ab864cca0928aa5583a7a85d6440d53ef10e442745", "cdcab87afe034ffd0723f208304a0d231e36252456492793f70da3d9df6c29a6", "de7ce88fc74bf5efa84fea5613763facdbd31af39cf737b4e6b7121e22a36d93"),
     "mismatch_a0": ("1b57ca2e6dc0f882f87b355af4fac4fd9e6f3ac216dadb2884d267f947e88a65", "3ec580e52d5aede3fb10498cc24e38d845ef6b72bfd765ebce7d0fceef4ac590", "1299571511e2e30520c0a377a9459235e1536290b1f04e699d776cab6de0d66b", "9534fa8c6648adc3ea6e02e00f7ba3a76ad7a753ee939eb60983a2388e61242f"),
     "mismatch_a2": ("de173b8102ed014b031089ace3394a90586eb64c25640601dee4330760c418b4", "c52733842576b7e99d62a7ab864cca0928aa5583a7a85d6440d53ef10e442745", "c4088a759fc39a08d73aba3fbf0d645323908d011d111aa7f7e66be8df416d0b", "9534fa8c6648adc3ea6e02e00f7ba3a76ad7a753ee939eb60983a2388e61242f"),
     "bad_label": ("7cc8d1b78df0855d89742315dcf36980f5037406911e61c11a83c41537c4a704", "57cb612bc9170bc282f77b0445afb0726a083ae3133c864abde03ba4eb43a18d", "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28", "6d396d4734e19fbccdc3053210c9f22a09248a912720bd4edeb7f48f53b756c3"),
@@ -54,7 +56,7 @@ def sha(path):
 
 def sources(m51):
     files = (HERE / "run.py", HERE / "observe.py", HERE / "probe.rs",
-             M51 / "service.rs", M51 / "system.xml")
+             HERE / "test_observe.py", M51 / "service.rs", M51 / "system.xml")
     result = m51["sources"]()
     result.update({str(p.relative_to(ROOT)): sha(p) for p in files})
     return result
@@ -167,9 +169,16 @@ def build(m40_path):
 
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m5.2", description=__doc__)
-    parser.add_argument("action", choices=("build", "all"))
-    parser.add_argument("--m40", required=True, help="fresh M4.0 evidence directory")
+    parser.add_argument("action", choices=("check", "build", "all"))
+    parser.add_argument("--m40", help="fresh M4.0 evidence directory")
     args = parser.parse_args()
+    if args.action != "check" and args.m40 is None:
+        parser.error("--m40 is required for build and all")
+    if args.action in ("check", "all"):
+        subprocess.run([sys.executable, "-B", str(HERE / "test_observe.py"), "-v"],
+                       check=True, timeout=60)
+        if args.action == "check":
+            return
     directory = build(args.m40)
     if args.action == "all":
         runpy.run_path(str(HERE / "observe.py"))["observe"](directory)

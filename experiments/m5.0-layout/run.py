@@ -102,6 +102,7 @@ def restricted_checks(m40_path):
     probe_path = m40_path / "probe.json"
     manifest = json.loads(manifest_path.read_text())
     probe = json.loads(probe_path.read_text())
+    m40["check_manifest"](manifest, m40_path)
     require(manifest["revision"] == m40["REVISION"]
             and manifest["sources"] == m40["sources"]()
             and probe["build_sha256"] == sha(manifest_path),
@@ -203,7 +204,7 @@ def restricted_checks(m40_path):
                                            (board / "elf/monitor.elf", "monitor.elf"),
                                            (work / "task.elf", "task.elf")):
                 shutil.copyfile(source_file, target / dest_name)
-        record = dict(base_revision="c66246aba95f5bb17c32cfd42f0155c442f1c88d",
+        record = dict(base_revision="b497f807a4e59a18dae1f7598e40e3af99425798",
                       sources=before, m40_manifest=sha(manifest_path),
                       m40_probe=sha(probe_path), source_kernel=sha(source / "kernel.elf"),
                       sdk_archive=sha(archive), builder=sha(sdk / "bin/microkit"),
@@ -299,7 +300,7 @@ def all_checks():
                 and (work / "restored/capdl.json").read_bytes()
                 == (work / "clean/capdl.json").read_bytes(), "restoration differs")
 
-        record = dict(base_revision="c66246aba95f5bb17c32cfd42f0155c442f1c88d",
+        record = dict(base_revision="b497f807a4e59a18dae1f7598e40e3af99425798",
                       sdk_archive=sha(archive), sources=before,
                       sdk=dict(builder=sha(sdk / "bin/microkit"), kernel=sha(board / "elf/sel4.elf"),
                                config=sha(board / "include/kernel/gen_config.h")),
@@ -327,7 +328,7 @@ def main():
     if args.action == "observe":
         require(args.record is not None, "observe requires --record directory")
         from observe import observe
-        observe(Path(args.record).resolve(), PINS, source_hashes())
+        observe(Path(args.record).resolve(), PINS, source_hashes)
     elif args.action == "restricted":
         require(args.m40 is not None, "restricted requires --m40 evidence directory")
         restricted_checks(args.m40)

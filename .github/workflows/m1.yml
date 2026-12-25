@@ -38,6 +38,11 @@ jobs:
       - run: ./kuzelan m1 setup
       - run: ./kuzelan m1 all
       - run: ./kuzelan m4.0 check
+      - run: env -u PYTHONPATH python3 -B experiments/m5.0-layout/startup.py check
+      - run: ./kuzelan m5.1-values check
+      - run: ./kuzelan m5.2 check
+      - run: ./kuzelan m5.3 check
+      - run: ./kuzelan m5.5 check
       - run: ./kuzelan m4.1 all
       - name: Install QEMU for the Arm boot experiment
         run: |

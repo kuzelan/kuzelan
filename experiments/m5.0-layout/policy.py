@@ -1,7 +1,8 @@
 """Compare a Microkit generated capDL graph with the M5.0 probe policy.
 
 This reads a *generated* graph, not live installed seL4 state. The latter is
-an independent M5 gate. Unknown objects, slots and rights fail closed here.
+an independent M5 gate. The checked slots and store-frame paths fail closed.
+Other frame aliases require the installed-state comparison.
 """
 
 from collections import Counter
@@ -73,7 +74,13 @@ def inspect(spec, priorities=None):
                 f"{role}: wrong IPC, fault or notification binding")
         require(cap(cnode, 3, "PageTable", role)["object"] == names[f"pud_{role}"],
                 f"{role}: unexpected VSpace reference")
-        require(set(cap(cnode, 4, "Reply", role)["rights"].values()) == {False},
+        fault = cap(bound, 5, "Endpoint", role)
+        require(fault["badge"] == {"A": 1, "B": 2, "service": 3}[role]
+                and fault["rights"] == dict(read=False, write=True, grant=False, grant_reply=True),
+                f"{role}: fault channel rights or badge")
+        require(cap(cnode, 4, "Reply", role)["object"] == names[f"reply_{role}"]
+                and cap(cnode, 4, "Reply", role)["rights"] ==
+                dict(read=False, write=False, grant=False, grant_reply=False),
                 f"{role}: reply object rights")
         if receiver_id is None:
             ep = cap(cnode, 1, "Endpoint", role)
@@ -119,8 +126,15 @@ def inspect(spec, priorities=None):
                 require(value.get("object") != store, f"{role}: direct store capability")
 
     monitor = slots("cnode_monitor", "CNode")
-    monitor_tcbs = {value["Tcb"]["object"] for value in monitor.values() if "Tcb" in value}
-    require(monitor_tcbs == {names[f"tcb_{role}"] for role in ("A", "B", "service")},
-            "monitor: unaccounted TCB control")
+    require(set(monitor) == {1, 2, 10, 11, 12}
+            and cap(monitor, 1, "Endpoint", "monitor") == dict(
+                object=names["ep_fault_monitor"], badge=0,
+                rights=dict(read=True, write=False, grant=False, grant_reply=False))
+            and cap(monitor, 2, "Reply", "monitor") == dict(
+                object=names["reply_monitor"],
+                rights=dict(read=False, write=False, grant=False, grant_reply=False))
+            and all(cap(monitor, slot, "Tcb", "monitor")["object"] == names[f"tcb_{role}"]
+                    for slot, role in enumerate(("A", "B", "service"), 10)),
+            "monitor: unaccounted TCB or fault control")
     return {"badges": {"A": hex((1 << 63) | 3), "B": hex((1 << 63) | 4)},
             "store_object": store, "monitor_tcb_control": True, "generated_only": True}

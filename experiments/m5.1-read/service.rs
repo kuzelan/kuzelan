@@ -49,6 +49,10 @@ fn grant_for(caller: u8, key: u8) -> Option<Grant> {
     if caller == 0 && key == 0 {
         return None;
     }
+    #[cfg(grant_absent_a2)]
+    if caller == 0 && key == 2 {
+        return None;
+    }
     #[cfg(grant_mismatch_a0)]
     if caller == 0 && key == 0 {
         return Some(Grant { tenant: 0, key: 2 });

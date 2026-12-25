@@ -72,7 +72,8 @@ def entry_authority(remote, snapshot, role):
         child = snapshot["children"][role]
         internal = walker.slots(child["tcb"] - 1024, 5)
         require(internal[0] == child["root"] and internal[1] == child["vspace"]
-                and internal[2]["pa"] == child["ipc_frame"],
+                and internal[2]["pa"] == child["ipc_frame"]
+                and internal.get(3) == child["fault_cap"],
                 f"{role}: TCB root or IPC binding changed at entry")
         root = child["root"]
         root_caps = walker.slots(root["pa"], 1 << root["radix"])
@@ -88,7 +89,10 @@ def entry_authority(remote, snapshot, role):
                 f"{role}: installed mappings changed at entry")
         fields = walker.words(child["tcb"] + 0x338, 18)
         require(fields[4] == int(child["fpu_disabled"])
-                and fields[11:13] == (child["priority"], child["priority"]),
+                and fields[11:13] == (child["priority"], child["priority"])
+                and pointer(fields[13], 128) == child["sched_context"]
+                and (pointer(fields[5], 64) if fields[5] else 0)
+                == child["bound_notification"],
                 f"{role}: processor or priority flags changed at entry")
         return True
     finally:
@@ -124,7 +128,8 @@ def installed(remote, expected_states=None, priorities=None):
             state, flags, maximum, priority, sched, ipc = (
                 fields[1], fields[4], fields[11], fields[12], fields[13], fields[15])
             sp, pc = walker.words(tcb + 248, 2)
-            require(state in (0, 2) and sp == 0xffffffe000 and pc == ENTRY
+            require((state in (0, 2) or priority == 255 and state == 3)
+                    and sp == 0xffffffe000 and pc == ENTRY
                     and priority == maximum and ipc == 0xfffffff000,
                     "child was runnable or unfinished before start_threads")
             require(fields[2] == state
@@ -178,11 +183,14 @@ def installed(remote, expected_states=None, priorities=None):
                                   fault_cap=internal.get(3),
                                   bound_notification=pointer(fields[5], 64) if fields[5] else 0,
                                   space=space, period_ticks=period,
+                                  sched_context=sc,
                                   budget_ticks=refill[5])
         require(set(children) == {"A", "B", "service", "monitor"},
                 "incomplete installed role set")
-        require({role: child["state"] for role, child in children.items()}
-                == (expected_states or dict.fromkeys(children, 0)),
+        expected = expected_states or dict.fromkeys(children, 0)
+        require(all(child["state"] in (allowed if isinstance(allowed, tuple) else (allowed,))
+                    for role, child in children.items()
+                    for allowed in (expected[role],)),
                 "unexpected child states at setup stop")
         a, b, service, monitor = (children[x] for x in ("A", "B", "service", "monitor"))
         notifications = {cap["pa"] for cap in original.values()
@@ -232,12 +240,47 @@ def installed(remote, expected_states=None, priorities=None):
                 "forbidden installed store frame alias")
         require(len({child["ipc_frame"] for child in children.values()}) == 4,
                 "shared IPC buffer")
+        check_layout(children)
         require(all(child["period_ticks"] == 625000 and child["budget_ticks"] == 62500
                     for child in (a, b, service)), "wrong client or service budgets")
         return dict(initialiser=initialiser, boot_root=boot_root, children=children,
                     store_frame=store["pa"], endpoint=endpoint["pa"])
     finally:
         remote.ok("Qqemu.PhyMemMode:0")
+
+
+def check_layout(children):
+    """Compare every child mapping independently of capDL. Setup is separately trusted."""
+    frames, replies, roots = set(), set(), set()
+    monitor = children["monitor"]["leaf"]
+    require(monitor[1]["type"] == "endpoint" and monitor[1]["badge"] == 0
+            and monitor[1]["rights"] == ["receive"], "monitor: excess fault authority")
+    for i, role in enumerate(("A", "B", "service"), 10):
+        require(monitor[i] == dict(type="tcb", pa=children[role]["tcb"]),
+                f"monitor: wrong TCB binding for {role}")
+    for role, child in children.items():
+        trusted = role == "monitor"
+        reply = child["leaf"][2 if trusted else 4]
+        require(reply["type"] == "reply" and not reply["rights"]
+                and reply["pa"] not in replies, f"{role}: unexpected or shared reply")
+        replies.add(reply["pa"])
+        for cap, bits in [(child["root"], 55 if trusted else 0)] + (
+                [] if trusted else [(child["leaf_root"], 49)]):
+            require(cap["guard"] == 0 and cap["guard_bits"] == bits
+                    and cap["pa"] not in roots, f"{role}: CNode guard or alias")
+            roots.add(cap["pa"])
+        text = (0x200000, 0x201000, 0x202000) if trusted else (0x200000,)
+        writable = [0xffffffd000, 0xfffffff000]
+        writable += [0x203000, 0x204000, 0x205000] if trusted else [0x201000, 0xffffffc000]
+        if role == "service":
+            writable.append(0x40000000)
+        expected = {va: ["read", "execute"] for va in text}
+        expected.update({va: ["read", "write"] for va in writable})
+        require({va: page["rights"] for va, page in child["space"].items()} == expected,
+                f"{role}: wrong installed virtual addresses or permissions")
+        for page in child["space"].values():
+            require(page["pa"] not in frames, f"{role}: aliased child frame")
+            frames.add(page["pa"])
 
 
 def qemu_command(qemu_sha):
@@ -328,7 +371,7 @@ def inject_resume_failure(directory, qemu_sha, ordinal, baseline, priorities=Non
             require(core_registers(remote)[0] == 0, "fault injection did not set CPtr")
             result = breakpoint(remote, 0x2201e0)  # return from start_threads
             require(result[0] == 2, "invalid CPtr did not propagate kernel error")
-            states = {role: (2 if i < ordinal else 0)
+            states = {role: ((2, 3) if role == "monitor" else 2) if i < ordinal else 0
                       for i, role in enumerate(order)}
             after = installed(remote, states, priorities)
             for role in order:
@@ -348,7 +391,7 @@ def inject_resume_failure(directory, qemu_sha, ordinal, baseline, priorities=Non
 def observe(directory, pins, sources):
     directory = Path(directory)
     record = json.loads((directory / "record.json").read_text())
-    require(record["sources"] == sources, "observer or build sources changed")
+    require(record["sources"] == sources(), "observer or build sources changed")
     expected = {"loader.img": pins["restricted_loader"],
                 "capdl.json": pins["capdl"], "initialiser.elf": pins["initialiser"],
                 "task.elf": pins["task"], "kernel.elf": pins["restricted_kernel"],
@@ -395,7 +438,7 @@ def observe(directory, pins, sources):
                                  for i in range(4)]
     result["restored"] = dict(entries=repeat["entries"],
                               initialiser_state_after_entries=repeat["initialiser_state_after_entries"])
-    require(record["sources"] == sources
+    require(record["sources"] == sources()
             and all(sha(directory / name) == digest for name, digest in expected.items()),
             "source or image changed during observation")
     (directory / "observe.json").write_text(json.dumps(result, indent=2) + "\n")

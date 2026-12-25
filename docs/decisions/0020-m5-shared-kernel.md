@@ -30,6 +30,10 @@ M3 v3 proves a one-thread handover under its pinned kernel effects. It does not 
 
 Prefer constructing and checking all three domains while suspended, then releasing only finished domains. This ordering is a design hypothesis: inspect the actual generated initialiser, invocation sequence and kernel state before relying on it. A bounded state model must cover every order and injected partial failure, and its effects must be tied to the compiled setup and live observations. A model pass alone cannot qualify the image. No scheduler budget or priority premise may be used to prove startup safety. The M3 two-thread early-dispatch counterexample remains a required regression challenge.
 
+## Chosen local input
+
+The local M5 experiments now use unedited upstream seL4 `8ba0f98b6fd20a74b8eae9cf8ce9eee3d91c291d` through the [M4.0 source build](../verification/M4.0.md#upstream-build-comparison) and Microkit 2.4.0. The [M5.1 record](../verification/M5.1.md) pins the resulting loader, role ELFs, generated graph and complete restricted kernel load bytes. This selects an experimental QEMU image and does not add a matching kernel implementation proof. The provisional patch mentioned below was an earlier candidate, not the input to the integrated local runs.
+
 ## Platform and authority gates
 
 The provisional [M4 source-kernel edit](0017-source-kernel.md) at seL4 `6afa59fbcddffdb7029ab5559c10a0cad5caaa74` is a possible input, not a transferable M5 build result. Before building the layout, choose and pin the exact kernel source, patch state, configuration, Microkit builder, generated loader, device tree, compiler and three ELF files. Reproduce the applicable default and broken build controls if the provisional patch is used. seL4 PR #1892 has its own [upstream replacement checklist](0017-source-kernel.md#retire-the-patch-after-upstream-merge). Do not apply the M3 boot-byte transformation to a new kernel. The BCM2711 replay proves neither this QEMU MCS kernel nor the application composition.

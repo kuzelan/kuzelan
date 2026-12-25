@@ -1,4 +1,4 @@
-"""Build and observe the provisional M5.1 protected-call read image."""
+"""Build and observe the upstream M5.1 protected-call read image."""
 
 import argparse
 from hashlib import sha256
@@ -38,7 +38,7 @@ def sha(path):
 def sources():
     paths = (ROOT / "kuzelan", HERE / "run.py", HERE / "read_observe.py",
              HERE / "client.rs", HERE / "service.rs", HERE / "system.xml", M1_CORE,
-             M50 / "run.py", M50 / "policy.py", M50 / "observe.py",
+             M2 / "run.py", M50 / "run.py", M50 / "policy.py", M50 / "observe.py",
              ROOT / "experiments/m3-permissions/installed.py",
              ROOT / "experiments/m3-permissions/observer.py",
              ROOT / "experiments/m3-permissions/probe.py",
@@ -51,6 +51,9 @@ def check_m40(directory, m40):
     probe = directory / "probe.json"
     build = json.loads(manifest.read_text())
     live = json.loads(probe.read_text())
+    m40["check_manifest"](build, directory)
+    require(live["baseline"]["kernel_sha256"] == m40["DISABLED"]["kernel.elf"],
+            "live M4.0 baseline used another kernel")
     require(build["revision"] == m40["REVISION"]
             and build["sources"] == m40["sources"]()
             and live["build_sha256"] == sha(manifest),
@@ -183,7 +186,7 @@ def build(m40_path):
                                 ("mapped", mapped_dir), ("restored", restored_dir)):
             save_image(directory, evidence / name, board)
         shutil.copyfile(board / "elf/sel4.elf", evidence / "kernel.elf")
-        record = dict(base="c66246aba95f5bb17c32cfd42f0155c442f1c88d",
+        record = dict(base="b497f807a4e59a18dae1f7598e40e3af99425798",
                       sources=before, m40=m40_info, sdk_archive=sha(archive),
                       builder=sha(sdk / "bin/microkit"), kernel=sha(board / "elf/sel4.elf"),
                       initialiser=sha(board / "elf/initialiser.elf"),
@@ -212,7 +215,7 @@ def main():
     evidence = build(args.m40)
     if args.action == "all":
         from read_observe import observe
-        observe(evidence, sources(), PINS, PRIORITIES)
+        observe(evidence, sources, PINS, PRIORITIES)
     else:
         print("M5.1 build only; no live read evidence")
 
