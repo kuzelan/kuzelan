@@ -32,13 +32,11 @@ def loaded(path):
     elf = Path(path).read_bytes()
     entry, table = struct.unpack_from("<QQ", elf, 24)
     stride, count = struct.unpack_from("<HH", elf, 54)
-    require(elf[:6] == b"\x7fELF\x02\x01" and stride == 56, "unexpected ELF header")
     segments = []
     for i in range(count):
         kind, flags, offset, va, _, size, memory, _ = struct.unpack_from(
             "<II6Q", elf, table + i * stride)
         if kind == 1:
-            require(size <= memory and offset + size <= len(elf), "unexpected ELF segment")
             segments.append((va, flags, memory, elf[offset:offset + size]))
     return entry, segments
 

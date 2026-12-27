@@ -20,7 +20,9 @@ CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
 IDENTITY = {"service.elf", "experiments/m5.1-read/service.rs",
             "experiments/m1-verified-read/src/core.rs", "experiments/m1-verified-read/src/demo.rs"}
-# The Linux linker writes another label into the file. The loaded bytes are the same.
+# The service's entry point and loaded segments, the same on every host.
+LOADED = "1621185ee3bf2e8d16ddb4aa416ddd21589f67956dafa871a5437cfc920c78d4"
+# The Linux linker writes another label into the file.
 LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
 EXPECTED = {
     "clean": [],
@@ -79,6 +81,7 @@ def rebuild():
         rows["loaded bytes"] = sha256(code).hexdigest()
     for name, value in rows.items():
         print(f"{name:13} {value}")
+    require(rows["loaded bytes"] == LOADED, "rebuilt service has other loaded bytes")
     pinned = identity["service.elf"] if host[0] == "Darwin" else LINUX_SERVICE
     require(rows["service.elf"] == pinned, "rebuilt service.elf is not the pinned file")
     print("PASS M6.2 rebuilt the pinned service file for this host from source; "
