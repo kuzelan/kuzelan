@@ -17,12 +17,15 @@ M50 = ROOT / "experiments/m5.0-layout"
 M51 = ROOT / "experiments/m5.1-read"
 sys.path[:0] = [str(M50), str(M51)]
 from policy import Mismatch, require  # noqa: E402
-from observe import (Remote, Walker, breakpoint, capture, core_registers,
+from observe import (Remote, breakpoint, capture, core_registers,
                      current, installed, qemu_command)  # noqa: E402
 from read_observe import REQUEST_TAG, RESPONSE_TAG, ROLES  # noqa: E402
 
 START_THREADS = 0x220d88
 A_SPIN = 0x200078
+A_BACK_BRANCH = A_SPIN + 4
+A_LOOP_BYTES = bytes.fromhex("df3f03d5ffffff17")
+B_RETURN_BYTES = bytes.fromhex("c80c80d2")
 B_SYSCALL = 0x2000a8
 B_RETURN = 0x2000ac
 B_DONE = 0x2000cc  # after B's reply and completion marker stores.
@@ -164,28 +167,64 @@ def finish(remote, snapshot, issue, timing):
                 issue=issue)
 
 
+def check_instruction_attribution(samples):
+    require({role for role, item in samples.items()
+             if item["a_back_branch"] == A_LOOP_BYTES[4:].hex()} == {"A"},
+            "A back-branch opcode is missing or shared at its virtual address")
+    require({role for role, item in samples.items()
+             if item["b_return"] == B_RETURN_BYTES.hex()} == {"B"},
+            "B return marker opcode is missing or shared at its virtual address")
+
+
+def require_competing_execution(timing):
+    require(timing["a_back_branches_during_call"] > 0,
+            "no A spin instruction strictly inside B's call")
+
+
+def instruction_attribution(remote, snapshot):
+    samples = {}
+    for role, child in snapshot["children"].items():
+        page = child["space"][A_BACK_BRANCH & ~0xfff]
+        require(page["rights"] == ["read", "execute"]
+                and B_RETURN & ~0xfff == A_BACK_BRANCH & ~0xfff,
+                f"{role}: expected one read-execute page for attribution")
+        samples[role] = dict(
+            page_pa=page["pa"],
+            a_back_branch=physical(remote, page["pa"] + (A_BACK_BRANCH & 0xfff), 4).hex(),
+            b_return=physical(remote, page["pa"] + (B_RETURN & 0xfff), 4).hex())
+    require(words(remote, snapshot["initialiser"] + 0x340, 1,
+                  physical_address=True)[0] & THREAD_STATE_MASK == 0,
+            "initialiser was still active at B issue")
+    check_instruction_attribution(samples)
+    return samples
+
+
 def plugin_events(path, before):
     raw = Path(path).read_text().splitlines()[before:]
     events = []
     for line in raw:
         parts = line.split(",")
-        require(parts[0] in ("event", "idle") and parts[1] == "0",
+        require(len(parts) >= 2 and parts[0] in ("event", "idle") and parts[1] == "0",
                 f"unexpected plugin record: {line}")
         if parts[0] == "idle":
             require(len(parts) == 3, "malformed idle record")
             events.append(dict(kind="idle", count=int(parts[2])))
         else:
-            require(len(parts) == 11, "malformed instruction event")
+            require(len(parts) == 13 and parts[12] in ("0", "1"),
+                    "malformed instruction event")
             events.append(dict(kind="event", pc=int(parts[2], 16),
                                count=int(parts[3]),
                                regs=tuple(int(p, 16) for p in parts[4:9]),
                                marker=int(parts[9], 16),
-                               frequency=int(parts[10], 16)))
+                               frequency=int(parts[10], 16),
+                               a_back_branches=int(parts[11]),
+                               b_return_marker=parts[12] == "1"))
     issues = [i for i, e in enumerate(events)
               if e["kind"] == "event" and e["pc"] == B_SYSCALL
               and e["regs"] == (75, REQUEST_TAG, 1, 0, MAX_WORD)]
     returns = [i for i, e in enumerate(events)
                if e["kind"] == "event" and e["pc"] == B_RETURN
+               and e["b_return_marker"]
                and e["regs"][1:4] == (RESPONSE_TAG, 2, 22)]
     dones = [i for i, e in enumerate(events)
              if e["kind"] == "event" and e["pc"] == B_DONE
@@ -204,11 +243,22 @@ def plugin_events(path, before):
     frequencies = {e["frequency"] for e in events if e["kind"] == "event"}
     require(frequencies == {EXPECTED_FREQ},
             f"QEMU virtual counter frequency differs: {frequencies}")
-    delta = events[returns[0]]["count"] - events[issues[0]]["count"]
-    require(delta > 0, "nonpositive instruction count")
+    instruction_events = [event for event in events if event["kind"] == "event"]
+    for earlier, later in zip(instruction_events, instruction_events[1:]):
+        elapsed = later["count"] - earlier["count"]
+        a_branches = later["a_back_branches"] - earlier["a_back_branches"]
+        require(0 <= a_branches < elapsed,
+                "regressed or impossible A-spin instruction count")
+    issue_event, receipt_event = events[issues[0]], events[returns[0]]
+    delta = receipt_event["count"] - issue_event["count"]
+    require(delta > 0 and issue_event["a_back_branches"] > 0,
+            "missing instruction interval or pre-issue A spin sample")
+    a_branches = receipt_event["a_back_branches"] - issue_event["a_back_branches"]
     return dict(events=events, issue_index=issues[0], return_index=returns[0],
                 done_index=dones[0], yield_index=yields[0],
                 after_yield_index=after_yields[0], instruction_delta=delta,
+                a_back_branches_during_call=a_branches,
+                competing_execution_observed=a_branches > 0,
                 counter_frequency=EXPECTED_FREQ, shift=0, idle_events=0)
 
 
@@ -217,7 +267,8 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
     log = directory / f"icount-pause-{issue_pause_seconds}.log"
     command = qemu_command(qemu_sha) + [
         "-icount", "shift=0,align=off,sleep=off", "-plugin",
-        f"{plugin},out={log},issue={B_SYSCALL:x},return={B_RETURN:x},"
+        f"{plugin},out={log},a_back_branch={A_BACK_BRANCH:x},"
+        f"issue={B_SYSCALL:x},return={B_RETURN:x},"
         f"done={B_DONE:x},yield={B_YIELD:x},after_yield={B_AFTER_YIELD:x}"]
     client, guest = socket.socketpair()
     with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
@@ -247,8 +298,7 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                 remote.ok(f"z1,{pc:x},4")
                 if role == "A" and pc == A_SPIN:
                     require(not spin_seen, "duplicate A spin entry")
-                    require(remote.read(A_SPIN, 8)
-                            == b"\xdf\x3f\x03\xd5\xff\xff\xff\x17",
+                    require(remote.read(A_SPIN, 8) == A_LOOP_BYTES,
                             "A spin is not the pinned ISB/back-branch loop")
                     spin_seen = True
                     active.remove(A_SPIN)
@@ -263,7 +313,9 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                             == bytes.fromhex("010000d4481500f9"),
                             "B Yield and post-Yield instructions changed")
                     issue = pre_issue(remote, snapshot, raw)
-                    issue.update(registers=list(regs[:8]), pc=pc, tcb=tcb)
+                    issue.update(registers=list(regs[:8]), pc=pc, tcb=tcb,
+                                 instruction_attribution=instruction_attribution(
+                                     remote, snapshot))
                     if issue_pause_seconds:
                         time.sleep(issue_pause_seconds)
                     before = len(log.read_text().splitlines())
@@ -279,14 +331,20 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                     while time.monotonic() < deadline:
                         rows = log.read_text().splitlines()[before:]
                         after_yield_seen = any(
-                            len(p) == 11 and p[0] == "event" and
-                            int(p[2], 16) == B_AFTER_YIELD
+                            len(p) == 13 and p[0] == "event" and
+                            int(p[2], 16) == B_AFTER_YIELD and
+                            tuple(int(p[i], 16) for i in (4, 5, 6, 7, 8))
+                            == (0, RESPONSE_TAG, 2, 22, MAX_WORD - 10)
                             for p in (row.split(",") for row in rows))
                         if after_yield_seen or "stop" in response or "error" in response:
                             break
                         require(vm.poll() is None, "QEMU exited before B receipt")
                         time.sleep(0.005)
+                    require(not response, f"debugger stopped before host interrupt: {response}")
                     require(after_yield_seen, "B post-Yield plugin event missing")
+                    (directory / f"icount-pause-{issue_pause_seconds}-poll.json").write_text(
+                        json.dumps(dict(log_prefix_lines=before, last_rows=rows[-5:]),
+                                   indent=2) + "\n")
                     client.sendall(b"\x03")
                     worker.join(5)
                     require(not worker.is_alive() and "error" not in response
@@ -298,6 +356,7 @@ def trial(directory, qemu_sha, baseline, plugin, *, issue_pause_seconds=0):
                     result.update(command=command, plugin_sha256=sha(plugin),
                                   post_issue_interrupt_pc=core_registers(remote)[32],
                                   post_issue_stop_after_yield=True,
+                                  in_call_debugger_stops=0,
                                   issue_pause_seconds=issue_pause_seconds)
                     return result
                 remote.stop("s")
@@ -323,12 +382,29 @@ def observe(evidence, built, plugin):
         mapped_rejection = str(exc)
     else:
         raise Mismatch("store-alias image accepted")
+    try:
+        capture(evidence / "stress_mapped", qemu_sha,
+                {"A": 2, "B": 1, "service": 3}, ROLES)
+    except Mismatch as exc:
+        require("forbidden installed store frame alias" in str(exc),
+                f"stress store-alias control failed for another reason: {exc}")
+        stress_mapped_rejection = str(exc)
+    else:
+        raise Mismatch("stress store-alias image accepted")
     clean = capture(evidence / "clean", qemu_sha,
                     {"A": 2, "B": 1, "service": 3}, ROLES)
     restored = capture(evidence / "restored", qemu_sha,
                        {"A": 2, "B": 1, "service": 3}, ROLES)
     require(clean["installed"] == restored["installed"],
             "restored installed authority differs")
+    stress_capture = capture(evidence / "stress", qemu_sha,
+                             {"A": 2, "B": 1, "service": 3}, ROLES)
+    stress_restored_capture = capture(evidence / "stress_restored", qemu_sha,
+                                      {"A": 2, "B": 1, "service": 3}, ROLES)
+    require(stress_capture["installed"] == stress_restored_capture["installed"],
+            "stress restored installed authority differs")
+    require(stress_capture["installed"] == clean["installed"],
+            "stress installed authority differs from clean")
     baseline = clean["installed"]
     first = trial(evidence / "clean", qemu_sha, baseline, plugin)
     second = trial(evidence / "restored", qemu_sha, baseline, plugin)
@@ -337,8 +413,24 @@ def observe(evidence, built, plugin):
     require(first["b_trace"][:14] == second["b_trace"][:14]
             and first["service_trace"] == second["service_trace"],
             "restored B reply or service history differs")
+    stress = trial(evidence / "stress", qemu_sha, baseline, plugin)
+    stress_restored = trial(evidence / "stress_restored", qemu_sha, baseline, plugin)
+    require_competing_execution(stress["icount"])
+    require_competing_execution(stress_restored["icount"])
+    require(stress["b_trace"][:14] == first["b_trace"][:14]
+            == stress_restored["b_trace"][:14]
+            and Counter(stress["service_trace"]) == Counter(first["service_trace"])
+            == Counter(stress_restored["service_trace"]),
+            "stress restored B reply or service history differs")
     return dict(build_sha256=sha(evidence / "build.json"),
                 mapped_rejection=mapped_rejection,
+                stress_mapped_rejection=stress_mapped_rejection,
                 installed=baseline, clean=first, restored=second,
-                pause_control=paused, virtual_time_bound_verified=True,
-                status="LOCAL CONSERVATIVE VIRTUAL-TIME BOUND OBSERVED")
+                pause_control=paused, stress=stress,
+                stress_restored=stress_restored,
+                baseline_competing_execution_observed=any(
+                    run["icount"]["competing_execution_observed"]
+                    for run in (first, second, paused)),
+                stress_competing_execution_verified=True,
+                virtual_time_bound_verified=True,
+                status="LOCAL M5.5 TIMER BRACKETS AND STRESS SCHEDULING OBSERVED")

@@ -281,8 +281,7 @@ def observe(evidence, built):
     return dict(build_sha256=sha(evidence / "build.json"),
                 mapped_rejection=mapped_rejection,
                 installed=baseline, clean=first, restored=second,
-                status="LOCAL GUEST-TIMED CONTINUOUS-SPIN OBSERVATION; "
-                       "M5.5 ACCEPTANCE OPEN")
+                status="LOCAL GUEST-TIMED CONTINUOUS-SPIN OBSERVATION")
 
 
 def probe_access(evidence, built):

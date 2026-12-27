@@ -7,7 +7,14 @@
 
 QEMU_PLUGIN_EXPORT int qemu_plugin_version = QEMU_PLUGIN_VERSION;
 static struct qemu_plugin_scoreboard *scores;
+struct counters {
+    uint64_t instructions;
+    uint64_t a_back_branches;
+};
 static qemu_plugin_u64 count;
+static qemu_plugin_u64 a_back_branches;
+static uint64_t a_back_branch_pc;
+static const uint8_t a_back_branch_bytes[] = {0xff, 0xff, 0xff, 0x17};
 static FILE *log_file;
 static uint64_t issue_pc;
 static uint64_t return_pc;
@@ -36,8 +43,7 @@ static void vcpu_init(unsigned int vcpu, void *userdata) {
     g_array_free(regs, TRUE);
 }
 
-static void event(unsigned int vcpu, void *userdata) {
-    uintptr_t pc = (uintptr_t)userdata;
+static void log_event(unsigned int vcpu, uint64_t pc, bool b_return_marker) {
     uint64_t values[9] = {0};
     uint64_t frequency = 0;
     for (unsigned int i = 0; i < 9; i++) {
@@ -55,14 +61,32 @@ static void event(unsigned int vcpu, void *userdata) {
             memcpy(&frequency, buf->data, 8);
         g_byte_array_free(buf, TRUE);
     }
-    fprintf(log_file, "event,%u,%llx,%llu,%llx,%llx,%llx,%llx,%llx,%llx,%llx\n", vcpu,
+    fprintf(log_file, "event,%u,%llx,%llu,%llx,%llx,%llx,%llx,%llx,%llx,%llx,%llu,%d\n", vcpu,
             (unsigned long long)pc,
             (unsigned long long)qemu_plugin_u64_get(count, vcpu),
             (unsigned long long)values[0], (unsigned long long)values[1],
             (unsigned long long)values[2], (unsigned long long)values[3],
             (unsigned long long)values[7], (unsigned long long)values[8],
-            (unsigned long long)frequency);
+            (unsigned long long)frequency,
+            (unsigned long long)qemu_plugin_u64_get(a_back_branches, vcpu),
+            b_return_marker);
     fflush(log_file);
+}
+
+static void event(unsigned int vcpu, void *userdata) {
+    log_event(vcpu, (uintptr_t)userdata, false);
+}
+
+static void b_return_event(unsigned int vcpu, void *userdata) {
+    (void)userdata;
+    log_event(vcpu, return_pc, true);
+}
+
+static bool has_bytes(const struct qemu_plugin_insn *insn, const uint8_t expected[4]) {
+    uint8_t bytes[4];
+    return qemu_plugin_insn_size(insn) == sizeof(bytes) &&
+           qemu_plugin_insn_data(insn, bytes, sizeof(bytes)) == sizeof(bytes) &&
+           memcmp(bytes, expected, sizeof(bytes)) == 0;
 }
 
 static void idle(unsigned int vcpu, void *userdata) {
@@ -80,8 +104,16 @@ static void translate(struct qemu_plugin_tb *tb, void *userdata) {
         uint64_t pc = qemu_plugin_insn_vaddr(insn);
         qemu_plugin_register_vcpu_insn_exec_inline_per_vcpu(
             insn, QEMU_PLUGIN_INLINE_ADD_U64, count, 1);
-        if (pc == issue_pc || pc == return_pc || pc == done_pc ||
-            pc == yield_pc || pc == after_yield_pc) {
+        if (pc == a_back_branch_pc && has_bytes(insn, a_back_branch_bytes)) {
+            qemu_plugin_register_vcpu_insn_exec_inline_per_vcpu(
+                insn, QEMU_PLUGIN_INLINE_ADD_U64, a_back_branches, 1);
+        }
+        const uint8_t return_marker[] = {0xc8, 0x0c, 0x80, 0xd2};
+        if (pc == return_pc && has_bytes(insn, return_marker)) {
+            qemu_plugin_register_vcpu_insn_exec_cb(
+                insn, b_return_event, QEMU_PLUGIN_CB_R_REGS, NULL);
+        } else if (pc == issue_pc || pc == return_pc || pc == done_pc ||
+                   pc == yield_pc || pc == after_yield_pc) {
             qemu_plugin_register_vcpu_insn_exec_cb(
                 insn, event, QEMU_PLUGIN_CB_R_REGS, (void *)(uintptr_t)pc);
         }
@@ -95,6 +127,8 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_install(qemu_plugin_id_t id,
     const char *out = NULL;
     for (int i = 0; i < argc; i++) {
         if (strncmp(argv[i], "out=", 4) == 0) out = argv[i] + 4;
+        else if (strncmp(argv[i], "a_back_branch=", 14) == 0)
+            a_back_branch_pc = strtoull(argv[i] + 14, NULL, 16);
         else if (strncmp(argv[i], "issue=", 6) == 0)
             issue_pc = strtoull(argv[i] + 6, NULL, 16);
         else if (strncmp(argv[i], "return=", 7) == 0)
@@ -107,13 +141,15 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_install(qemu_plugin_id_t id,
             after_yield_pc = strtoull(argv[i] + 12, NULL, 16);
         else return -1;
     }
-    if (!out || !issue_pc || !return_pc || !done_pc || !yield_pc ||
+    if (!out || !a_back_branch_pc || !issue_pc || !return_pc || !done_pc || !yield_pc ||
         !after_yield_pc || issue_pc == return_pc || return_pc == done_pc ||
         done_pc == yield_pc || yield_pc == after_yield_pc) return -1;
     log_file = fopen(out, "w");
     if (!log_file) return -1;
-    scores = qemu_plugin_scoreboard_new(sizeof(uint64_t));
-    count = qemu_plugin_scoreboard_u64(scores);
+    scores = qemu_plugin_scoreboard_new(sizeof(struct counters));
+    count = qemu_plugin_scoreboard_u64_in_struct(scores, struct counters, instructions);
+    a_back_branches = qemu_plugin_scoreboard_u64_in_struct(scores, struct counters,
+                                                          a_back_branches);
     qemu_plugin_register_vcpu_tb_trans_cb(id, translate, NULL);
     qemu_plugin_register_vcpu_init_cb(id, vcpu_init, NULL);
     qemu_plugin_register_vcpu_idle_cb(id, idle, NULL);

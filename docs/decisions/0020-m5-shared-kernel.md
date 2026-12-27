@@ -1,22 +1,38 @@
 ---
-title: Decision 0020 · Candidate shared-kernel layout for M5
+title: Decision 0020 · Shared-kernel layout for scoped M5 experiment
 type: decision
-status: proposed
+status: accepted
 tags: [architecture, capabilities, isolation, sel4]
 milestones: [M1, M3, M4, M5]
 ---
 
-# Decision 0020 · Candidate shared-kernel layout for M5
+# Decision 0020 · Shared-kernel layout for scoped M5 experiment
 
 [Milestone](../milestones/M5.md) · [Test plan](../verification/M5-plan.md) · [Capability inventory](../architecture/capabilities.md#shared-kernel) · [Threat model](../security/THREAT-MODEL.md)
 
-## Question and candidate
+## Scoped outcome on 25 December 2026
 
-Can A, B and a read service run as three protection domains on **one single-core seL4 kernel** while satisfying the [M1 read table](../milestones/M1.md#contract)? This is a candidate, not an accepted image. M4 used three kernels in three VMs and a trusted host relay. Carry forward exactly A0 = Value(11), B0 = Value(22), A2 = Missing, including that order and a reversed completion control, but do not reuse M4's transport or authority evidence.
+The lead authorized acceptance of the whole M5 milestone once its original
+requirements were satisfied within the agreed experimental scope. The
+[whole-M5 acceptance record](../milestones/M5.md#whole-m5-acceptance-record)
+and [source-export campaign](../verification/M5-plan.md#source-export-verification-on-25-december-2026)
+select this shared-kernel layout for the pinned local QEMU experiment. The
+[startup argument](../verification/M5-startup.md#from-compiled-calls-to-the-startup-invariant)
+connects the all-orders abstract model to the compiled release barrier,
+observed installed state, 188 injected pre-effect failures and source-audited
+partial effects. This is a conditional tested layout result, not a kernel,
+compiler, arbitrary-control-flow or composition proof. The initialiser's
+child-image aliases and monitor's TCB authority remain trusted; no user path
+to setup authority was observed. The original M5.1–M5.5 results and their
+unverified stronger properties retain the scopes recorded by the milestone.
 
-Use Microkit protected calls as the candidate local transport. A and B each receive one distinct call capability to a higher-priority service; both channel ends explicitly set `notify="false"`. The service owns its store frames and a fixed table that resolves the invocation's **installed badge** to A or B. The client supplies only claimed tenant and requested key. A badge copied into request bytes has no standing. Verify the full badge, its issuing capability and every holder; the runtime's low-six-bit dispatch must preserve the A/B distinction. A call's kernel reply path must return only to its pending invoker. No client-selected reply endpoint is accepted.
+## Original question and candidate
 
-The proposed wire request is one seL4 word: low byte claimed tenant, next byte key, all other bits zero. Require the exact protocol label, one word, zero extra capabilities and zero upper bits before store lookup. Return one status word and one value word: Denied, Missing or Value(u32); the value word is zero for non-values. Reject wrong length, label, upper bits and extra capabilities with a bounded Denied reply and no store read. Inspect the compiled IPC path and test direct syscalls as well as wrappers. This encoding is provisional until the exact runtime ABI is checked.
+Can A, B and a read service run as three protection domains on **one single-core seL4 kernel** while satisfying the [M1 read table](../milestones/M1.md#contract)? This was the design candidate before construction; the accepted image and its limits are recorded above and in the linked milestone. M4 used three kernels in three VMs and a trusted host relay. Carry forward exactly A0 = Value(11), B0 = Value(22), A2 = Missing, including that order and a reversed completion control, but do not reuse M4's transport or authority evidence.
+
+Use Microkit protected calls as the selected local transport. A and B each receive one distinct call capability to a higher-priority service; both channel ends explicitly set `notify="false"`. The service owns its store frames and a fixed table that resolves the invocation's **installed badge** to A or B. The client supplies only claimed tenant and requested key. A badge copied into request bytes has no standing. Verify the full badge, its issuing capability and every holder; the runtime's low-six-bit dispatch must preserve the A/B distinction. A call's kernel reply path must return only to its pending invoker. No client-selected reply endpoint is accepted.
+
+The proposed wire request is one seL4 word: low byte claimed tenant, next byte key, all other bits zero. Require the exact protocol label, one word, zero extra capabilities and zero upper bits before store lookup. Return one status word and one value word: Denied, Missing or Value(u32); the value word is zero for non-values. Reject wrong length, label, upper bits and extra capabilities with a bounded Denied reply and no store read. Inspect the compiled IPC path and test direct syscalls as well as wrappers. The linked compiled and live controls subsequently checked this encoding on the pinned image; they do not verify a general runtime ABI.
 
 The service's trusted configuration issues single-key **data grants**. In the clean configuration it selects `Grant(A,0)`, `Grant(B,0)` or `Grant(A,2)` from the trusted badge and requested key; other pairs have no grant. The issuer is the trusted system builder and service configuration, not a client. A disposable configuration can omit A0 or bind A0 to `Grant(A,2)` to exercise absent and mismatched grants. The service passes the badge-derived caller, the byte claim and key, and the selected grant to the unchanged M1 read function. The service cannot treat seL4's `Grant` transfer right as an M1 data grant. The configuration, compiled service table, installed endpoint rights and any monitor authority to alter them must be recorded separately.
 

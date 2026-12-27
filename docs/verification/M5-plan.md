@@ -1,22 +1,22 @@
 ---
 title: M5 · Shared-kernel test plan and open gates
 type: verification
-status: proposed
+status: partial
 tags: [capabilities, isolation, sel4, testing]
 milestones: [M1, M3, M4, M5]
 ---
 
 # M5 · Shared-kernel test plan and open gates
 
-[Milestone](../milestones/M5.md) · [Candidate decision](../decisions/0020-m5-shared-kernel.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
+[Milestone](../milestones/M5.md) · [Layout decision](../decisions/0020-m5-shared-kernel.md) · [M5.5 acceptance](../decisions/0022-m55-acceptance.md) · [M5.1–M5.4 acceptance](M5-acceptance-assessment.md) · [M4 comparison](M4.5.md) · [M3 startup boundary](M3-single.md) · [Threat model](../security/THREAT-MODEL.md)
 
-The [M5.0 generated-graph probe](M5.0.md) rejected the stock platform. A subsequent restricted image packages the provisional source-built kernel load bytes in a new three-domain loader. The local debugger observed installed rights, four user entries, two changed-image controls and four injected resume failures on that image. Those observations are partial startup and authority evidence; they do not establish arbitrary-schedule safety, a read workload or any M5 acceptance ID.
+At the earlier M5.0 stage, the [generated-graph probe](M5.0.md) rejected the stock platform. A subsequent restricted image packages the provisional source-built kernel load bytes in a new three-domain loader. The local debugger observed installed rights, four user entries, two changed-image controls and four injected resume failures on that image. Those observations are partial startup and authority evidence; they do not establish arbitrary-schedule safety, a read workload or any M5 acceptance ID.
 
 ## Current gate status on 25 December 2026
 
 The integrated upstream source-kernel candidate has runnable local gates for the clean image: `./kuzelan m5.0 all`, `./kuzelan m5.1 all --m40 FRESH_M40_RECORD`, `./kuzelan m5.1-values all --record FRESH_M51_RECORD`, `./kuzelan m5.2 all --m40 FRESH_M40_RECORD` and `./kuzelan m5.3 all --record FRESH_M51_RECORD`. The launcher command `./kuzelan m5.5` still runs the earlier instrumented progress experiment; its sampled time is not the current bound. Use the standalone command in the [post-Yield timer note](M5.5-icount.md) for that bound. The [status](../STATUS.md) and each verification note identify exact local records and gaps.
 
-The [M5.1 overlap](M5.1-overlap.md) and [reversed-completion control](M5.1-reverse.md) exercise two supported call orders. The [distinct no-Grant offer](M5.2-transfer.md) was normalized by the kernel; a [test-only builder extension](M5.2-grant-positive-builder.md) separately observed a real Grant-enabled transfer into an empty service slot, application denial, and a matched no-Grant contrast. The clean image has no Grant transfer right. [M5.3 direct trials](M5.3-direct.md), [completed A/B disabled-FPU fault delivery](M5.3-fp-completion.md) and [VSpace syscall controls](M5.3-vspace.md) narrow the exact-image boundary, while the kernel, builder, initialiser and monitor remain trusted. The [M5.4 surplus-right control](M5.4.md) observed ordinary reads and rejected the named excess. The [independent M5.5 repeat](M5.5-icount.md#independent-repeat-at-1815ee2) matched the conservative upper bounds. The kernel timestamps bracket B's call. The ordered instruction events give issue and receipt positions without exact endpoint timestamps. Competing execution inside that interval remains unobserved. Guest timer access stayed denied. No M5 acceptance ID is closed.
+The [M5.1 overlap](M5.1-overlap.md) and [reversed-completion control](M5.1-reverse.md) exercise two supported call orders. The [distinct no-Grant offer](M5.2-transfer.md) was normalized by the kernel; a [test-only builder extension](M5.2-grant-positive-builder.md) separately observed a real Grant-enabled transfer into an empty service slot, application denial, and a matched no-Grant contrast. The clean image has no Grant transfer right. [M5.3 direct trials](M5.3-direct.md), [completed A/B disabled-FPU fault delivery](M5.3-fp-completion.md) and [VSpace syscall controls](M5.3-vspace.md) narrow the exact-image boundary, while the kernel, builder, initialiser and monitor remain trusted. The [M5.4 surplus-right control](M5.4.md) observed ordinary reads and rejected the named excess. The [independent M5.5 repeat](M5.5-icount.md#independent-repeat-at-1815ee2) matched the earlier conservative upper bounds. The later [service-stress trial](M5.5-icount.md#separate-service-stress-scheduling-observation-on-25-december-2026) observed A spin instructions inside B's call on a delayed-service image under the same timing limit. The original fast-service call still showed none. The kernel timestamps bracket B's call; ordered instruction events give issue and receipt positions without exact endpoint timestamps. Guest timer access stayed denied. **All five original M5 criterion rows are accepted as scoped tested results.** M5.1–M5.4 have the lead approval recorded in the [acceptance record](M5-acceptance-assessment.md); M5.5 has [Decisions 0021–0022](../decisions/0022-m55-acceptance.md). The whole-M5 layout and source-export gates subsequently passed within the conditional scope recorded below; stronger plan properties remain open.
 
 ## Independent local repeats at 1815ee2
 
@@ -74,21 +74,91 @@ Every live gate needs a fresh ignored `.evidence/` record with complete source a
 
 ## Gate interpretation on 25 December 2026
 
-The original M5.2 row above requires wrong keys to deny before policy lookup. The
+The stronger M5.2 plan gate above requires wrong keys to deny before policy lookup. The
 [case matrix](M5.2-plan.md) instead requires every well-formed denial to enter
 M1. Keys 1 and 3 fit the request format. The service passes no grant, and
 M1 denies before indexing the store. Both traces record policy entry, so
 they **fail the literal pre-policy requirement**. We propose retaining the
 case matrix distinction between malformed input and an unauthorized key,
-subject to the lead's decision. Moving the wrong-key check into the parser
+under the approved original-row scope. Moving the wrong-key check into the parser
 would duplicate policy and contradict the matrix.
 
 The [four malformed paths](M5.2.md) took at most 42 linked callback instructions.
 The [delivered extra-cap denial](M5.2-grant-positive-builder.md) took 36 in
 a separate image. No measured operation bound covers the well-formed
-wrong-key paths. For M5.5 the [timer readings](M5.5-icount.md) bound elapsed
+wrong-key paths; this stronger plan property remains explicitly unverified. For M5.5 the [timer readings](M5.5-icount.md) bound elapsed
 time but leave the exact issue and receipt timestamps required above open.
-These are limits on acceptance, independent of the repeated test results.
+The service-stress result demonstrates an A instruction inside B's call only
+after a disposable service delay. It does not supply that observation for the
+original service. Obtaining exact endpoints would require newly reviewed
+kernel or QEMU timer instrumentation, or expanded guest timer authority;
+none is part of the current local result.
+The [approved scope decision](../decisions/0021-m55-progress-scope.md) explains
+why the conservative bracket establishes the local bounded-progress
+inequality while the literal timestamp measurement remains unverified. The
+[accepted M5.5 decision](../decisions/0022-m55-acceptance.md) records the
+original milestone row within that scope, without marking the plan's literal
+timestamp measurement passed. The source-export live replay is recorded in the
+[timer note](M5.5-icount.md#source-export-live-replay).
+These are limits on the result, independent of the repeated test outcomes.
+
+## Source-export verification on 25 December 2026
+
+The final executable source was copied into the private, mode-0700 export
+`.evidence/m5-export/source-export-5d998d95d388/source/`, with only the
+pinned local `.tools` cache linked. The 367-file source manifest has SHA-256
+`9d381269b40f13e525b0021c7a9c22629de89792869770f718a682d3016d65ad`.
+Every command in this campaign cleared inherited `PYTHONPATH` and wrote fresh
+ignored evidence. The export repeated M5.0's graph, restricted platform and
+installed-right gates; M5.1's protected reads, present-value, overlap and
+reverse controls; M5.2's adversarial and transfer controls; M5.3's authority,
+direct-operation, CNode/SIMD, fault and VSpace controls; M5.4's surplus-right
+control; and the startup model, compiled trace and 188 failure boots. The
+separate [M5.5 source-export replay](M5.5-icount.md#source-export-live-replay)
+retains its own source and evidence identity.
+
+The first exported startup invocation stopped before QEMU because its private
+M4.0 input record was absent from the export. That unsuccessful attempt was
+saved. Copying the pinned M4.0 record byte for byte into the ignored export
+evidence resolved the input dependency, and the complete startup gate passed.
+This was a missing private input, not an observed implementation denial. The
+record digests and commands below identify the successful fresh runs.
+
+The private `gate-ledger.md` beside the export has SHA-256
+`db45abd52d2f3be5021f9eed3e92d8d292544788a4012421ba5e6514d1bca2fd`.
+Its 20 successful records, relative to the export source directory, are:
+
+| Gate | Fresh private result | SHA-256 |
+| --- | --- | --- |
+| M5.0 generated layout | `.evidence/m50-layout/tmpyejlgwxg/record.json` | `7be476ee40f2f6147e8a1346849ac4901d0e42b7b8e78b40de6707dfbde340c0` |
+| M5.0 restricted package | `.evidence/m50-restricted/tmpprh4olnt/record.json` | `f9528372dfe9fcfa5abac6439244030ccbb93fcb990a3bad97ab0a4b9e3a5c46` |
+| M5.0 installed/live | `.evidence/m50-restricted/tmpprh4olnt/observe.json` | `25807c5b421e9278d08c1bfce694ec538f0e85b85407822bbbbc9555677be49d` |
+| Startup full campaign | `.evidence/m5-startup/tmpoy5l394p/startup.json` | `39f2433c30938d8e840b578cdac1699da82104f6759bd9b2913ce2b5e6586b83` |
+| M5.1 read build | `.evidence/m51-read/tmpsm6qsed9/record.json` | `05a92025d68e2f98d1bcb709d01666b4ffad5ae278569cac880c098574727662` |
+| M5.1 read live | `.evidence/m51-read/tmpsm6qsed9/observe.json` | `bd22388c41e2a240ecf36d4cd570600802d2be7b6d32a22b2dd2b82f1529748f` |
+| M5.1 present values | `.evidence/m51-values/tmpjq2o98l0/observe.json` | `63a768790cf3a68dac004040a59f92f9286c5ee86cfd6000e3ecf9805e1487d2` |
+| M5.1 overlap | `.evidence/m51-overlap/tmpyn6s_u5e/result.json` | `d26a6a1eb919fbb0c17a1268cff36fef5a05222fc3971e6847d84b4bd3974628` |
+| M5.1 reverse | `.evidence/m51-reverse/export-run-5d998d/observe.json` | `4e6f2a216355ed3a389aaa706a5b3b2e215f37c4dc307ec6f23065e8f0d0c0d6` |
+| M5.2 variants | `.evidence/m52-adversarial/tmpezyc3_7o/observe.json` | `ca255709a467f075f19f7ddad0fa003e7db5fadfcfd0c2094b8293218c4061d4` |
+| M5.2 no-Grant | `.evidence/m52-transfer/tmpg_s5a2cd/observe.json` | `23157c2370b5c30c62a7bba4e35c5e54ebd077ee6dafa7c922782de6b082f170` |
+| M5.2 Grant build | `.evidence/m52-grant-builder/tmpxx_fkbq1/build.json` | `8e405827f42fc349288a835ac19cf1cfb1aff7102a5c1079bd872e59cf07c5f8` |
+| M5.2 Grant live | `.evidence/m52-grant-builder/tmpxx_fkbq1/observe.json` | `d0b409e76f72c9864e3608fb62498ada6e4fa61daafb1d6fd217619902416beb` |
+| M5.3 authority | `.evidence/m53-enforcement/tmpa6rbe_zg/result.json` | `b88dda7a27a698247970bc33b1b38387a89ce888a68b8287d6219d3c090d68a6` |
+| M5.3 direct | `.evidence/m53-direct/tmp7nbc3kzc/result.json` | `97fe39244508e3b2198d9cb8cbfd63a9f2abcf12412a05ef642e839c50fa9535` |
+| M5.3 Mint/SIMD | `.evidence/m53-mint-fp/tmplvnox5ym/result.json` | `cf8aadb071ab792612f79bf409ff8b7fa6959eb0d24c6bc160257528d11f6d9e` |
+| M5.3 FP branch | `.evidence/m53-fp/result-1798223016.json` | `8a3d8ee53b48205d5413b23ca2ff3efebc2f65532f8259d7f25b2b794a05f2d3` |
+| M5.3 FP completion | `.evidence/m53-fp-completion/result-1798223025.json` | `723a28b45de72a95b132ff541c8eb7145683450bdde7602b8a8d669e2a2a5f1f` |
+| M5.3 VSpace | `.evidence/m53-vspace/tmpkvae2r9h/result.json` | `010e25e71fb1c2a5ef2122f9d377da5d6dcfbdd1b70ab82e72caed85113c484b` |
+| M5.4 surplus | `.evidence/m54-surplus/export-run-5d998d/observe.json` | `768bfcfd590613c577fb8eb9cbede889b18149f51ec343b517cd38dfe3594aa7` |
+
+The clean M5.1 record hash matches the prior source-current record, and its
+loader SHA-256 is `f96c11b6c3bad9a4e4c7372cf0277b5c8218d0d25e5dddc09c18a0465721c5e2`.
+The stock platform rejection, installed authority and processor restrictions,
+named extra-right and store-alias rejections, client/service replies and
+restorations passed in their corresponding gates. The Grant-positive result
+belongs to a disposable builder/image; it does not add Grant to the clean
+service. No implementation defect was found. For a full fresh replay, use the
+exact commands in the private ledger with new output names; the [experiment index](../../experiments/README.md) gives each public command and prerequisite.
 
 ## M1 assumptions on the clean M5.1 path
 

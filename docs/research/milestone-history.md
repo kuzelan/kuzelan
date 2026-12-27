@@ -18,6 +18,25 @@ The original K0 review used source digest `2acd9a9321afd51e22a5c4afebbc744546e4c
 
 The same proposal number can occur in several plans. For example, M4.1 originally covered authentication, then service reuse, and now VM identity. Use the table for the source snapshot. No proposal acquired a result through renumbering.
 
+## Current M5 acceptance history
+
+On 25 December 2026, the lead approved [Decision 0021](../decisions/0021-m55-progress-scope.md)
+and formally accepted M5.5 as a scoped tested result in
+[Decision 0022](../decisions/0022-m55-acceptance.md). The lead then accepted
+[M5.1–M5.4](../verification/M5-acceptance-assessment.md) against their original
+criterion rows, retaining the stronger M5.2 wrong-key pre-policy and measured
+operation-bound plan requirement as unverified. Following the completed
+[source-export campaign](../verification/M5-plan.md#source-export-verification-on-25-december-2026)
+and the conditional [startup/layout argument](../verification/M5-startup.md),
+the lead's authorization to accept the whole milestone was applied within
+that agreed experimental scope. [M5](../milestones/M5.md#whole-m5-acceptance-record)
+is accepted as a tested local shared-kernel result, not a composition or
+kernel implementation proof. Exact M5.5 endpoints, original fast-service
+in-call A execution, arbitrary-schedule progress, live post-effect startup
+preemption and arbitrary initialiser behavior remain unverified. Earlier
+unsuccessful experiments keep their historical status. The current M5 IDs
+are distinct from the initial K0 proposal IDs below; no earlier ID moved.
+
 ## M3 enforcement extension
 
 [M3.5](../milestones/M3.md#demonstrate-permission-enforcement) adds live enforcement to the existing M3.1–M3.4 inspection criteria. The earlier mappings below retain their original scope. The [first M3.2 sample](../verification/M3.md#decoding-the-two-paths) matched two rights. The subsequent [inspection](../verification/M3.md#inspection-result) rejected the image. Both debug observations stopped before task execution. [M3.2a–M3.2e](../verification/M3-release.md) subsequently added a separate clean baseline before M3.3. Its task completes init and waits. The [M3.5 results](../verification/M3-enforcement.md) come from separately identified disposable images.

@@ -41,7 +41,7 @@ rejected an attempted service priority below either protected-call client:
 `PPCs must be to protection domains of strictly higher priorities`. These
 are constraints on this construction, not a proof that reversed client
 completion is unreachable in every schedule. The debugger stops can affect
-scheduling and timing. M5.1 acceptance remains open with the other M5 gates.
+scheduling and timing. The original M5.1 criterion was later accepted as a scoped tested result; this overlap control alone does not qualify arbitrary schedules.
 
 [Verification record](../../docs/verification/M5.1-overlap.md) ·
 [M5.1 read experiment](../m5.1-read/README.md) ·
