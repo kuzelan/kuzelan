@@ -51,8 +51,9 @@ The narrow unsafe Rust assembly fixes the tested seL4 register ABI and
 uses only B-owned stack words for the two timer samples. It must be reviewed
 against the compiled instructions. The protected service and all client
 ELFs remain outside the M1 host proof. The initialiser and monitor remain
-trusted. The positive no-stop path is unrun on this restricted image, and
-M5.5 remains open.
+trusted. The guest-timed path remains unrun on this restricted image.
+[M5.5 acceptance](../../docs/decisions/0022-m55-acceptance.md) covers the
+separate timer bracket workloads, which keep the guest counter disabled.
 
 [Verification record](../../docs/verification/M5.5-continuous.md) ·
 [Existing M5.5 trial](../m5.5-progress/README.md) ·
