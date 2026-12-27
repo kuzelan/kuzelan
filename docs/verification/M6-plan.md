@@ -79,6 +79,8 @@ The M1 proof needs these six premises. The [M5 map](M5-plan.md#m1-assumptions-on
 | Reply to the current caller | Observe each reply on the new image. The observer does not record overlap, so that part is withheld. |
 | Sequential read result | Same `read` source. Compare compiled results with the fixtures. |
 
+The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. The run did contain [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
+
 ## Two layouts
 
 The milestone also asks for a change of transport where both layouts exist. The M4 virtual-machine layout exists, but its clients do not issue calls. The host debugger carries each request, and the service there is a different binary. The replies also conflict: in [M4](../../experiments/m4.2-enforcement/ingress.rs) the word 2 means Missing, and here status 2 means Value. The job queue binary cannot stay fixed across the two.
