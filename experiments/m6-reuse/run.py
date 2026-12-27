@@ -287,7 +287,7 @@ def fixtures(m40_path, directory):
                 for workload in REQUESTS), "the repeated original fixture differs")
 
     finish(directory, record, evidence, made, setups=setups, histories=seen)
-    print("PASS M6.4 only the changed cell differs and A's denial does not depend on B0; "
+    print("PASS M6.4 only the changed cell differs and A's denial is the same without B0; "
           "acceptance OPEN")
 
 

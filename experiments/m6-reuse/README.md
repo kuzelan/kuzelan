@@ -68,7 +68,7 @@ The command builds two queue programs from one source and combines them with the
 
 1. requires every loaded service byte in both boot images
 2. runs the unmodified M5 checks and the contract comparison on both
-3. requires the two installed snapshots to be equal
+3. requires both installed snapshots to equal the one in the M5.1 record
 4. records each request and reply at the service
 5. compares each queue's result with a separate calculation from the brief
 
