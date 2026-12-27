@@ -4,6 +4,7 @@ from pathlib import Path
 import platform
 import runpy
 import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -16,6 +17,14 @@ M50 = runpy.run_path(str(EXPERIMENTS / "m5.0-layout/run.py"))
 M52 = runpy.run_path(str(EXPERIMENTS / "m5.2-adversarial/run.py"))
 rust = M52["rust"]
 sha = M51["sha"]
+# M6.5 gives A a second channel to the service, on an id that the service does not use.
+CHANNEL = """\
+    <channel>
+        <end pd="A" id="2" pp="true" notify="false" />
+        <end pd="service" id="5" notify="false" />
+    </channel>
+"""
+UNUSED_BADGE, B_BADGE = (struct.pack("<Q", 1 << 63 | channel) for channel in (5, 4))
 
 
 def prepare(work, m40_path, m40):
@@ -101,4 +110,29 @@ def build_fixtures(evidence, m40_path, m40, accepted):
             for workload, (programs, description) in workloads.items():
                 image(m2, sdk, evidence / f"{fixture}-{workload}",
                       programs | {"service.elf": service}, description)
+        return tools(m2, sdk, board, evidence)
+
+
+def rebadge(loader):
+    """Give A's second capability B's badge, as a faulty builder or a tampered image could."""
+    count = loader.count(UNUSED_BADGE)
+    require(count == 1, f"the unused badge is in the loader {count} times, expected once")
+    return loader.replace(UNUSED_BADGE, B_BADGE)
+
+
+def build_binding(evidence, m40_path, m40, service):
+    """Build the queue, the queue with the unauthorised capability, then the queue again."""
+    with tempfile.TemporaryDirectory(dir=evidence) as tmp:
+        work = Path(tmp)
+        m2, sdk, board = prepare(work, m40_path, m40)
+        programs = queue_programs(m2, board, work) | {"service.elf": service}
+        delivered, changed = QUEUE / "queue.system", work / "queue.system"
+        text = delivered.read_text()
+        require(text.count("</system>") == 1, "no single place for the extra channel")
+        changed.write_text(text.replace("</system>", CHANNEL + "</system>"))
+        image(m2, sdk, evidence / "clean", programs, delivered)
+        image(m2, sdk, evidence / "extra", programs, changed)
+        loader = (evidence / "extra/loader.img").rename(evidence / "extra/built.img")
+        (evidence / "extra/loader.img").write_bytes(rebadge(loader.read_bytes()))
+        image(m2, sdk, evidence / "restored", programs, delivered)
         return tools(m2, sdk, board, evidence)

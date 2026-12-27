@@ -5,6 +5,7 @@ changed fixtures, so its addresses are pinned here. All programs share virtual
 addresses, so each stop is matched to a thread as well.
 """
 
+import copy
 import runpy
 import socket
 import subprocess
@@ -12,7 +13,7 @@ import time
 
 from authority import EXPERIMENTS, M51
 from observe import (PPTR_BASE, START_THREADS, Remote, Walker, breakpoint, core_registers,
-                     current, installed, qemu_command)
+                     current, entry_authority, installed, qemu_command)
 from policy import Mismatch, require
 
 VALUES = runpy.run_path(str(EXPERIMENTS / "m5.1-values/observe.py"))
@@ -88,5 +89,36 @@ def history(directory, qemu_sha, baseline, clients):
                          for role, (_, array, words) in clients.items()},
                 trace_count=memory.words(frame(snapshot, "service", TRACE_COUNT))[0],
                 store=store[:TABLE].hex())
+        finally:
+            vm.kill()
+
+
+def altered_history(directory, qemu_sha, clean, clients):
+    """Watch the M6.5 image, in which A also holds B's call capability in slot 76.
+
+    The M5 check refuses it. Each thread's capabilities and mappings must otherwise equal
+    the clean snapshot, which then gives the addresses to watch.
+    """
+    expected = copy.deepcopy(clean)
+    expected["children"]["A"]["leaf"][76] = expected["children"]["B"]["leaf"][75]
+    command = qemu_command(qemu_sha) + ["-icount", "shift=0,align=off,sleep=off"]
+    client, guest = socket.socketpair()
+    with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
+                                         stdout=guest, stderr=subprocess.PIPE) as vm:
+        guest.close()
+        try:
+            remote = Remote(client)
+            remote.deadline = time.monotonic() + 90
+            remote.stop("?")
+            breakpoint(remote, START_THREADS)
+            for role in expected["children"]:
+                entry_authority(remote, expected, role)
+            calls = follow(remote, expected["children"],
+                           {role: end for role, (end, _, _) in clients.items()})
+            remote.ok("Qqemu.PhyMemMode:1")
+            memory = Walker(remote.read)
+            return dict(calls=calls, results={
+                role: memory.words(frame(expected, role, array), words)
+                for role, (_, array, words) in clients.items()})
         finally:
             vm.kill()

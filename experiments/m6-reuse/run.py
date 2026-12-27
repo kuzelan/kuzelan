@@ -12,11 +12,11 @@ import sys
 import tempfile
 
 from authority import M51, differences, loaded, read
-from build import M50, M52, build, build_fixtures, rust
+from build import CHANNEL, M50, M52, build, build_binding, build_fixtures, rust
 from fixtures import EDITS, REQUESTS, check_run
-from history import VALUES, history
+from history import VALUES, altered_history, history
 from observe import capture, inject_resume_failure
-from policy import inspect, require
+from policy import Mismatch, inspect, require
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -33,6 +33,11 @@ EXPECTED = {
     "mapped": ["A: unlisted store mapping at 0x40000000, rights read, write"],
     "restored": [],
 }
+BINDING = ("A slot 76: unlisted endpoint to service, badge 0x8000000000000004, "
+           "rights send, grant_reply")
+# What the unmodified M5 checks say about the same image. Neither gives the badge.
+M5_REFUSALS = {"generated": "A: unintended CSpace right [76]",
+               "installed": "A: unintended installed CSpace authority"}
 
 
 def sources():
@@ -52,7 +57,7 @@ def check_identity(identity):
 
 def check():
     check_identity(json.loads(CONTRACT.read_text())["identity"])
-    for test in ("test_authority.py", "test_jobs.py", "test_fixtures.py"):
+    for test in ("test_authority.py", "test_jobs.py", "test_fixtures.py", "test_binding.py"):
         subprocess.run([sys.executable, "-B", str(HERE / test), "-v"], check=True, timeout=60)
     print("PASS M6 offline checks. The contract names the pinned sources. No image checked.")
 
@@ -157,8 +162,8 @@ def save(evidence, before, record, observed, tools, rustc, **more):
     return made
 
 
-def accept(directory, elfs, record, observed, contract, kernel):
-    """Run the unmodified M5 checks and the contract comparison on one image."""
+def check_loader(directory, record, kernel):
+    """Require the service's and kernel's loaded bytes in the boot image."""
     loader = (directory / "loader.img").read_bytes()
     for address, _, _, code in loaded(directory / "service.elf")[1]:
         at = loader.find(code)
@@ -166,6 +171,11 @@ def accept(directory, elfs, record, observed, contract, kernel):
                 f"service segment {address:#x} is not in the loader exactly once")
     require(M50["kernel_payload"](kernel, loader)["sha256"] == record["kernel_payload"]["sha256"],
             "loader holds another kernel")
+
+
+def accept(directory, elfs, record, observed, contract, kernel):
+    """Run the unmodified M5 checks and the contract comparison on one image."""
+    check_loader(directory, record, kernel)
     graph = json.loads((directory / "capdl.json").read_text())
     require(inspect(graph, M51["PRIORITIES"]) == record["generated"], "generated rights differ")
     captured = capture(directory, record["m40"]["qemu"], M51["PRIORITIES"], elfs)
@@ -282,6 +292,66 @@ def fixtures(m40_path, directory):
           "acceptance OPEN")
 
 
+def binding(m40_path, directory):
+    before = sources()
+    contract, record, observed, m40, evidence = start(m40_path, directory, "m65-binding")
+    tools, rustc = build_binding(evidence, m40_path, m40, directory / "clean/service.elf")
+    clean, extra, restored = (evidence / name for name in ("clean", "extra", "restored"))
+    images = ((extra / name).read_bytes() for name in ("built.img", "loader.img"))
+    edits = [(at, *pair) for at, pair in enumerate(zip(*images, strict=True)) if pair[0] != pair[1]]
+    require([edit[1:] for edit in edits] == [(5, 4)], "extra: other edits than one byte, 5 to 4")
+    made = save(evidence, before, record, observed, tools, rustc, inserted_channel=CHANNEL,
+                loader_edit=dict(zip(("offset", "old", "new"), edits[0])))
+    artifacts = made["artifacts"]
+    require(artifacts["clean/service.elf"] == contract["identity"]["service.elf"]
+            and artifacts["restored/loader.img"] == artifacts["clean/loader.img"]
+            and all(artifacts[f"extra/{file}"] == artifacts[f"clean/{file}"]
+                    for file in ("a.elf", "b.elf", "service.elf")),
+            "another service or client ELF, or the restored image differs")
+
+    qemu, kernel = record["m40"]["qemu"], (evidence / "kernel.elf").read_bytes()
+    elfs, priorities = PROGRAMS["queue"], M51["PRIORITIES"]
+    setup = accept(clean, elfs, record, observed, contract, kernel)
+    installed, clients = setup["installed"], ends(clean, "queue")
+    seen = history(clean, qemu, installed, clients)
+    check_run("original", "queue", seen)
+
+    check_loader(extra, record, kernel)
+    found = differences(contract, read(extra, qemu))
+    require(found == [BINDING],
+            f"extra: expected only {BINDING}; found {'; '.join(found) or 'no differences'}")
+    refused, graph = {}, json.loads((extra / "capdl.json").read_text())
+    for name, check, inputs in (("generated", inspect, (graph, priorities)),
+                                ("installed", capture, (extra, qemu, priorities, elfs))):
+        try:
+            check(*inputs)
+        except Mismatch as exc:
+            refused[name] = str(exc)
+    require(refused == M5_REFUSALS, f"extra: the M5 checks said {refused}")
+    altered = altered_history(extra, qemu, installed, clients)
+    require(altered == {name: seen[name] for name in ("calls", "results")},
+            "extra: other calls or results than the clean image")
+
+    again = accept(restored, elfs, record, observed, contract, kernel)
+    repeated = history(restored, qemu, installed, clients)
+    require(again["installed"] == installed and repeated == seen,
+            "restored image behaves differently")
+
+    finish(directory, record, evidence, made, clean=setup, clean_history=seen,
+           extra=dict(differences=found, m5=refused, history=altered),
+           restored=again, restored_history=repeated)
+    for name in ("clean/loader.img", "extra/built.img", "extra/loader.img",
+                 "restored/loader.img"):
+        print(f"{name:19} {artifacts[name]}")
+    print(f"extra: loader byte {made['loader_edit']['offset']:#x} changed from 5 to 4")
+    print(f"extra: {found[0]}")
+    for name, text in refused.items():
+        print(f"extra: the M5 {name} check says '{text}', without the badge")
+    print("extra: same calls and queue results as clean")
+    print("restored: same image, rights, calls and queue results as clean")
+    print("PASS M6.5 the permission check names the unauthorised capability; acceptance OPEN")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m6", description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -290,7 +360,8 @@ def main():
     live = actions.add_parser("contract", help="compare the images of an M5.1 record")
     live.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
     for name, text in (("queue", "build and observe the job queue on the service"),
-                       ("fixtures", "run both applications with changed tables")):
+                       ("fixtures", "run both applications with changed tables"),
+                       ("binding", "add an unauthorised capability and require its name")):
         reuse = actions.add_parser(name, help=text)
         reuse.add_argument("--m40", type=Path, required=True, help="M4.0 evidence directory")
         reuse.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
@@ -303,6 +374,8 @@ def main():
         queue(args.m40.resolve(), args.record.resolve())
     elif args.action == "fixtures":
         fixtures(args.m40.resolve(), args.record.resolve())
+    elif args.action == "binding":
+        binding(args.m40.resolve(), args.record.resolve())
     else:
         compare(args.record.resolve())
 
