@@ -1,4 +1,4 @@
-"""Check the M5.1 read service's contract file and rebuild its ELF."""
+"""Check the M5.1 read service's contract file, rebuild its ELF and reuse it in a job queue."""
 
 import argparse
 from hashlib import sha256
@@ -12,7 +12,11 @@ import sys
 import tempfile
 
 from authority import M51, differences, loaded, read
-from policy import require
+from build import M50, build
+from history import VALUES, history
+from jobs import ANSWERS, REQUESTS, expected
+from observe import capture, inject_resume_failure
+from policy import inspect, require
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -29,9 +33,9 @@ EXPECTED = {
 
 
 def sources():
-    return M51["sources"]() | {str(path.relative_to(ROOT)): sha(path) for path in
-                               (HERE / "run.py", HERE / "authority.py",
-                                HERE / "test_authority.py", CONTRACT)}
+    paths = [CONTRACT, *HERE.glob("*.py"), *(HERE / "queue").glob("[!.]*"),
+             HERE.parent / "m5.1-values/observe.py", HERE.parent / "m5.2-adversarial/run.py"]
+    return M51["sources"]() | {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
 
 def check_identity(identity):
@@ -42,9 +46,9 @@ def check_identity(identity):
 
 def check():
     check_identity(json.loads(CONTRACT.read_text())["identity"])
-    subprocess.run([sys.executable, "-B", str(HERE / "test_authority.py"), "-v"],
-                   check=True, timeout=60)
-    print("PASS M6.1 contract names the pinned sources and service ELF; no image checked")
+    for test in ("test_authority.py", "test_jobs.py"):
+        subprocess.run([sys.executable, "-B", str(HERE / test), "-v"], check=True, timeout=60)
+    print("PASS M6 offline checks. The contract names the pinned sources and service ELF. No image checked.")
 
 
 def rebuild():
@@ -118,6 +122,106 @@ def compare(directory):
     print("PASS M6.1 contract matches the installed M5.1 rights; acceptance OPEN")
 
 
+def accept(directory, elfs, record, contract, kernel):
+    """Run the unmodified M5 checks and the contract comparison on one image."""
+    loader = (directory / "loader.img").read_bytes()
+    for address, _, _, code in loaded(directory / "service.elf")[1]:
+        at = loader.find(code)
+        require(at >= 0 and loader.find(code, at + 1) < 0,
+                f"service segment {address:#x} is not in the loader exactly once")
+    require(M50["kernel_payload"](kernel, loader)["sha256"] == record["kernel_payload"]["sha256"],
+            "loader holds another kernel")
+    graph = json.loads((directory / "capdl.json").read_text())
+    require(inspect(graph, M51["PRIORITIES"]) == record["generated"], "generated rights differ")
+    captured = capture(directory, record["m40"]["qemu"], M51["PRIORITIES"], elfs)
+    found = differences(contract, read(directory, record["m40"]["qemu"]))
+    require(not found, "; ".join(found))
+    return captured
+
+
+def check_history(seen, observed):
+    """Compare one run with the brief, the contract's answers and the M5.1 store."""
+    for role, requests in REQUESTS.items():
+        calls = [call for call in seen["calls"] if call["caller"] == role]
+        asked = [(VALUES["REQUEST_TAG"], tenant | key << 8) for tenant, key in requests]
+        require([call["request"] for call in calls] == asked, f"{role}: other requests")
+        replies = [call["reply"] for call in calls]
+        require(replies == [(VALUES["RESPONSE_TAG"], *answer) for answer in ANSWERS[role]],
+                f"{role}: other replies {replies}")
+        result = expected([reply[1:] for reply in replies])
+        require(seen["results"][role] == result,
+                f"{role}: QUEUE_RESULT is {seen['results'][role]}, expected {result}")
+    require(seen["trace_count"] == len(seen["calls"]), "service counted other calls")
+    require(sha256(bytes.fromhex(seen["store"])).hexdigest()
+            == observed["history"]["store_prefix_sha256"], "store differs from the M5.1 run")
+
+
+def queue(m40_path, directory):
+    before = sources()
+    contract = json.loads(CONTRACT.read_text())
+    service = contract["identity"]["service.elf"]
+    check_identity(contract["identity"])
+    record = json.loads((directory / "record.json").read_text())
+    check_record(directory, record, service)
+    m40 = runpy.run_path(str(HERE.parent / "m4.0-platform/run.py"))
+    require(M51["check_m40"](m40_path, m40) == record["m40"], "M5.1 used another M4.0 record")
+    observed = json.loads((directory / "observe.json").read_text())
+    require(observed["record_sha256"] == sha(directory / "record.json"),
+            "observations belong to another M5.1 record")
+    evidence_root = ROOT / ".evidence/m63-queue"
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    evidence = Path(tempfile.mkdtemp(dir=evidence_root))
+    print("Evidence", evidence.relative_to(ROOT))
+    tools, rustc = build(evidence, m40_path, m40, directory / "clean/service.elf")
+    require(all(record[name] == digest for name, digest in tools.items()),
+            "SDK or kernel differs from the M5.1 record")
+    artifacts = {str(path.relative_to(evidence)): sha(path)
+                 for path in sorted(evidence.rglob("*")) if path.is_file()}
+    require(artifacts["clean/service.elf"] == service
+            and artifacts["restored/loader.img"] == artifacts["clean/loader.img"],
+            "another service ELF, or the restored image differs")
+    (evidence / "record.json").write_text(json.dumps(dict(
+        sources=before, m40=record["m40"], m51_record_sha256=observed["record_sha256"],
+        tools=tools, rustc=rustc, artifacts=artifacts), indent=2) + "\n")
+
+    qemu, kernel = record["m40"]["qemu"], (evidence / "kernel.elf").read_bytes()
+    names = VALUES["ROLES"]
+    first = accept(directory / "clean", names, record, contract, kernel)
+    second = accept(evidence / "clean", names | {"A": "a.elf", "B": "b.elf"},
+                    record, contract, kernel)
+    installed = second["installed"]
+    require(first["installed"] == installed, "the two workloads have different installed rights")
+    require(json.loads(json.dumps(installed)) == observed["clean"]["installed"],
+            "installed rights differ from the M5.1 record")
+    failures = [inject_resume_failure(evidence / "clean", qemu, i, installed, M51["PRIORITIES"])
+                for i in range(4)]
+    clients = {}
+    for role, elf in (("A", "a.elf"), ("B", "b.elf")):
+        found = VALUES["symbols"](evidence / "clean" / elf, ("queue_done", "QUEUE_RESULT"))
+        clients[role] = found["queue_done"], found["QUEUE_RESULT"], 12
+    # Each history first requires its image to install the checked rights.
+    seen, again = (history(evidence / image, qemu, installed, clients)
+                   for image in ("clean", "restored"))
+    check_history(seen, observed)
+    require(again == seen, "restored image behaves differently")
+
+    check_record(directory, record, service)
+    require(sources() == before and all(sha(evidence / name) == digest
+                                        for name, digest in artifacts.items()),
+            "source or image changed during the run")
+    (evidence / "observe.json").write_text(json.dumps(dict(
+        record_sha256=sha(evidence / "record.json"), m51=first, queue=second,
+        resume_failures=failures, clean=seen, restored=again), indent=2) + "\n")
+    for name in ("a.elf", "b.elf", "service.elf", "loader.img", "capdl.json"):
+        print(f"{name:12} {artifacts['clean/' + name]}")
+    print("M5.1 and queue: same service bytes, generated rights and installed snapshot")
+    for call in seen["calls"]:
+        print(f"{call['caller']} asked {call['request'][1]:#x}, got {call['reply'][1:]}")
+    for role, words in seen["results"].items():
+        print(f"{role} QUEUE_RESULT {words}")
+    print("PASS M6.3 the queue uses the unchanged service with the same rights; acceptance OPEN")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m6", description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -125,11 +229,16 @@ def main():
     actions.add_parser("rebuild", help="rebuild the service from the pinned SDK and compiler")
     live = actions.add_parser("contract", help="compare the images of an M5.1 record")
     live.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
+    reuse = actions.add_parser("queue", help="build and observe the job queue on the service")
+    reuse.add_argument("--m40", type=Path, required=True, help="M4.0 evidence directory")
+    reuse.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
     args = parser.parse_args()
     if args.action == "check":
         check()
     elif args.action == "rebuild":
         rebuild()
+    elif args.action == "queue":
+        queue(args.m40.resolve(), args.record.resolve())
     else:
         compare(args.record.resolve())
 
