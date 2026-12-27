@@ -66,8 +66,8 @@ def follow(remote, children, ends):
 def history(directory, qemu_sha, baseline, clients, altered=False):
     """Boot an image and watch the service. Each client is its end address, array and length.
 
-    In the altered M6.5 image, A also holds B's call capability in slot 76. The M5 check
-    refuses it, so each thread's capabilities and mappings must otherwise equal the baseline.
+    In the altered M6.5 image, A also holds B's call capability in slot 76. The M5 installed
+    check refuses it, so entry_authority compares each thread with the baseline instead.
     """
     command = qemu_command(qemu_sha) + ["-icount", "shift=0,align=off,sleep=off"]
     client, guest = socket.socketpair()

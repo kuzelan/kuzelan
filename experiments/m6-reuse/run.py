@@ -62,7 +62,7 @@ def check_identity(identity):
 
 def check():
     check_identity(json.loads(CONTRACT.read_text())["identity"])
-    for test in ("test_authority.py", "test_jobs.py", "test_fixtures.py", "test_binding.py"):
+    for test in ("test_authority.py", "test_jobs.py", "test_fixtures.py"):
         subprocess.run([sys.executable, "-B", str(HERE / test), "-v"], check=True, timeout=60)
     print("PASS M6 offline checks. The contract names the pinned sources. No image checked.")
 

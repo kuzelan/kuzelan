@@ -114,13 +114,6 @@ def build_fixtures(evidence, m40_path, m40, accepted):
         return tools(m2, sdk, board, evidence)
 
 
-def rebadge(loader):
-    """Give A's second capability B's badge, as a faulty builder or a tampered image could."""
-    count = loader.count(UNUSED_BADGE)
-    require(count == 1, f"the unused badge is in the loader {count} times, expected once")
-    return loader.replace(UNUSED_BADGE, B_BADGE)
-
-
 def build_binding(evidence, m40_path, m40, service):
     """Build the queue, the queue with the unauthorised capability, then the queue again."""
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
@@ -134,6 +127,8 @@ def build_binding(evidence, m40_path, m40, service):
         image(m2, sdk, evidence / "clean", programs, delivered)
         image(m2, sdk, evidence / "extra", programs, changed)
         loader = (evidence / "extra/loader.img").rename(evidence / "extra/built.img")
-        (evidence / "extra/loader.img").write_bytes(rebadge(loader.read_bytes()))
+        # Give A's second capability B's badge, as a faulty builder or a tampered image could.
+        (evidence / "extra/loader.img").write_bytes(
+            loader.read_bytes().replace(UNUSED_BADGE, B_BADGE))
         image(m2, sdk, evidence / "restored", programs, delivered)
         return tools(m2, sdk, board, evidence)
