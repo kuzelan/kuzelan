@@ -8,7 +8,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
-**27 December 2026 · M6.3 candidate at `76e9ff6`, based on `efe8066`.** A developer who saw only
+**27 December 2026 · M6.3 candidate at `5956db0`, based on `efe8066`.** A developer who saw only
 a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
 built around the service contract wrote a job queue. The new
 `./kuzelan m6 queue` builds it on the unchanged service file. The unmodified M5
