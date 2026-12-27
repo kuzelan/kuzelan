@@ -96,3 +96,22 @@ The table is compiled into the service. The command makes two copies of the acce
 A's claim to B must be denied every time, with the same reply. Results go to a new private directory under `.evidence/m64-fixtures/`. Its `record.json` lists every digest.
 
 A pass covers these tables under one schedule. It does not test response time or a queue whose own limit is denied. See the [verification record](../../docs/verification/M6.4.md).
+
+## M6.5 · Add an unauthorised right
+
+Can the permission check find a wrong connection that every ordinary read misses? This uses the same two records and prerequisites as M6.3:
+
+```sh
+env -u PYTHONPATH ./kuzelan m6 binding --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH
+```
+
+The command builds the job queue, an altered copy and the job queue again. In the altered copy A holds a second call capability with B's badge. The pinned image builder refuses to make this, so the command adds a channel with an unused number and then changes one byte of the boot image.
+
+| Image | Expected result |
+| --- | --- |
+| Clean and restored | No difference, and the same calls and results |
+| Altered | The same calls and results as the clean image. The check names A, slot 76, the service, B's badge and the rights, and nothing else. |
+
+Results go to a new private directory under `.evidence/m65-binding/`.
+
+A pass covers this one added capability. See the [verification record](../../docs/verification/M6.5.md).
