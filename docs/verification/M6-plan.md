@@ -85,7 +85,7 @@ The reply row was corrected after the M6.3 run. It first said that overlapping c
 
 The milestone also asks for a change of transport where both layouts exist. The M4 virtual-machine layout exists, but its clients do not issue calls. The host debugger carries each request, and the service there is a different binary. The replies also conflict: in [M4](../../experiments/m4.2-enforcement/ingress.rs) the word 2 means Missing, and here status 2 means Value. The job queue binary cannot stay fixed across the two.
 
-M6.1–M6.5 are assessed on the shared kernel only. The cross-layout run is open, and accepting M6 as a whole needs the lead's decision on it.
+M6.1–M6.5 are assessed on the shared kernel only. On 27 December 2026 the lead deferred the cross-layout run, so M6 can be accepted without it. M6 therefore makes no claim that the service behaves the same on the virtual-machine layout. A later run would first need clients that can call between virtual machines, and an adapter with one set of reply codes. [M7](../milestones/M7.md) already asks for one request history to be repeated on both layouts where they are available.
 
 ## Retained M5 limits
 

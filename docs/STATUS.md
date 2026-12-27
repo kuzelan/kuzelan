@@ -17,7 +17,8 @@ does not protect against a wrong binding. The original image was built again and
 matched. The altered image is an edited file, because the pinned builder refuses
 this fault. The kernel, initialiser, monitor and debugger remain trusted.
 [M6.1–M6.5](milestones/M6.md#progress) now have candidate records. Next the lead
-reviews them and decides on the [two-layout run](verification/M6-plan.md#two-layouts).
+reviews them. The [two-layout run](verification/M6-plan.md#two-layouts) is deferred, so
+M6 covers the shared kernel only.
 After fresh M4.0 and M5.1 records, run
 `env -u PYTHONPATH ./kuzelan m6 binding --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
 
