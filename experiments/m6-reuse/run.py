@@ -1,19 +1,26 @@
-"""Compare the M5.1 read service's contract file with its sources and installed rights."""
+"""Check the M5.1 read service's contract file and rebuild its ELF."""
 
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
+import platform
+import runpy
+import struct
 import subprocess
 import sys
 import tempfile
 
-from authority import M51, differences, read
+from authority import M51, differences, loaded, read
 from policy import require
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
+# SHA-256 of the service's entry point, then each segment's address, flags,
+# memory size, length and bytes. The linker's name in the file varies by host.
+LOADED = "1621185ee3bf2e8d16ddb4aa416ddd21589f67956dafa871a5437cfc920c78d4"
 EXPECTED = {
     "clean": [],
     "notify": ["A slot 11: unlisted notification to service, badge 0x8, rights send"],
@@ -39,6 +46,42 @@ def check():
     subprocess.run([sys.executable, "-B", str(HERE / "test_authority.py"), "-v"],
                    check=True, timeout=60)
     print("PASS M6.1 contract names the pinned sources and service ELF; no image checked")
+
+
+def rebuild():
+    identity = json.loads(CONTRACT.read_text())["identity"]
+    check_identity(identity)
+    m2 = runpy.run_path(str(M51["M2"] / "run.py"))
+    rust = runpy.run_path(str(HERE.parent / "m5.2-adversarial/run.py"))["rust"]
+    host = platform.system(), platform.machine()
+    require(host in m2["HOSTS"], f"unsupported host {host}")
+    archive = m2["ARCHIVE"]
+    require(archive.is_file() and sha(archive) == m2["HOSTS"][host][2],
+            "missing or changed SDK, run ./kuzelan m2 setup")
+    rustc = dict(line.split(": ", 1) for line in m2["run"]("rustc", "-vV").splitlines()[1:])
+    with tempfile.TemporaryDirectory(prefix="kuzelan-") as tmp:
+        work, elf = Path(tmp), Path(tmp) / "service.elf"
+        release = work / m2["SDK"] / "board" / m2["BOARD"] / "release"
+        m2["run"]("tar", "-xzf", archive, "-C", work, f"{release.relative_to(work)}/lib")
+        rust(m2, release, M51["HERE"] / "service.rs", elf)
+        entry, segments = loaded(elf)
+        code = struct.pack("<Q", entry) + b"".join(
+            struct.pack("<4Q", *segment[:3], len(segment[3])) + segment[3] for segment in segments)
+        rows = {"host": " ".join(host), "rustc": rustc["release"],
+                "rustc commit": rustc["commit-hash"], "rustc host": rustc["host"],
+                "LLVM": rustc["LLVM version"], "SDK archive": sha(archive)}
+        rows |= {path.name: sha(path) for path in (
+            release / "lib/libmicrokit.a", release / "lib/microkit.ld",
+            M51["HERE"] / "service.rs", M51["M1_CORE"], elf)}
+        rows["loaded bytes"] = sha256(code).hexdigest()
+    for name, value in rows.items():
+        print(f"{name:13} {value}")
+    require(rows["loaded bytes"] == LOADED, "rebuilt service has other loaded bytes")
+    if rows["service.elf"] != identity["service.elf"]:
+        require(host != ("Darwin", "arm64"), "rebuilt service.elf is not the pinned file")
+        print("service.elf differs from the pinned file. Only its loaded bytes match.")
+    print("PASS M6.2 rebuilt the pinned loaded bytes of the service from source; "
+          "the proof still covers only read")
 
 
 def check_record(directory, record, service):
@@ -81,11 +124,14 @@ def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m6", description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("check", help="check the contract's digests and run the unit tests")
+    actions.add_parser("rebuild", help="rebuild the service from the pinned SDK and compiler")
     live = actions.add_parser("contract", help="compare the images of an M5.1 record")
     live.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
     args = parser.parse_args()
     if args.action == "check":
         check()
+    elif args.action == "rebuild":
+        rebuild()
     else:
         compare(args.record.resolve())
 

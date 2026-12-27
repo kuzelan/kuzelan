@@ -34,3 +34,22 @@ It boots four images from the M5.1 record and stops each one before any componen
 Any other difference, a failed boot or a changed input fails the run. Results go to a new private directory under `.evidence/m61-contract/`.
 
 A pass means the installed rights match the file at that one stop. It does not show that the prose contract is complete, and it does not prove the service, the kernel or the debugger that reads the memory. See the [verification record](../../docs/verification/M6.1.md).
+
+## M6.2 · Rebuild the service
+
+Can someone else build the same service from source? From an empty checkout, with network access for the first two commands:
+
+```sh
+./kuzelan m1 setup
+./kuzelan m2 setup
+./kuzelan m6 rebuild
+./kuzelan m1 all
+```
+
+`m2 setup` also requires the pinned QEMU version, although the rebuild does not use it.
+
+`rebuild` prints the compiler, SDK and source digests, compiles the service and compares its loaded bytes with the pinned service. On Apple Silicon the whole file must match too. On Linux the file differs by one linker label that is never loaded.
+
+`m1 all` replays the proof of `read`. It then swaps the two tenants' rows in a copy and requires the proof to fail.
+
+A pass shows that this source produces the tested bytes. It does not show that the compiler is correct, and the proof still covers only `read`. See the [verification record](../../docs/verification/M6.2.md).
