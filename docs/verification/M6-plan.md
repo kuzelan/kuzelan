@@ -33,7 +33,7 @@ The baseline is the accepted [M5.1 image](M5.1.md) on upstream seL4 `8ba0f98` wi
 | M6.2 | A reviewer starting from an empty tool cache rebuilds the service ELF, replays the M1 proof and its row-swap control, and records every difference. | A different ELF digest, a passing proof on the swapped row, or an input the instructions did not name |
 | M6.3 | A developer working only from the [listed package](#what-the-independent-developer-receives) writes the job queue. Both images contain every loaded byte of the same service ELF. The unmodified M5 checks and the permission file accept both. | A needed service change, a client that repeats the M5 client, an excess right, or a premise in the table below left without an answer |
 | M6.4 | Both images run the same fixtures. A0 is 11, B0 is 22 and A2 is Missing. Setting A0 to zero changes only A0, and the job queue then admits no jobs. A's claim to B is denied with B0 present and absent, with identical replies. The original fixture is repeated. | Any other result, a denial that depends on B0, or a job queue that treats Missing, Denied and Value(0) alike |
-| M6.5 | The job-queue image gains one unauthorised call capability with the service ELF unchanged. The permission check names its holder, slot, object and rights. The clean image is rebuilt and repeated. | An accepted image, a rejection for another reason, or a digest mismatch presented as detection |
+| M6.5 | The job-queue image gains one unauthorised call capability with the service ELF unchanged. The permission check names its holder, slot, object, badge and rights. The clean image is rebuilt and repeated. | An accepted image, a badge other than B's, a rejection for another reason, or a digest mismatch presented as detection |
 
 A failed boot, missing sample or changed input leaves a gate unknown. It never counts as a denial.
 
@@ -57,7 +57,7 @@ A separate automated session does this work. It has not seen the M5 clients.
 | --- | --- |
 | The contract, permission file, permission-contract decision, grant policy and fixture values | The M5 client sources and system description |
 | `service.elf`, the SDK with the restricted kernel, and the build recipe | `service.rs`, because reading it would hide gaps in the contract |
-| The M1 and M5 acceptance records as text | The observers, policy checks, this plan and the specification review |
+| The [M1 milestone](../milestones/M1.md) and [M5 acceptance assessment](M5-acceptance-assessment.md) as text, without the pages they link to | The observers, policy checks, this plan and the specification review |
 | A short description of the job queue, including its result array and the deliberate claim to B | |
 
 The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open.

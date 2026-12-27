@@ -1,10 +1,7 @@
 {
-  "version": 1,
   "component": "M5.1 read service",
   "target": "Microkit 2.4.0 release, qemu_virt_aarch64, one vCPU, restricted seL4 8ba0f98",
   "scope": "Invocable capability slots of A, B and the service, and mappings of the store page",
-  "unlisted": "deny",
-  "incomplete": "unknown",
   "identity": {
     "service.elf": "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28",
     "experiments/m5.1-read/service.rs": "c0aaa2ea20f0f5aa27cf50187e81774e7f77482de3beffed1bacdc848a233ef1",

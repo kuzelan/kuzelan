@@ -22,12 +22,18 @@ Sources were read on 27 December 2026. "None found" is the result of a targeted 
 | --- | --- | --- | --- | --- |
 | Kuzelan M5 read service | Yes, from the kernel badge | Yes | [`read` source](../verification/M1.md), in Verus | Observed in M5 |
 | [INSPECTA models](https://github.com/loonwerks/INSPECTA-models/tree/aa5e1c42f08e11df31e398937fa1d72150013f21) | None found | None found | Component source, in Verus. Port access is trusted. | Uses 2.3 SDKs and shared-memory ports. No protected calls found. |
-| [sDDF](https://github.com/au-ts/sddf) and [LionsOS](https://github.com/au-ts/lionsos) | Yes in the I2C virtualiser, by channel | No. The call returns success or failure. | SPIN models of signalling and one driver's source, according to their authors | sDDF yes |
+| [sDDF](https://github.com/au-ts/sddf) and [LionsOS](https://github.com/au-ts/lionsos) | Yes in the I2C virtualiser, by channel | No. The call returns success or failure. | [SPIN models](https://arxiv.org/abs/2501.06234) of signalling and one driver's source, according to their authors | sDDF yes |
 | [CAmkES](https://trustworthy.systems/publications/nicta_full_text/8497.pdf) | Connector authority | No | RPC stubs and capDL refinement in Isabelle, for AArch32 | No |
 | [Verus IronKV](https://github.com/verus-lang/verified-ironkv) | None found | Yes | Host program source. Its README excludes the distributed-system proof. | Needs a port from .NET |
 | [CapybaraKV](https://github.com/microsoft/verified-storage) | No | Value or an error | Crash consistency and corruption detection, in Verus | Needs a port |
 
 The [November 2026 seL4 agent study](https://arxiv.org/abs/2611.38113) also limits which domain can call which tool through capabilities. We did not find published source to reuse.
+
+Three things the table leaves out:
+
+- **Fit.** The columns come from the M6 question, so they favour a small read service. The other rows are frameworks or stores built for larger jobs.
+- **Trust.** The M5 service's request parser, grant table, message path, compiler, image builder and kernel build are trusted, not proved.
+- **Licence and upkeep.** INSPECTA is BSD-3-Clause. sDDF, LionsOS and CAmkES use BSD-2-Clause, with some files under other licences. IronKV and CapybaraKV are MIT. This repository is BSD-2-Clause. All six projects were updated between 30 November and 25 December 2026. We would maintain the M5 service ourselves, and would also have to maintain an adapter for any of the others.
 
 ## Decision
 

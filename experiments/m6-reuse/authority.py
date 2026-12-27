@@ -53,6 +53,9 @@ def decode(remote):
         if role != "monitor":  # The monitor's root is its leaf.
             require(set(leaf) == {0} and leaf[0]["type"] == "cnode",
                     f"{role}: unexpected root CNode")
+            shape = [(node["guard"], node["guard_bits"], node["radix"])
+                     for node in (roots[0], leaf[0])]
+            require(shape == [(0, 0, 6), (0, 49, 9)], f"{role}: slot numbers resolve differently")
             leaf = walker.slots(leaf[0]["pa"], 1 << leaf[0]["radix"])
             names["notification", pointer(fields[5], 64)] = role
             names["vspace", roots[1]["pa"]] = role

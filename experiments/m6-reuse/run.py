@@ -14,6 +14,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
+IDENTITY = {"service.elf", "experiments/m5.1-read/service.rs",
+            "experiments/m1-verified-read/src/core.rs"}
 EXPECTED = {
     "clean": [],
     "notify": ["A slot 11: unlisted notification to service, badge 0x8, rights send"],
@@ -29,6 +31,7 @@ def sources():
 
 
 def check_identity(identity):
+    require(set(identity) == IDENTITY, "contract identity has missing or extra entries")
     for name, digest in identity.items():
         pinned = M51["PINS"][name] if name == "service.elf" else sha(ROOT / name)
         require(pinned == digest, f"contract names another {name}")
@@ -74,7 +77,7 @@ def compare(directory):
                   qemu_sha256=record["m40"]["qemu"], images=images)
     (evidence / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Evidence", evidence.relative_to(ROOT))
-    print("PASS M6.1 contract matches the installed M5.1 rights; acceptance OPEN")
+    print("PASS M6.1 permission file matches the installed M5.1 rights; acceptance OPEN")
 
 
 def main():

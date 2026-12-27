@@ -34,7 +34,7 @@ The reply to a denied request never says why, and it is the same whether or not 
 | Runtime | Microkit 2.4.0, `qemu_virt_aarch64`, release configuration, on the [restricted seL4 kernel](../verification/M4.0.md) |
 | Compiler | Rust 1.100.1 for `aarch64-unknown-none-softfloat` |
 
-Any other service ELF is a different component, even if its source looks the same.
+Any other service ELF is a different component, even if its source looks the same. The image builder copies every byte of the file. It also writes the protection domain's name, `service`, into memory that the file leaves as zero.
 
 ## Calling it
 
@@ -52,9 +52,9 @@ The kernel tells the service which channel was used, and that alone decides who 
 | A | 3 | 0 and 2 | Key 0 is 11, key 1 is 111, key 2 is empty |
 | B | 4 | 0 | Key 0 is 22, key 1 is 222, key 2 is empty |
 
-Every other combination of caller, tenant and key is Denied. So is a request with the wrong label, the wrong length or a non-zero high bit.
+Every other combination of caller, tenant and key is Denied. So is a call on any other channel, and a request with the wrong label, the wrong length or a non-zero high bit.
 
-- **Do not attach capabilities.** Without the Grant right, the kernel drops one that resolves and handles the request normally. If the slot number does not resolve, the kernel faults the caller. The request never arrives and the caller does not run again.
+- **Do not attach capabilities.** Without the Grant right, the kernel drops one that resolves and handles the request normally. If the slot number does not resolve, the kernel faults the caller. The request never arrives and the caller does not run again. The kernel clears the tag bits that describe attached capabilities before delivery, so the service [does not deny a request](../verification/M5.2.md) for having them set.
 - **Use a call, not a send.** The service processes a plain send and spends time on it, but the answer is lost.
 
 ## Limits
@@ -63,6 +63,8 @@ Every other combination of caller, tenant and key is Denied. So is a request wit
 - One request at a time per caller. The kernel queues a second caller while the first is served.
 - A call blocks with no timeout. If the service faults or never runs, the caller stays blocked. The monitor does not reply for it.
 - Both callers share the service's budget of 1,000 µs in every 10,000 µs. One caller's requests can delay the other. No bound is established for that.
+- Microkit allows a call only to a component with a strictly higher priority, so the service must outrank its callers.
+- All three components run with `fpu="false"`. A client's first floating-point or SIMD instruction [stops it for good](../verification/M5.3-fp-completion.md). The restricted kernel also traps direct [cache and timer](../verification/M5.3-direct.md) instructions.
 - A read is a snapshot. It reserves nothing and is not a lease, a counter or a claim on work.
 - The service records its first 16 delivered messages for the test observer, including denials. It serves later messages without a record.
 
@@ -80,11 +82,14 @@ The initialiser keeps writable aliases of the child images after startup. It, th
 
 ## What the evidence covers
 
+Only **Proved** and **Tested** are results under the [claim labels](../verification/README.md#how-to-classify-a-claim). The other rows say how far a statement has been looked at.
+
 | Evidence | Covers |
 | --- | --- |
 | **Proved** in Verus | The function `read` in `core.rs` returns the [M1 policy](../milestones/M1.md#contract) result for every table, context and request. This is a source proof. It does not cover the ELF. |
 | **Tested** in M5 on this ELF | A0, B0 and A2. Eight denials sent by A. The kernel dropping offered capabilities that resolve. |
 | **Tested** in M5 on rebuilt variants | A2 holding [zero and the largest `u32`](../verification/M5.1-values.md). [Four denials](../verification/M5.2.md) with A's grant removed or changed. Each ELF differs from this one in a table row or a grant, so these runs do not test this binary. |
+| **Tested** in [M6.1](../verification/M6.1.md) on this ELF | The capability slots of A, B and the service, and which components map the store page, before any of them runs. |
 | **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. These were review probes, not acceptance runs. |
 | **Read in source only** | Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
 | **Unverified** | Response time. A caller flooding the service. A service fault with a caller blocked. Cancellation during a call. The compiler, IPC path and kernel as an implementation of any of this. |
@@ -100,7 +105,7 @@ The proof is only useful if its inputs are right. The [M1 assumption map](../ver
 5. Bound the value yourself. Any `u32` can arrive, including 4,294,967,295.
 6. Have the final image inspected. A correct read does not show that the permissions are correct.
 
-The current permission check accepts a narrow range of clients. These are limits of the check, not of the service.
+The current permission check accepts a narrow range of clients. Apart from the [order of the priorities](#limits), these are limits of the check, not of the service.
 
 | Property | Required |
 | --- | --- |
