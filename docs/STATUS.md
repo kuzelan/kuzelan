@@ -22,17 +22,17 @@ M6 covers the shared kernel only.
 After fresh M4.0 and M5.1 records, run
 `env -u PYTHONPATH ./kuzelan m6 binding --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
 
-**27 December 2026 · M6.4 candidate based on `16c587b`.** The new
+**27 December 2026 · M6.4 candidate at `2217a13`, based on `15978a9`.** The new
 `./kuzelan m6 fixtures` runs both applications on [three tables](verification/M6.4.md).
 Setting A0 to zero or removing B0 changed only that cell. A's claim to B got the
 same denial with B0 present and absent. The original images were built again and
 matched. The changed services are copies of the accepted file with one instruction
 replaced. These tables do not reach every rule of the queue, and the record lists
 the gaps. The kernel, initialiser, monitor, image builder and debugger remain
-trusted. M6.5 is open. Next give the queue one unauthorised right and require the
-permission check to name it.
+trusted. M6.5 is open. Next, after fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 fixtures --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
 
-**27 December 2026 · M6.3 candidate based on `63aabff`.** A developer who saw only
+**27 December 2026 · M6.3 candidate at `5956db0`, based on `efe8066`.** A developer who saw only
 a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
 built around the service contract wrote a job queue. The new
 `./kuzelan m6 queue` builds it on the unchanged service file. The unmodified M5
@@ -40,20 +40,23 @@ checks accept the image, and its [installed rights](verification/M6.3.md) equal
 those of the M5.1 image. The queue made four expected reads, including a denied
 claim to the other tenant. This is a tested result for one schedule. The gate
 does not check overlapping calls, and the M5 startup failure campaign is not
-carried over. The kernel,
-initialiser, monitor, image builder and debugger remain trusted. The developer was a
+carried over. A [second review](verification/M6.3.md#second-review) corrected how the record
+compares the two applications. The kernel, initialiser, monitor, image builder and debugger remain trusted. The developer was a
 separate automated session. The lead decided that this is independent enough for
-this milestone. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.
+this milestone. M6.4 and M6.5 are open. Next, after fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 queue --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
 
-**27 December 2026 · M6.2 candidate based on `aa3583e`.** The new
-`./kuzelan m6 rebuild` compiled the M5 read service from source on two hosts. The
-pinned Apple Silicon host reproduced the exact file. Linux reproduced every
-[loaded byte](verification/M6.2.md) in a file with another digest, because its
-linker writes a different label. Each host now has one pinned file. The [plan](verification/M6-plan.md#change-to-the-m62-gate)
-records that this changed the gate after the result was known. The M1 proof and its
-row-swap control were replayed. The compiler, linker, Microkit library and the
-adapter around `read` remain trusted. M6.3–M6.5 are open. Next run
-`./kuzelan m6 rebuild` and `./kuzelan m1 all` after M1 and M2 setup.
+**27 December 2026 · M6.2 candidate at `ca37ebf`, based on `4f65c4e`.** `./kuzelan m6 rebuild`
+compiles the M5 read service from source. The pinned Apple Silicon host reproduced
+the exact file. An emulated Linux container on the same Mac and a hosted Linux machine
+reproduced every [loaded byte](verification/M6.2.md) in a file with another digest,
+because the Linux linker writes a different label. macOS and Linux each have one pinned file. The
+[plan](verification/M6-plan.md#change-to-the-m62-gate) records that this changed the
+gate after the result was known. A [second review](verification/M6.2.md#second-review)
+found that the command printed the loaded-bytes digest without requiring it. It now
+requires it on macOS and Linux. The M1 proof and its row-swap control were replayed. The compiler,
+linker, Microkit library and the adapter around `read` remain trusted. M6.3–M6.5 are
+open. Next run `./kuzelan m6 rebuild` and `./kuzelan m1 all` after M1 and M2 setup.
 
 **27 December 2026 · M6.1 candidate based on `63a4219`.** M6 asks whether another
 application can reuse the M5 read service unchanged. The [service contract](architecture/read-service.md)

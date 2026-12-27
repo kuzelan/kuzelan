@@ -24,7 +24,9 @@ CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
 IDENTITY = {"service.elf", "experiments/m5.1-read/service.rs",
             "experiments/m1-verified-read/src/core.rs", "experiments/m1-verified-read/src/demo.rs"}
-# The Linux linker writes another label into the file. The loaded bytes are the same.
+# The service's entry point and loaded segments, the same on every host.
+LOADED = "1621185ee3bf2e8d16ddb4aa416ddd21589f67956dafa871a5437cfc920c78d4"
+# The Linux linker writes another label into the file.
 LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
 ROLES = VALUES["ROLES"]
 PROGRAMS = {"read": ROLES, "claim": ROLES, "queue": ROLES | {"A": "a.elf", "B": "b.elf"}}
@@ -91,8 +93,10 @@ def rebuild():
             release / "lib/libmicrokit.a", release / "lib/microkit.ld",
             M51["HERE"] / "service.rs", M51["M1_CORE"], M51["M1_CORE"].with_name("demo.rs"), elf)}
         rows["loaded bytes"] = sha256(code).hexdigest()
+    check_identity(identity)
     for name, value in rows.items():
         print(f"{name:13} {value}")
+    require(rows["loaded bytes"] == LOADED, "rebuilt service has other loaded bytes")
     pinned = identity["service.elf"] if host[0] == "Darwin" else LINUX_SERVICE
     require(rows["service.elf"] == pinned, "rebuilt service.elf is not the pinned file")
     print("PASS M6.2 rebuilt the pinned service file for this host from source; "
@@ -181,12 +185,13 @@ def accept(directory, elfs, record, observed, contract, kernel):
     """Run the unmodified M5 checks and the contract comparison on one image."""
     check_loader(directory, record, kernel)
     graph = json.loads((directory / "capdl.json").read_text())
-    require(inspect(graph, M51["PRIORITIES"]) == record["generated"], "generated rights differ")
+    require(inspect(graph, M51["PRIORITIES"]) == record["generated"],
+            "generated snapshot differs from the M5.1 record")
     captured = capture(directory, record["m40"]["qemu"], M51["PRIORITIES"], elfs)
     found = differences(contract, read(directory, record["m40"]["qemu"]))
     require(not found, "; ".join(found))
     require(json.loads(json.dumps(captured["installed"])) == observed["clean"]["installed"],
-            "installed rights differ from the M5.1 record")
+            "installed snapshot differs from the M5.1 record")
     return captured
 
 
@@ -221,8 +226,8 @@ def queue(m40_path, directory):
     made = save(evidence, before, record, observed, tools, rustc)
     artifacts = made["artifacts"]
     require(artifacts["clean/service.elf"] == contract["identity"]["service.elf"]
-            and artifacts["restored/loader.img"] == artifacts["clean/loader.img"],
-            "another service ELF, or the restored image differs")
+            and artifacts["repeat/loader.img"] == artifacts["clean/loader.img"],
+            "another service ELF, or the repeated build differs")
 
     qemu, kernel = record["m40"]["qemu"], (evidence / "kernel.elf").read_bytes()
     # Both must have the installed rights in the M5.1 record.
@@ -234,14 +239,14 @@ def queue(m40_path, directory):
     clients = ends(evidence / "clean", "queue")
     # Each history first requires its image to install the checked rights.
     seen, again = (history(evidence / image, qemu, installed, clients)
-                   for image in ("clean", "restored"))
+                   for image in ("clean", "repeat"))
     check_run("original", "queue", seen)
     require(sha256(bytes.fromhex(seen["store"])).hexdigest()
             == observed["history"]["store_prefix_sha256"], "store differs from the M5.1 run")
-    require(again == seen, "restored image behaves differently")
+    require(again == seen, "repeated build behaves differently")
 
     finish(directory, record, evidence, made, m51=first, queue=second,
-           resume_failures=failures, clean=seen, restored=again)
+           resume_failures=failures, clean=seen, repeat=again)
     for name in ("a.elf", "b.elf", "service.elf", "loader.img", "capdl.json"):
         print(f"{name:12} {artifacts['clean/' + name]}")
     print("M5.1 and queue: same service bytes, generated rights and installed snapshot")
@@ -292,7 +297,7 @@ def fixtures(m40_path, directory):
                 for workload in REQUESTS), "the repeated original fixture differs")
 
     finish(directory, record, evidence, made, setups=setups, histories=seen)
-    print("PASS M6.4 only the changed cell differs and A's denial does not depend on B0; "
+    print("PASS M6.4 only the changed cell differs and A's denial is the same without B0; "
           "acceptance OPEN")
 
 

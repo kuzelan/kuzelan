@@ -28,9 +28,6 @@ ANSWERS = {
     "b0_absent": ORIGINAL | {("B", 1, 0): (MISSING, 0)},
     "repeated": ORIGINAL,
 }
-# The queue's mode and admitted jobs for A and B, from its brief.
-ADMITTED = {"original": [(1, 11), (1, 22)], "a0_zero": [(2, 0), (1, 22)],
-            "b0_absent": [(1, 11), (3, 4)], "repeated": [(1, 11), (1, 22)]}
 # Store is [[Option<u32>; 3]; 2], tenant then key. Each cell is a tag word, 1 if present,
 # then the value word. The absent B0 keeps its old value behind an empty tag.
 CELLS = [(1, 11), (1, 111), (0, 0), (1, 22), (1, 222), (0, 0)]
@@ -77,8 +74,5 @@ def check_run(fixture, workload, seen):
     for role, words in recorded(workload, answers).items():
         require(seen["results"][role] == words,
                 f"{role}: recorded {seen['results'][role]}, expected {words}")
-    if workload == "queue":
-        found = [seen["results"][role][3:5] for role in "AB"]
-        require(found == ADMITTED[fixture], f"other modes or admitted jobs {found}")
     store = b"".join(struct.pack("<II", *cell) for cell in TABLES[fixture]).hex()
     require(seen["store"] == store, f"store is {seen['store']}, expected {store}")
