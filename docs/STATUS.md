@@ -9,12 +9,14 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 # Project status
 
 **27 December 2026 · M6.3 candidate based on `63aabff`.** A developer who saw only
-the [service contract](architecture/read-service.md) wrote a job queue. The new
+a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
+built around the service contract wrote a job queue. The new
 `./kuzelan m6 queue` builds it on the unchanged service file. The unmodified M5
 checks accept the image, and its [installed rights](verification/M6.3.md) equal
 those of the M5.1 image. The queue made four expected reads, including a denied
-claim to the other tenant. This is a tested result for one schedule. Overlapping
-calls and the M5 startup failure campaign are withheld for this image. The kernel,
+claim to the other tenant. This is a tested result for one schedule. The gate
+does not check overlapping calls, and the M5 startup failure campaign is not
+carried over. The kernel,
 initialiser, monitor, image builder and debugger remain trusted. The developer was a
 separate automated session, so the lead must decide whether that is independent
 enough. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.

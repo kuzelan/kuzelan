@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from authority import M51, differences, loaded, read
-from build import M50, build
+from build import M50, build, rust
 from history import VALUES, history
 from jobs import ANSWERS, REQUESTS, expected
 from observe import capture, inject_resume_failure
@@ -55,7 +55,6 @@ def rebuild():
     identity = json.loads(CONTRACT.read_text())["identity"]
     check_identity(identity)
     m2 = runpy.run_path(str(M51["M2"] / "run.py"))
-    rust = runpy.run_path(str(HERE.parent / "m5.2-adversarial/run.py"))["rust"]
     host = platform.system(), platform.machine()
     require(host in m2["HOSTS"], f"unsupported host {host}")
     archive = m2["ARCHIVE"]

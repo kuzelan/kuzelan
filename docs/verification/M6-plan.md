@@ -76,7 +76,7 @@ The M1 proof needs these six premises. The [M5 map](M5-plan.md#m1-assumptions-on
 | Optional one-key grant | Compiled into the same service bytes. Confirm those bytes in the image. |
 | Table ownership and no writes during a read | Read the mappings again. Same service bytes. Setup authority stays trusted. |
 | Only two untrusted request bytes | Same service bytes. A malformed request from the new client is not part of the gate. |
-| Reply to the current caller | Observe each reply on the new image. Overlapping calls are not repeated, so that part is withheld. |
+| Reply to the current caller | Observe each reply on the new image. The observer does not record overlap, so that part is withheld. |
 | Sequential read result | Same `read` source. Compare compiled results with the fixtures. |
 
 ## Two layouts
