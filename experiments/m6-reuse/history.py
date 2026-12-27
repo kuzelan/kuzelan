@@ -63,8 +63,12 @@ def follow(remote, children, ends):
     raise Mismatch(f"{sorted(waiting)} did not finish within {STOPS} stops")
 
 
-def history(directory, qemu_sha, baseline, clients):
-    """Boot an image and watch the service. Each client is its end address, array and length."""
+def history(directory, qemu_sha, baseline, clients, altered=False):
+    """Boot an image and watch the service. Each client is its end address, array and length.
+
+    In the altered M6.5 image, A also holds B's call capability in slot 76. The M5 check
+    refuses it, so each thread's capabilities and mappings must otherwise equal the baseline.
+    """
     command = qemu_command(qemu_sha) + ["-icount", "shift=0,align=off,sleep=off"]
     client, guest = socket.socketpair()
     with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
@@ -75,8 +79,14 @@ def history(directory, qemu_sha, baseline, clients):
             remote.deadline = time.monotonic() + 90
             remote.stop("?")
             breakpoint(remote, START_THREADS)
-            snapshot = installed(remote, priorities=M51["PRIORITIES"])
-            require(snapshot == baseline, "installed rights differ from the checked snapshot")
+            if altered:
+                snapshot = copy.deepcopy(baseline)
+                snapshot["children"]["A"]["leaf"][76] = baseline["children"]["B"]["leaf"][75]
+                for role in snapshot["children"]:
+                    entry_authority(remote, snapshot, role)
+            else:
+                snapshot = installed(remote, priorities=M51["PRIORITIES"])
+                require(snapshot == baseline, "installed rights differ from the checked snapshot")
             calls = follow(remote, snapshot["children"],
                            {role: end for role, (end, _, _) in clients.items()})
             remote.ok("Qqemu.PhyMemMode:1")
@@ -89,36 +99,5 @@ def history(directory, qemu_sha, baseline, clients):
                          for role, (_, array, words) in clients.items()},
                 trace_count=memory.words(frame(snapshot, "service", TRACE_COUNT))[0],
                 store=store[:TABLE].hex())
-        finally:
-            vm.kill()
-
-
-def altered_history(directory, qemu_sha, clean, clients):
-    """Watch the M6.5 image, in which A also holds B's call capability in slot 76.
-
-    The M5 check refuses it. Each thread's capabilities and mappings must otherwise equal
-    the clean snapshot, which then gives the addresses to watch.
-    """
-    expected = copy.deepcopy(clean)
-    expected["children"]["A"]["leaf"][76] = expected["children"]["B"]["leaf"][75]
-    command = qemu_command(qemu_sha) + ["-icount", "shift=0,align=off,sleep=off"]
-    client, guest = socket.socketpair()
-    with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
-                                         stdout=guest, stderr=subprocess.PIPE) as vm:
-        guest.close()
-        try:
-            remote = Remote(client)
-            remote.deadline = time.monotonic() + 90
-            remote.stop("?")
-            breakpoint(remote, START_THREADS)
-            for role in expected["children"]:
-                entry_authority(remote, expected, role)
-            calls = follow(remote, expected["children"],
-                           {role: end for role, (end, _, _) in clients.items()})
-            remote.ok("Qqemu.PhyMemMode:1")
-            memory = Walker(remote.read)
-            return dict(calls=calls, results={
-                role: memory.words(frame(expected, role, array), words)
-                for role, (_, array, words) in clients.items()})
         finally:
             vm.kill()

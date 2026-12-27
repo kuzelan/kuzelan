@@ -41,7 +41,7 @@ Any other service ELF is a different component, even if its source looks the sam
 
 Make a protected procedure call on your channel to the service. The words below are message registers 0 and 1. With the required channel `id="1"`, the call capability is in slot 75.
 
-The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must make the system call itself.
+The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must either make the system call itself or use the separate [rust-sel4](https://github.com/seL4/rust-sel4) library. M6 tested only the first.
 
 | Direction | Label | Words | Content |
 | --- | --- | --- | --- |

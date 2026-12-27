@@ -14,7 +14,7 @@ import tempfile
 from authority import M51, differences, loaded, read
 from build import CHANNEL, M50, M52, build, build_binding, build_fixtures, rust
 from fixtures import EDITS, REQUESTS, check_run
-from history import VALUES, altered_history, history
+from history import VALUES, history
 from observe import capture, inject_resume_failure
 from policy import Mismatch, inspect, require
 
@@ -328,9 +328,8 @@ def binding(m40_path, directory):
         except Mismatch as exc:
             refused[name] = str(exc)
     require(refused == M5_REFUSALS, f"extra: the M5 checks said {refused}")
-    altered = altered_history(extra, qemu, installed, clients)
-    require(altered == {name: seen[name] for name in ("calls", "results")},
-            "extra: other calls or results than the clean image")
+    altered = history(extra, qemu, installed, clients, altered=True)
+    require(altered == seen, "extra: other calls, results or store than the clean image")
 
     again = accept(restored, elfs, record, observed, contract, kernel)
     repeated = history(restored, qemu, installed, clients)
@@ -347,8 +346,8 @@ def binding(m40_path, directory):
     print(f"extra: {found[0]}")
     for name, text in refused.items():
         print(f"extra: the M5 {name} check says '{text}', without the badge")
-    print("extra: same calls and queue results as clean")
-    print("restored: same image, rights, calls and queue results as clean")
+    print("extra: same calls, queue results and store as clean")
+    print("restored: same image, rights, calls, queue results and store as clean")
     print("PASS M6.5 the permission check names the unauthorised capability; acceptance OPEN")
 
 
