@@ -8,7 +8,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
-**27 December 2026 · M6.5 candidate at `fe52197`, based on `9ec60c4`.** The new
+**27 December 2026 · M6.5 candidate at `e7eea5b`, based on `9ec60c4`.** The new
 `./kuzelan m6 binding` gives A a second call capability that carries B's identity.
 The service, both queues and every ordinary read stay the same. The permission check
 [named the capability](verification/M6.5.md) and found nothing else. In a separate
