@@ -18,8 +18,8 @@ claim to the other tenant. This is a tested result for one schedule. The gate
 does not check overlapping calls, and the M5 startup failure campaign is not
 carried over. The kernel,
 initialiser, monitor, image builder and debugger remain trusted. The developer was a
-separate automated session, so the lead must decide whether that is independent
-enough. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.
+separate automated session. The lead decided that this is independent enough for
+this milestone. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.
 
 **27 December 2026 · M6.2 candidate based on `aa3583e`.** The new
 `./kuzelan m6 rebuild` compiled the M5 read service from source on two hosts. The
