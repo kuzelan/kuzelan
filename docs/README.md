@@ -28,7 +28,7 @@ Kuzelan explores how formally verified seL4 configurations, reusable services an
 | Can a task do anything without a capability? | [Processor authority](decisions/0016-platform-authority.md) → [M3.6–M3.9 review, results and current hashes](verification/M3-review.md) |
 | How can I check installed permissions? | [Capabilities](architecture/capabilities.md) → [M3](milestones/M3.md) → [Debug rejection](verification/M3.md) → [V3 inspection](verification/M3-single.md) |
 | How does the service identify its caller? | [M4 VM relay](milestones/M4.md) → [M5 local endpoints](milestones/M5.md) |
-| Can I reuse a service safely? | [M6 independent integration](milestones/M6.md) → [M7 misbinding control](milestones/M7.md#misbinding-control) |
+| Can I reuse a service safely? | [M6 independent integration](milestones/M6.md) → [Read service contract](architecture/read-service.md) → [Test plan](verification/M6-plan.md) → [M7 misbinding control](milestones/M7.md#misbinding-control) |
 | What if the converter is compromised? | [M9 workload](milestones/M9.md) → [Threat model](security/THREAT-MODEL.md) |
 | Which layouts have evidence today? | [Milestone verification matrix](verification/placement.md) → [Comparison method](research/placement.md) → [Roadmap decision](decisions/0007-roadmap.md) |
 | Would a second kernel help? | [M10 comparison](milestones/M10.md) → [M11 hardware and I/O](milestones/M11.md) → [M12 physical partitions](milestones/M12.md) |

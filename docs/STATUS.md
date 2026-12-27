@@ -8,6 +8,22 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
+**27 December 2026 · M6.1 candidate based on `63a4219`.** M6 asks whether another
+application can reuse the M5 read service unchanged. The [service contract](architecture/read-service.md)
+now states its interface, limits and permissions, and [Decision 0023](decisions/0023-reusable-service.md)
+explains the choice of component. A [new check](verification/M6.1.md) read the
+installed rights of the M5.1 image and found no difference from the handwritten
+permission file. It named an added notification right and an added store mapping.
+A [second review](verification/M6.1.md#second-review) found that the check did not
+notice changed slot numbering. It now does, and the contract is corrected in two places.
+The kernel, initialiser, monitor, image builder and debugger remain trusted. No
+second application exists yet, and only the M1 `read` source is proved.
+[M6.2–M6.5](verification/M6-plan.md) are open. Accepting M6 as a whole also needs a
+decision on the [run across two layouts](verification/M6-plan.md#two-layouts).
+Next, after fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 contract --record .evidence/m51-read/FRESH`,
+then rebuild the service from clean inputs for M6.2.
+
 **27 December 2026 · M5 completion candidate based on `fe50390`.** M5 remains
 accepted for the [tested images and workloads](milestones/M5.md#whole-m5-acceptance-record).
 The M5.5 runners report local observations separately from the acceptance
