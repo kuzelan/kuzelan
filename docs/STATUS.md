@@ -21,15 +21,17 @@ initialiser, monitor, image builder and debugger remain trusted. The developer w
 separate automated session. The lead decided that this is independent enough for
 this milestone. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.
 
-**27 December 2026 · M6.2 candidate based on `aa3583e`.** The new
-`./kuzelan m6 rebuild` compiled the M5 read service from source on two hosts. The
-pinned Apple Silicon host reproduced the exact file. Linux reproduced every
-[loaded byte](verification/M6.2.md) in a file with another digest, because its
-linker writes a different label. Each host now has one pinned file. The [plan](verification/M6-plan.md#change-to-the-m62-gate)
-records that this changed the gate after the result was known. The M1 proof and its
-row-swap control were replayed. The compiler, linker, Microkit library and the
-adapter around `read` remain trusted. M6.3–M6.5 are open. Next run
-`./kuzelan m6 rebuild` and `./kuzelan m1 all` after M1 and M2 setup.
+**27 December 2026 · M6.2 candidate at `ca37ebf`, based on `4f65c4e`.** `./kuzelan m6 rebuild`
+compiles the M5 read service from source. The pinned Apple Silicon host reproduced
+the exact file. An emulated Linux container on the same Mac and a hosted Linux machine
+reproduced every [loaded byte](verification/M6.2.md) in a file with another digest,
+because the Linux linker writes a different label. macOS and Linux each have one pinned file. The
+[plan](verification/M6-plan.md#change-to-the-m62-gate) records that this changed the
+gate after the result was known. A [second review](verification/M6.2.md#second-review)
+found that the command printed the loaded-bytes digest without requiring it. It now
+requires it on macOS and Linux. The M1 proof and its row-swap control were replayed. The compiler,
+linker, Microkit library and the adapter around `read` remain trusted. M6.3–M6.5 are
+open. Next run `./kuzelan m6 rebuild` and `./kuzelan m1 all` after M1 and M2 setup.
 
 **27 December 2026 · M6.1 candidate based on `63a4219`.** M6 asks whether another
 application can reuse the M5 read service unchanged. The [service contract](architecture/read-service.md)
