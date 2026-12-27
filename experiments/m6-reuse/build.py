@@ -26,6 +26,7 @@ def prepare(work, m40_path, m40):
     archive, sdk = m2["ARCHIVE"], work / m2["SDK"]
     require(archive.is_file() and sha(archive) == m2["HOSTS"][host][2],
             "missing or changed SDK, run ./kuzelan m2 setup")
+    require(m2["run"]("rustc", "-V").startswith(f"rustc {m2['RUST']} "), "unexpected Rust version")
     board = sdk / "board" / m2["BOARD"] / "release"
     subprocess.run(["tar", "-xzf", archive, "-C", work, *(
         path.relative_to(work) for path in (sdk / "bin/microkit", board, sdk / "VERSION"))],
@@ -74,11 +75,11 @@ def tools(m2, sdk, board, evidence):
 
 
 def build(evidence, m40_path, m40, service):
-    """Build the queue twice, as clean and restored."""
+    """Build the queue twice, as clean and repeat."""
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
         m2, sdk, board = prepare(Path(tmp), m40_path, m40)
         programs = queue_programs(m2, board, Path(tmp)) | {"service.elf": service}
-        for name in ("clean", "restored"):
+        for name in ("clean", "repeat"):
             image(m2, sdk, evidence / name, programs, QUEUE / "queue.system")
         return tools(m2, sdk, board, evidence)
 

@@ -51,7 +51,7 @@ The M6.1 check cannot find a behaviour that the prose leaves out. Two other test
 
 ## Change to the M6.2 gate
 
-The first version of this plan said that any different ELF digest would refute M6.2. A Linux build then gave a different digest. The two files differ in one linker label that is never loaded, and [everything the guest runs is identical](M6.2.md). The gate now pins one file for each host and requires the same loaded bytes in both. It was changed after the result was known, so it is recorded here. The gate also said "an empty tool cache". It now names the `.tools` directory, because Docker and the host keep caches of their own. The identity in the [contract](../architecture/read-service.md#identity) stays the exact file.
+The first version of this plan said that any different ELF digest would refute M6.2. A Linux build then gave a different digest. The two files differ in one linker label that is never loaded, and [a stock-kernel image built from each](M6.2.md#the-one-difference) is the same. The gate now pins one file for each host and requires the same loaded bytes in both. It was changed after the result was known, so it is recorded here. The gate also said "an empty tool cache". It now names the `.tools` directory, because Docker and the host keep caches of their own. The identity in the [contract](../architecture/read-service.md#identity) stays the exact file.
 
 ## What the independent developer receives
 
@@ -79,7 +79,7 @@ The M1 proof needs these six premises. The [M5 map](M5-plan.md#m1-assumptions-on
 | Reply to the current caller | Observe each reply on the new image. The observer does not record overlap, so that part is withheld. |
 | Sequential read result | Same `read` source. Compare compiled results with the fixtures. |
 
-The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. The run did contain [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
+The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. A separate probe of the queue image found [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
 
 ## Two layouts
 
