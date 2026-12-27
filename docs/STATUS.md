@@ -18,7 +18,7 @@ the gaps. The kernel, initialiser, monitor, image builder and debugger remain
 trusted. M6.5 is open. Next give the queue one unauthorised right and require the
 permission check to name it.
 
-**27 December 2026 · M6.3 candidate at `76e9ff6`, based on `efe8066`.** A developer who saw only
+**27 December 2026 · M6.3 candidate at `5956db0`, based on `efe8066`.** A developer who saw only
 a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
 built around the service contract wrote a job queue. The new
 `./kuzelan m6 queue` builds it on the unchanged service file. The unmodified M5

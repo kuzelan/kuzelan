@@ -75,7 +75,7 @@ def history(directory, qemu_sha, baseline, clients):
             remote.stop("?")
             breakpoint(remote, START_THREADS)
             snapshot = installed(remote, priorities=M51["PRIORITIES"])
-            require(snapshot == baseline, "installed rights differ from the checked snapshot")
+            require(snapshot == baseline, "installed snapshot differs from the checked one")
             calls = follow(remote, snapshot["children"],
                            {role: end for role, (end, _, _) in clients.items()})
             remote.ok("Qqemu.PhyMemMode:1")
