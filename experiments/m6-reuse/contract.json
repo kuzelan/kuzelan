@@ -5,7 +5,8 @@
   "identity": {
     "service.elf": "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28",
     "experiments/m5.1-read/service.rs": "c0aaa2ea20f0f5aa27cf50187e81774e7f77482de3beffed1bacdc848a233ef1",
-    "experiments/m1-verified-read/src/core.rs": "f76ef68f0e8fb3cbaad567984f0360365c994fb8db8ce1a94e9df523b260ac7b"
+    "experiments/m1-verified-read/src/core.rs": "f76ef68f0e8fb3cbaad567984f0360365c994fb8db8ce1a94e9df523b260ac7b",
+    "experiments/m1-verified-read/src/demo.rs": "5cbd872d8473459f8039e12d3c3b1f9848705b1cf77e0b716ba7cb66fb46cf07"
   },
   "slots": {
     "A": {

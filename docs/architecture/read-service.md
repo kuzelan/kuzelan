@@ -31,6 +31,7 @@ The reply to a denied request never says why, and it is the same whether or not 
 | Linked service | `service.elf`, SHA-256 `80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28` |
 | Service source | [`service.rs`](../../experiments/m5.1-read/service.rs), SHA-256 `c0aaa2ea20f0f5aa27cf50187e81774e7f77482de3beffed1bacdc848a233ef1` |
 | Policy source | [`core.rs`](../../experiments/m1-verified-read/src/core.rs), SHA-256 `f76ef68f0e8fb3cbaad567984f0360365c994fb8db8ce1a94e9df523b260ac7b` |
+| Fixtures compiled with it | [`demo.rs`](../../experiments/m1-verified-read/src/demo.rs), SHA-256 `5cbd872d8473459f8039e12d3c3b1f9848705b1cf77e0b716ba7cb66fb46cf07`. `core.rs` includes this file, but the linked service uses nothing from it. |
 | Runtime | Microkit 2.4.0, `qemu_virt_aarch64`, release configuration, on the [restricted seL4 kernel](../verification/M4.0.md) |
 | Compiler | Rust 1.100.1 for `aarch64-unknown-none-softfloat` |
 
