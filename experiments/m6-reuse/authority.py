@@ -1,7 +1,7 @@
 """Read the rights installed in a booted image and compare them with a contract.
 
-The accepted M5 check already fixes the same values, so this decodes the CNodes
-and page tables itself and never uses that check's result.
+The accepted M5 check already fixes the same values, so this walks the CNodes and
+page tables itself and never uses that check's result. Both share one decoder.
 """
 
 from pathlib import Path
@@ -62,6 +62,9 @@ def decode(remote):
         leaves[role] = leaf
         pages[role] = walker.space(roots[1]["pa"])["pages"]
     require(set(leaves) == set(ROLES.values()), "missing child thread")
+    # Name these last, so a component that holds one is not taken for its owner.
+    monitor = leaves["monitor"]
+    names["endpoint", monitor[1]["pa"]] = names["reply", monitor[2]["pa"]] = "monitor"
     store = pages["service"].get(STORE, {}).get("pa")
     return dict(
         slots={role: {str(slot): named(cap, names) for slot, cap in leaves[role].items()}

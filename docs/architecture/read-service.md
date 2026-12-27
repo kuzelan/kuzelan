@@ -83,8 +83,10 @@ The initialiser keeps writable aliases of the child images after startup. It, th
 | Evidence | Covers |
 | --- | --- |
 | **Proved** in Verus | The function `read` in `core.rs` returns the [M1 policy](../milestones/M1.md#contract) result for every table, context and request. This is a source proof. It does not cover the ELF. |
-| **Tested** in M5 | A0, B0 and A2, with A2 also set to zero and to the largest `u32`. Twelve denials sent by A. The kernel dropping offered capabilities that resolve. |
-| **Read in source only** | Denials sent by B. Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
+| **Tested** in M5 on this ELF | A0, B0 and A2. Eight denials sent by A. The kernel dropping offered capabilities that resolve. |
+| **Tested** in M5 on rebuilt variants | A2 holding [zero and the largest `u32`](../verification/M5.1-values.md). [Four denials](../verification/M5.2.md) with A's grant removed or changed. These are different ELFs from the same source, so they support the source and not this binary. |
+| **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's cells and for its own keys 1, 2 and 3. These were review probes, not acceptance runs. |
+| **Read in source only** | Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
 | **Unverified** | Response time. A caller flooding the service. A service fault with a caller blocked. Cancellation during a call. The compiler, IPC path and kernel as an implementation of any of this. |
 
 The proof is only useful if its inputs are right. The [M1 assumption map](../verification/M5-plan.md#m1-assumptions-on-the-clean-m51-path) names who supplies each one. [The plan](../verification/M6-plan.md#what-each-new-image-must-re-establish) says how a new image rechecks them.
@@ -92,16 +94,18 @@ The proof is only useful if its inputs are right. The [M1 assumption map](../ver
 ## What the caller must do
 
 1. Declare the channel with `id="1"` and `pp="true"` on your end, and `notify="false"` on both ends. Use service channel 3 for A and 4 for B.
-2. Check the reply label and length before you read the two words.
-3. Treat Denied, Missing and Value(0) as three different results.
-4. Bound the value yourself. Any `u32` can arrive, including 4,294,967,295.
-5. Have the final image inspected. A correct read does not show that the permissions are correct.
+2. Declare a 4 KiB memory region and map it at `0x40000000`, read and write, in the service only. The service fills it at startup.
+3. Check the reply label and length before you read the two words.
+4. Treat Denied, Missing and Value(0) as three different results.
+5. Bound the value yourself. Any `u32` can arrive, including 4,294,967,295.
+6. Have the final image inspected. A correct read does not show that the permissions are correct.
 
 The current permission check accepts a narrow range of clients. These are limits of the check, not of the service.
 
 | Property | Required |
 | --- | --- |
 | Protection domain names | `A`, `B` and `service` |
+| Store region name | `store` |
 | Priorities | A is 2, B is 1 and the service is 3 |
 | Budget and period | 1,000 µs and 10,000 µs for all three |
 | Floating point | `fpu="false"` |

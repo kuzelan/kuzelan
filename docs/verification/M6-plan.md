@@ -37,12 +37,12 @@ The baseline is the accepted [M5.1 image](M5.1.md) on upstream seL4 `8ba0f98` wi
 
 A failed boot, missing sample or changed input leaves a gate unknown. It never counts as a denial.
 
-The M6.1 check cannot find a behaviour that the prose leaves out. Two other tests can. The specification review tried the contract's claims on the running image, and the M6.3 developer records every question the contract failed to answer.
+The M6.1 check cannot find a behaviour that the prose leaves out. Two other tests can. The specification review tried two of the contract's claims on the running image, and the M6.3 developer records every question the contract failed to answer.
 
 ## Choices made before coding
 
 - **Reusable unit.** The unit is the linked service ELF. [Decision 0023](../decisions/0023-reusable-service.md) gives the reasons.
-- **Permission check.** The accepted M5 generated and installed checks run unmodified. They reject an extra capability without naming its slot. M6 therefore adds a small comparison that reads each capability table itself and compares it with the handwritten permission file. It does not use the output of the M5 check, because that check has already enforced the same values.
+- **Permission check.** The accepted M5 generated and installed checks run unmodified. They reject an extra capability without naming its slot. M6 therefore adds a small comparison that walks each capability table itself and compares it with the handwritten permission file. It does not use the output of the M5 check, because that check has already enforced the same values. Both checks share one decoder, so a decoder error could mislead both.
 - **Fixtures.** The table rows are compiled into the service's `init`, so a changed fixture needs a different service ELF. Recompiling can move other code. Each M6.4 fixture is instead a copy of the accepted ELF with one instruction word changed. The build requires exactly that difference and gives the copy its own digest. The debugger never writes the table.
 - **First workload.** The accepted M5.1 clients never claim B. M6.4 uses the M5.2 client that does. The job queue must make one deliberate claim to B so both images exercise the same denial.
 - **Unauthorised binding.** M6.5 gives A a second call capability with B's badge. Every ordinary read still works, so only a permission check can find it. The pinned builder refuses to produce that graph. The image is therefore built with an unused badge, and one byte of its embedded specification is changed. The generated graph still shows the unused badge, so only the installed check counts as detection.
@@ -51,7 +51,7 @@ The M6.1 check cannot find a behaviour that the prose leaves out. Two other test
 
 ## What the independent developer receives
 
-A separate person or process does this work, without having written the M5 clients.
+A separate automated session does this work. It has not seen the M5 clients.
 
 | Supplied | Withheld |
 | --- | --- |
@@ -60,7 +60,7 @@ A separate person or process does this work, without having written the M5 clien
 | The M1 and M5 acceptance records as text | The observers, policy checks, this plan and the specification review |
 | A short description of the job queue, including its result array and the deliberate claim to B | |
 
-The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another organisation, which stays open.
+The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open.
 
 ## What each new image must re-establish
 
