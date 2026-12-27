@@ -39,7 +39,8 @@ EXPECTED = {
 }
 BINDING = ("A slot 76: unlisted endpoint to service, badge 0x8000000000000004, "
            "rights send, grant_reply")
-# What the unmodified M5 checks say about the same image. Neither gives the badge.
+# What the unmodified M5 checks say. The generated check reads the builder's description,
+# which still shows the unused channel. Neither gives the badge.
 M5_REFUSALS = {"generated": "A: unintended CSpace right [76]",
                "installed": "A: unintended installed CSpace authority"}
 
@@ -354,7 +355,7 @@ def binding(m40_path, directory):
     print(f"extra: loader byte {made['loader_edit']['offset']:#x} changed from 5 to 4")
     print(f"extra: {found[0]}")
     for name, text in refused.items():
-        print(f"extra: the M5 {name} check says '{text}', without the badge")
+        print(f"extra: the M5 {name} check says '{text}'")
     print("extra: same calls, queue results and store as clean")
     print("restored: same image, rights, calls, queue results and store as clean")
     print("PASS M6.5 the permission check names the unauthorised capability; acceptance OPEN")
