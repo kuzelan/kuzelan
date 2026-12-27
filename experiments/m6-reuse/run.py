@@ -46,8 +46,9 @@ def check():
 
 def check_record(directory, record, service):
     require(record["sources"] == M51["sources"](), "M5.1 record has other sources")
-    require(record["artifacts"]["clean"]["loader.img"] == M51["PINS"]["loader.img"],
-            "M5.1 record has another clean image")
+    for image in ("clean", "restored"):
+        require(record["artifacts"][image]["loader.img"] == M51["PINS"]["loader.img"],
+                f"M5.1 record has another {image} image")
     for image in EXPECTED:
         for file, digest in record["artifacts"][image].items():
             require(sha(directory / image / file) == digest, f"{image}/{file} changed")

@@ -55,7 +55,7 @@ A separate automated session does this work. It has not seen the M5 clients.
 
 | Supplied | Withheld |
 | --- | --- |
-| The contract, permission file, permission-contract decision, grant policy and fixture values | The M5 client sources and system description |
+| The contract, permission file, permission-contract decision, grant policy and fixture values, without the pages they link to | The M5 client sources and system description |
 | `service.elf`, the SDK with the restricted kernel, and the build recipe | `service.rs`, because reading it would hide gaps in the contract |
 | The [M1 milestone](../milestones/M1.md) and [M5 acceptance assessment](M5-acceptance-assessment.md) as text, without the pages they link to | The observers, policy checks, this plan and the specification review |
 | A short description of the job queue, including its result array and the deliberate claim to B | |

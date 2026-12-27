@@ -122,5 +122,6 @@ def differences(contract, actual):
     for kind, mappings, other in (("unlisted", actual["store"], listed),
                                   ("missing", listed, actual["store"])):
         found += [f"{item['holder']}: {kind} store mapping at {item['address']}, "
-                  f"rights {', '.join(item['rights'])}" for item in mappings if item not in other]
+                  f"rights {', '.join(item['rights']) or 'none'}"
+                  for item in mappings if item not in other]
     return found

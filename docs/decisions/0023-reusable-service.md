@@ -33,7 +33,7 @@ Three things the table leaves out:
 
 - **Fit.** The columns come from the M6 question, so they favour a small read service. The other rows are frameworks or stores built for larger jobs.
 - **Trust.** The M5 service's request parser, grant table, message path, compiler, image builder and kernel build are trusted, not proved.
-- **Licence and upkeep.** INSPECTA is BSD-3-Clause. sDDF, LionsOS and CAmkES use BSD-2-Clause, with some files under other licences. IronKV and CapybaraKV are MIT. This repository is BSD-2-Clause. All six projects were updated between 30 November and 25 December 2026. We would maintain the M5 service ourselves, and would also have to maintain an adapter for any of the others.
+- **Licence and upkeep.** INSPECTA is BSD-3-Clause. sDDF, LionsOS and CAmkES use BSD-2-Clause, with some files under other licences. IronKV and CapybaraKV are MIT. The M5 service is BSD-2-Clause. All six projects were updated between 30 November and 25 December 2026. We would maintain the M5 service ourselves, and would also have to maintain an adapter for any of the others.
 
 ## Decision
 
