@@ -8,7 +8,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
-**27 December 2026 · M6.3 candidate based on `63aabff`.** A developer who saw only
+**27 December 2026 · M6.3 candidate at `76e9ff6`, based on `efe8066`.** A developer who saw only
 a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
 built around the service contract wrote a job queue. The new
 `./kuzelan m6 queue` builds it on the unchanged service file. The unmodified M5
@@ -16,10 +16,11 @@ checks accept the image, and its [installed rights](verification/M6.3.md) equal
 those of the M5.1 image. The queue made four expected reads, including a denied
 claim to the other tenant. This is a tested result for one schedule. The gate
 does not check overlapping calls, and the M5 startup failure campaign is not
-carried over. The kernel,
-initialiser, monitor, image builder and debugger remain trusted. The developer was a
+carried over. A [second review](verification/M6.3.md#second-review) corrected how the record
+compares the two applications. The kernel, initialiser, monitor, image builder and debugger remain trusted. The developer was a
 separate automated session. The lead decided that this is independent enough for
-this milestone. M6.4 and M6.5 are open. Next run both workloads with changed fixtures.
+this milestone. M6.4 and M6.5 are open. Next, after fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 queue --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
 
 **27 December 2026 · M6.2 candidate at `ca37ebf`, based on `4f65c4e`.** `./kuzelan m6 rebuild`
 compiles the M5 read service from source. The pinned Apple Silicon host reproduced
