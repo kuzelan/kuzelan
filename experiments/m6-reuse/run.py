@@ -79,6 +79,7 @@ def rebuild():
             release / "lib/libmicrokit.a", release / "lib/microkit.ld",
             M51["HERE"] / "service.rs", M51["M1_CORE"], M51["M1_CORE"].with_name("demo.rs"), elf)}
         rows["loaded bytes"] = sha256(code).hexdigest()
+    check_identity(identity)
     for name, value in rows.items():
         print(f"{name:13} {value}")
     require(rows["loaded bytes"] == LOADED, "rebuilt service has other loaded bytes")
