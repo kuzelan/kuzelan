@@ -1,7 +1,7 @@
 ---
 title: M5 · Startup on the shared read image
 type: verification
-status: partial
+status: accepted
 tags: [capabilities, isolation, sel4, testing]
 milestones: [M3, M4, M5]
 ---
@@ -25,7 +25,18 @@ this image. The 188 injected errors occur before each intended effect, and
 no live post-effect preemption was induced. The kernel implementation,
 compiler, observer and arbitrary initialiser control flow are not proved by
 this challenge. The [independent repeat](#integrated-launcher-repeat) passed.
-M5.1 startup acceptance awaits the lead decision.
+The lead subsequently accepted this as the scoped M5 startup gate within the whole-M5 experimental result; the source and observation assumptions remain explicit.
+
+The fresh private source-export rerun without inherited `PYTHONPATH`
+passed 14 offline tests, 131,232 abstract states, 32,768 partial Retype
+cuts, all 70 retry projections, the early-release mutation, 188 injected
+pre-effect failure boots and clean restoration. Its
+`.evidence/m5-startup/tmpoy5l394p/startup.json` SHA-256 is
+`39f2433c30938d8e840b578cdac1699da82104f6759bd9b2913ce2b5e6586b83`
+inside the [source export](M5-plan.md#source-export-verification-on-25-december-2026).
+The first export invocation lacked its private M4.0 input; that unsuccessful
+attempt was preserved before the byte-verified input was copied and the gate
+rerun. No live post-effect preemption was induced in either run.
 
 ## Repeat
 
@@ -184,6 +195,6 @@ On 24 December 2026 at `45d0a7d` plus the M5 integration changes, the eight offl
 
 The coordinator repeated the full campaign after the M5.1 read observer update on the same pinned loader. The new read build is `.evidence/m51-read/tmp_5xz6pnh`; the startup result is `.evidence/m5-startup/tmpxdf2obd0/startup.json` with SHA-256 `04c955a8c14dc6f8b466eec2c4172b22570bd962556d3b161d121ef6f1410308`. Eight offline tests, all 188 failure boots and restoration passed. This repeat does not extend the image or proof scope.
 
-The final local rerun after the reviewer prompted tighter TCB-binding checks used M4.0 record `.evidence/m40-build/tmpw63ubtuz` and M5.1 record `.evidence/m51-read/tmpp9tcrnfr`. The startup result `.evidence/m5-startup/tmpafw4e5de/startup.json` has SHA-256 `77cce8b54b5533ae8c3cdea80d9bce4cb34a014bb7cced8d92471571a1cc89be`. The eight offline tests, 188 failure boots, early-release rejection and restoration passed. An independent rerun of this exact candidate remains open.
+The final local rerun after the reviewer prompted tighter TCB-binding checks used M4.0 record `.evidence/m40-build/tmpw63ubtuz` and M5.1 record `.evidence/m51-read/tmpp9tcrnfr`. The startup result `.evidence/m5-startup/tmpafw4e5de/startup.json` has SHA-256 `77cce8b54b5533ae8c3cdea80d9bce4cb34a014bb7cced8d92471571a1cc89be`. The eight offline tests, 188 failure boots, early-release rejection and restoration passed. At that earlier snapshot, an independent rerun of this exact candidate was still open.
 
 After the last review-driven observer changes before launcher integration, the coordinator repeated the campaign against `.evidence/m51-read/tmpt669j8jh`. The resulting `.evidence/m5-startup/tmpwqazkxid/startup.json` has SHA-256 `6d4d316de5a2f3994f4e38b9d1ce237a279aadaf8e1eea88adcefb7259ce293e`. All eight offline tests, 188 failure boots and restoration passed. The [integrated repeat and independent rerun](#integrated-launcher-repeat) supersede this local record.

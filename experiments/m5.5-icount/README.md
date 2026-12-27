@@ -18,7 +18,23 @@ observer requires A's spin and runnable state, pending refill at B issue,
 correct B reply and service badge-derived trace, and unchanged store bytes.
 A same-image control pauses the debugger one second **before** B's measured
 SVC, then repeats the instrumented interval. That pause is diagnostic, not
-guest elapsed time.
+guest elapsed time. All three original images and the declared 5,000,000-tick
+bound remain in the runner.
+
+A separate disposable stress image inserts a fixed 750,000-iteration loop in
+the service callback for the measured second B0, before the unchanged M1
+read. The builder transforms only the pinned M5.1 service source, saves the
+generated source privately, and checks its hash. A, B, the restricted kernel,
+XML priorities, budgets, grants, store and reply format are unchanged. The
+stress image has its own mapped-alias rejection and byte-identical restored
+image. Generated and installed authority must match the original clean image.
+The plugin counts A's pinned spin back-branch, after checking that its opcode
+at that virtual address belongs only to A's executable page. It separately
+identifies B's immediate return opcode. The stress gate requires at least one
+A branch strictly between B's issue and receipt events, a correct Value(22)
+reply, no debugger stop inside that interval and the same timer bracket. The
+baseline count remains visible separately; stress results do not establish
+competition for the original fast service.
 
 At the pre-issue stop the observer reads seL4's `ksCurTime`. The pinned kernel
 refreshes that value from `CNTPCT_EL0` on B's later Yield entry. After the
@@ -44,10 +60,14 @@ env -u PYTHONPATH python3 -B experiments/m5.5-icount/run.py all \
 ```
 
 `observe` saves a private `result.json` under ignored `.evidence/m55-icount/`.
+The terminal and JSON report `LOCAL M5.5 TIMER BRACKETS AND STRESS SCHEDULING OBSERVED`
+for the completed observation. Use the exit code for the gate result and
+[Decision 0022](../../docs/decisions/0022-m55-acceptance.md) for the accepted scope.
 `all` exits zero only after the ordered post-Yield event and conservative
-bound pass in all three trials. Missing, duplicated or out-of-order events,
-a counter-frequency mismatch, timer regression, excess bound, missing reply
-or changed authority fail closed. Run the nine offline falsifiers with
+bound pass in all five clean, restored, paused and stress trials, including
+positive A execution inside both stress calls. Missing, duplicated or
+out-of-order events, a counter-frequency mismatch, timer regression, excess
+bound, missing reply or changed authority fail closed. Run the offline falsifiers with
 `python3 -B experiments/m5.5-icount/test_timer_bracket.py -v`.
 The `CNTVCT_EL0` access control in
 [the earlier continuous-load experiment](../m5.5-continuous/README.md)
@@ -57,8 +77,15 @@ The plugin and its private compiled binary are pinned by source and build
 hashes. The local QEMU plugin header, Apple clang and GLib versions are
 checked before observation. A new platform needs those pins and the processor
 policy reviewed again. The plugin, QEMU, initialiser, monitor and kernel
-remain trusted. This is a local instrumented QEMU bound for one declared
-workload. It is not a hardware latency or general scheduler proof.
+remain trusted. This is a local instrumented QEMU bound for two declared
+workloads. The lower pre-issue and upper post-Yield kernel readings are not
+exact issue and receipt timestamps. The QEMU plugin header exposes no
+read-only virtual-clock sample at an instruction callback. Exact timestamps
+need a separately reviewed observation boundary; granting B guest timer
+access would change the processor policy. This is not a hardware latency or
+general scheduler proof. [Decision 0022](../../docs/decisions/0022-m55-acceptance.md)
+accepts M5.5 only as a tested result for these two exact workloads under
+[Decision 0021's scope](../../docs/decisions/0021-m55-progress-scope.md).
 
 [Verification record](../../docs/verification/M5.5-icount.md) ·
 [M5 test plan](../../docs/verification/M5-plan.md)

@@ -2,6 +2,9 @@
 
 This local experiment builds a disposable variant of the pinned M5.1 three-domain image. A's compiled spin after A0 consumes its scheduling budget. B's only source change is a legitimate B0 warmup call followed by a second B0 measured while A's refill is pending. A's A2 request-start marker is already set at B issue, so its spin has ended by the measured interval; continuing A saturation was not tested. The original A, service, kernel, SDK, initialiser and monitor stay pinned. The observer reads the kernel's A scheduling-context refill and last-updated kernel time when B issues its second B0, then checks the service ingress, kernel reply target and B's received Value(22) against the [separate declared threshold](../../docs/verification/M5.5.md). It retains the failed stronger no-A-execution control. It rejects the disposable mapped-store variant before reporting the timed observation and repeats from a rebuilt clean image.
 
+A pass here covers the debugger replay checks only. Use the
+[timer bracket experiment](../m5.5-icount/README.md) for the accepted workloads.
+
 From the repository root, with the same pinned QEMU and M5.1 record available:
 
 ```sh

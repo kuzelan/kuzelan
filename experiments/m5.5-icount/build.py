@@ -19,8 +19,15 @@ M40 = ROOT / "experiments/m4.0-platform"
 sys.path.insert(0, str(M50))
 from policy import Mismatch, inspect, require  # noqa: E402
 
+IMAGES = ("clean", "mapped", "restored", "stress", "stress_mapped",
+          "stress_restored")
 ARTIFACTS = ("system.xml", "loader.img", "capdl.json", "A.elf", "B.elf",
              "service.elf", "initialiser.elf", "monitor.elf")
+STRESS_ANCHOR = "    let context = Context {\n"
+STRESS_CALL = ("    if channel == 4 && slot == Some(2) {\n"
+               "        stress_delay();\n"
+               "    }\n")
+M1_INCLUDE = 'include!("../m1-verified-read/src/core.rs");'
 
 
 def sha(path):
@@ -29,8 +36,19 @@ def sha(path):
 
 def sources():
     paths = [HERE / "run.py", HERE / "build.py", HERE / "client.rs",
-             HERE / "observe.py", HERE / "icount.c", HERE / "test_timer_bracket.py"]
+             HERE / "observe.py", HERE / "icount.c", HERE / "test_timer_bracket.py",
+             HERE / "service_stress_delay.rs"]
     return {str(path.relative_to(ROOT)): sha(path) for path in paths}
+
+
+def stress_service_source():
+    base = (M51 / "service.rs").read_text()
+    require(base.count(STRESS_ANCHOR) == 1 and base.count(M1_INCLUDE) == 1,
+            "M5.1 service insertion point changed")
+    core = (M51 / "../m1-verified-read/src/core.rs").resolve()
+    return (base.replace(M1_INCLUDE, f'include!("{core}");')
+            .replace(STRESS_ANCHOR, STRESS_CALL + STRESS_ANCHOR)
+            + "\n" + (HERE / "service_stress_delay.rs").read_text())
 
 
 def source_record(path, m40_path):
@@ -136,12 +154,42 @@ def build(m51_path, m40_path, sdk_archive, rustup_home, cargo_home, evidence):
                 and (clean / "loader.img").read_bytes()
                 == (restored / "loader.img").read_bytes(),
                 "clean restoration differs")
+        stress_source = evidence / "stress_service.rs"
+        stress_source.write_text(stress_service_source())
+        subprocess.run(["rustc", *common, str(stress_source),
+                        "-o", str(work / "service.elf")],
+                       cwd=work, env=env, check=True, capture_output=True,
+                       text=True, timeout=60)
+        require(sha(work / "service.elf") != record["artifacts"]["clean"]["service.elf"],
+                "stress service binary did not change")
+        stress, stress_spec = m51["build_image"](m2, sdk, work, "stress", xml)
+        stress_mapped, stress_mapped_spec = m51["build_image"](
+            m2, sdk, work, "stress_mapped", mapped_xml)
+        stress_restored, stress_restored_spec = m51["build_image"](
+            m2, sdk, work, "stress_restored", xml)
+        require(inspect(stress_spec, m51["PRIORITIES"]) == generated
+                and inspect(stress_restored_spec, m51["PRIORITIES"]) == generated,
+                "stress variant changed generated authority")
+        stress_rejection = m51["must_reject"](
+            stress_mapped_spec, "forbidden store mapping")
+        require((stress / "loader.img").read_bytes()
+                == (stress_restored / "loader.img").read_bytes(),
+                "stress restoration differs")
+        for name in ("A.elf", "B.elf"):
+            require(sha(stress / name) == sha(clean / name),
+                    f"stress variant changed {name}")
+        stress_payload = m50["kernel_payload"](
+            (board / "elf/sel4.elf").read_bytes(), (stress / "loader.img").read_bytes())
+        require(stress_payload == record["kernel_payload"],
+                "restricted kernel load bytes missing from stress variant")
         payload = m50["kernel_payload"]((board / "elf/sel4.elf").read_bytes(),
                                         (clean / "loader.img").read_bytes())
         require(payload["sha256"] == record["kernel_payload"]["sha256"],
                 "restricted kernel load bytes missing from variant")
         for name, path in (("clean", clean), ("mapped", mapped),
-                           ("restored", restored)):
+                           ("restored", restored), ("stress", stress),
+                           ("stress_mapped", stress_mapped),
+                           ("stress_restored", stress_restored)):
             m51["save_image"](path, evidence / name, board)
         shutil.copyfile(board / "elf/sel4.elf", evidence / "kernel.elf")
     require(before == sources(), "continuous trial source changed during build")
@@ -154,9 +202,11 @@ def build(m51_path, m40_path, sdk_archive, rustup_home, cargo_home, evidence):
                         kernel_payload=payload, timer_frequency=62_500_000,
                         qemu_sha256=record["m40"]["qemu"],
                         generated=generated, generated_rejection=rejection,
+                        stress_generated_rejection=stress_rejection,
+                        stress_source_sha256=sha(evidence / "stress_service.rs"),
                         artifacts={name: {file: sha(evidence / name / file)
                                           for file in ARTIFACTS}
-                                   for name in ("clean", "mapped", "restored")})
+                                   for name in IMAGES})
     (evidence / "build.json").write_text(json.dumps(build_record, indent=2) + "\n")
     return build_record
 
@@ -178,5 +228,11 @@ def verify(evidence, build_record, m51_path, m40_path, sdk_archive):
             "continuous image artifact changed")
     require(build_record["artifacts"]["clean"] == build_record["artifacts"]["restored"],
             "continuous restored image changed")
+    require(build_record["artifacts"]["stress"]
+            == build_record["artifacts"]["stress_restored"],
+            "stress restored image changed")
+    require((evidence / "stress_service.rs").read_text() == stress_service_source()
+            and sha(evidence / "stress_service.rs") == build_record["stress_source_sha256"],
+            "stress service source changed")
     require(sha(sdk_archive) == build_record["sdk_archive_sha256"],
             "SDK archive changed")

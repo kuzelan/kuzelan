@@ -334,4 +334,4 @@ def observe(evidence, build, m51_path):
     return dict(build_sha256=sha(evidence / "build.json"),
                 mapped_rejection=mapped_rejection,
                 clean_installed=baseline, clean=clean, restored=restored,
-                status="LOCAL M5.5 INSTRUMENT-COUPLED REGRESSION; ACCEPTANCE OPEN")
+                status="LOCAL M5.5 INSTRUMENT-COUPLED REGRESSION")

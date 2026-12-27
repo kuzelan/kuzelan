@@ -37,7 +37,7 @@ def main():
         build_record = build(m51_path, evidence)
         result = observe(evidence, build_record, m51_path)
         (evidence / "record.json").write_text(json.dumps(result, indent=2) + "\n")
-        print("PASS M5.5 instrumented replay checks; acceptance open",
+        print("PASS M5.5 instrumented replay checks",
               evidence.relative_to(ROOT))
         print("B0 issue-to-receipt sampled ticks",
               result["clean"]["b_issue_to_receipt_sampled_ticks"],
