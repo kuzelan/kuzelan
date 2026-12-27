@@ -13,8 +13,8 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 Setting A0 to zero or removing B0 changed only that cell. A's claim to B got the
 same denial with B0 present and absent. The original images were built again and
 matched. The changed services are copies of the accepted file with one instruction
-replaced. No table can make the queue's own limit Denied, so that case is not
-covered. The kernel, initialiser, monitor, image builder and debugger remain
+replaced. These tables do not reach every rule of the queue, and the record lists
+the gaps. The kernel, initialiser, monitor, image builder and debugger remain
 trusted. M6.5 is open. Next give the queue one unauthorised right and require the
 permission check to name it.
 

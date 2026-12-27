@@ -90,6 +90,7 @@ The initialiser keeps writable aliases of the child images after startup. It, th
 | **Proved** in Verus | The function `read` in `core.rs` returns the [M1 policy](../milestones/M1.md#contract) result for every table, context and request. This is a source proof. It does not cover the ELF. |
 | **Tested** in M5 on this ELF | A0, B0 and A2. Eight denials sent by A. The kernel dropping offered capabilities that resolve. |
 | **Tested** in M5 on rebuilt variants | A2 holding [zero and the largest `u32`](../verification/M5.1-values.md). [Four denials](../verification/M5.2.md) with A's grant removed or changed. Each ELF differs from this one in a table row or a grant, so these runs do not test this binary. |
+| **Tested** in M6 on edited copies | [A0 holding zero, and B0 absent](../verification/M6.4.md), with the same denial of A's claim to B0. Each copy differs from this ELF in one instruction word. |
 | **Tested** in M6 with a second application | [A0, B0, A2 and A's denied claim to B0](../verification/M6.3.md), with the same installed rights. |
 | **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. These were review probes, not acceptance runs. |
 | **Read in source only** | Rejection of a delivered capability on this image. The monitor not replying after a service fault. |

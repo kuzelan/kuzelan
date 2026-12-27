@@ -93,6 +93,6 @@ The table is compiled into the service. The command makes two copies of the acce
 | B0 is absent | B0 is missing. B's queue uses its default of four jobs. |
 | Original again | Same bytes and same results as the first time |
 
-A's claim to B must be denied every time, with the same reply. Results go to a new private directory under `.evidence/m64-fixtures/`.
+A's claim to B must be denied every time, with the same reply. Results go to a new private directory under `.evidence/m64-fixtures/`. Its `record.json` lists every digest.
 
 A pass covers these tables under one schedule. It does not test response time or a queue whose own limit is denied. See the [verification record](../../docs/verification/M6.4.md).

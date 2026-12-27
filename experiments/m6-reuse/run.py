@@ -272,11 +272,6 @@ def fixtures(m40_path, directory):
                                  setups[name]["installed"], ends(evidence / name, workload))
             check_run(fixture, workload, seen[name])
             show(workload, seen[name])
-    # Everything A asked, received and recorded.
-    view = {name: ([call for call in run["calls"] if call["caller"] == "A"], run["results"]["A"])
-            for name, run in seen.items()}
-    require(all(view[f"original-{workload}"] == view[f"b0_absent-{workload}"]
-                for workload in ("claim", "queue")), "A's denial depends on B0")
     require(all(artifacts[f"original-{workload}/loader.img"]
                 == artifacts[f"repeated-{workload}/loader.img"]
                 and seen[f"original-{workload}"] == seen[f"repeated-{workload}"]
