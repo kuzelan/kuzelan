@@ -24,6 +24,7 @@ def prepare(work, m40_path, m40):
     archive, sdk = m2["ARCHIVE"], work / m2["SDK"]
     require(archive.is_file() and sha(archive) == m2["HOSTS"][host][2],
             "missing or changed SDK, run ./kuzelan m2 setup")
+    require(m2["run"]("rustc", "-V").startswith(f"rustc {m2['RUST']} "), "unexpected Rust version")
     board = sdk / "board" / m2["BOARD"] / "release"
     subprocess.run(["tar", "-xzf", archive, "-C", work, *(
         path.relative_to(work) for path in (sdk / "bin/microkit", board, sdk / "VERSION"))],
@@ -57,14 +58,14 @@ def image(m2, sdk, directory, a, b, service, xml):
 
 
 def build(evidence, m40_path, m40, service):
-    """Build the queue twice, as clean and restored. Return the digest of each tool used."""
+    """Build the queue twice, as clean and repeat. Return the digest of each tool used."""
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
         work = Path(tmp)
         m2, sdk, board = prepare(work, m40_path, m40)
         a, b = work / "a.elf", work / "b.elf"
         rust(m2, board, QUEUE / "queue.rs", a, cfg='tenant="a"')
         rust(m2, board, QUEUE / "queue.rs", b, cfg='tenant="b"')
-        for name in ("clean", "restored"):
+        for name in ("clean", "repeat"):
             image(m2, sdk, evidence / name, a, b, service, (QUEUE / "queue.system").read_text())
         shutil.copyfile(board / "elf/sel4.elf", evidence / "kernel.elf")
         return dict(sdk_archive=sha(m2["ARCHIVE"]), builder=sha(sdk / "bin/microkit"),

@@ -37,8 +37,11 @@ EXPECTED = {
 
 
 def sources():
+    used = ("m1-verified-read/src/demo.rs", "m2-microkit-boot/serial_observer.py",
+            "m4.0-platform/run.py", "m5.1-values/run.py", "m5.1-values/observe.py",
+            "m5.2-adversarial/run.py")
     paths = [CONTRACT, *HERE.glob("*.py"), *(HERE / "queue").glob("[!.]*"),
-             HERE.parent / "m5.1-values/observe.py", HERE.parent / "m5.2-adversarial/run.py"]
+             *(HERE.parent / name for name in used)]
     return M51["sources"]() | {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
 
@@ -139,7 +142,8 @@ def accept(directory, elfs, record, contract, kernel):
     require(M50["kernel_payload"](kernel, loader)["sha256"] == record["kernel_payload"]["sha256"],
             "loader holds another kernel")
     graph = json.loads((directory / "capdl.json").read_text())
-    require(inspect(graph, M51["PRIORITIES"]) == record["generated"], "generated rights differ")
+    require(inspect(graph, M51["PRIORITIES"]) == record["generated"],
+            "generated snapshot differs from the M5.1 record")
     captured = capture(directory, record["m40"]["qemu"], M51["PRIORITIES"], elfs)
     found = differences(contract, read(directory, record["m40"]["qemu"]))
     require(not found, "; ".join(found))
@@ -185,8 +189,8 @@ def queue(m40_path, directory):
     artifacts = {str(path.relative_to(evidence)): sha(path)
                  for path in sorted(evidence.rglob("*")) if path.is_file()}
     require(artifacts["clean/service.elf"] == service
-            and artifacts["restored/loader.img"] == artifacts["clean/loader.img"],
-            "another service ELF, or the restored image differs")
+            and artifacts["repeat/loader.img"] == artifacts["clean/loader.img"],
+            "another service ELF, or the repeated build differs")
     (evidence / "record.json").write_text(json.dumps(dict(
         sources=before, m40=record["m40"], m51_record_sha256=observed["record_sha256"],
         tools=tools, rustc=rustc, artifacts=artifacts), indent=2) + "\n")
@@ -197,9 +201,9 @@ def queue(m40_path, directory):
     second = accept(evidence / "clean", names | {"A": "a.elf", "B": "b.elf"},
                     record, contract, kernel)
     installed = second["installed"]
-    require(first["installed"] == installed, "the two workloads have different installed rights")
+    require(first["installed"] == installed, "the two workloads have different installed snapshots")
     require(json.loads(json.dumps(installed)) == observed["clean"]["installed"],
-            "installed rights differ from the M5.1 record")
+            "installed snapshot differs from the M5.1 record")
     failures = [inject_resume_failure(evidence / "clean", qemu, i, installed, M51["PRIORITIES"])
                 for i in range(4)]
     clients = {}
@@ -208,9 +212,9 @@ def queue(m40_path, directory):
         clients[role] = found["queue_done"], found["QUEUE_RESULT"], 12
     # Each history first requires its image to install the checked rights.
     seen, again = (history(evidence / image, qemu, installed, clients)
-                   for image in ("clean", "restored"))
+                   for image in ("clean", "repeat"))
     check_history(seen, observed)
-    require(again == seen, "restored image behaves differently")
+    require(again == seen, "repeated build behaves differently")
 
     check_record(directory, record, service)
     require(sources() == before and all(sha(evidence / name) == digest
@@ -218,7 +222,7 @@ def queue(m40_path, directory):
             "source or image changed during the run")
     (evidence / "observe.json").write_text(json.dumps(dict(
         record_sha256=sha(evidence / "record.json"), m51=first, queue=second,
-        resume_failures=failures, clean=seen, restored=again), indent=2) + "\n")
+        resume_failures=failures, clean=seen, repeat=again), indent=2) + "\n")
     for name in ("a.elf", "b.elf", "service.elf", "loader.img", "capdl.json"):
         print(f"{name:12} {artifacts['clean/' + name]}")
     print("M5.1 and queue: same service bytes, generated rights and installed snapshot")
