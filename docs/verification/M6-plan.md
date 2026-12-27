@@ -79,7 +79,7 @@ The M1 proof needs these six premises. The [M5 map](M5-plan.md#m1-assumptions-on
 | Reply to the current caller | Observe each reply on the new image. The observer does not record overlap, so that part is withheld. |
 | Sequential read result | Same `read` source. Compare compiled results with the fixtures. |
 
-The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. A separate probe of the queue image found [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
+The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. A separate debugger probe of the queue image found [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
 
 ## Two layouts
 
