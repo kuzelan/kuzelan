@@ -25,6 +25,7 @@ EXPERIMENTS = {
     "m5.3": "m5.3-enforcement",
     "m5.4": "m5.4-surplus",
     "m5.5": "m5.5-progress",
+    "m6": "m6-reuse",
 }
 
 

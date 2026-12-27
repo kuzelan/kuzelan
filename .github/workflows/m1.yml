@@ -43,6 +43,7 @@ jobs:
       - run: ./kuzelan m5.2 check
       - run: ./kuzelan m5.3 check
       - run: ./kuzelan m5.5 check
+      - run: ./kuzelan m6 check
       - name: Test current M5 authority and timer controls offline
         run: |
           env -u PYTHONPATH python3 -B experiments/m5.2-transfer/test_transfer.py -v

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "component": "M5.1 read service",
+  "target": "Microkit 2.4.0 release, qemu_virt_aarch64, one vCPU, restricted seL4 8ba0f98",
+  "scope": "Invocable capability slots of A, B and the service, and mappings of the store page",
+  "unlisted": "deny",
+  "incomplete": "unknown",
+  "identity": {
+    "service.elf": "80bc72866d094d4ce0d047bc83ffceb6d0c70869b32fb40852542d7966843f28",
+    "experiments/m5.1-read/service.rs": "c0aaa2ea20f0f5aa27cf50187e81774e7f77482de3beffed1bacdc848a233ef1",
+    "experiments/m1-verified-read/src/core.rs": "f76ef68f0e8fb3cbaad567984f0360365c994fb8db8ce1a94e9df523b260ac7b"
+  },
+  "slots": {
+    "A": {
+      "1": {"type": "notification", "object": "A", "badge": "0x0", "rights": ["receive"]},
+      "3": {"type": "vspace", "object": "A"},
+      "4": {"type": "reply", "object": "A", "rights": []},
+      "75": {"type": "endpoint", "object": "service", "badge": "0x8000000000000003", "rights": ["send", "grant_reply"]}
+    },
+    "B": {
+      "1": {"type": "notification", "object": "B", "badge": "0x0", "rights": ["receive"]},
+      "3": {"type": "vspace", "object": "B"},
+      "4": {"type": "reply", "object": "B", "rights": []},
+      "75": {"type": "endpoint", "object": "service", "badge": "0x8000000000000004", "rights": ["send", "grant_reply"]}
+    },
+    "service": {
+      "1": {"type": "endpoint", "object": "service", "badge": "0x0", "rights": ["receive"]},
+      "3": {"type": "vspace", "object": "service"},
+      "4": {"type": "reply", "object": "service", "rights": []}
+    }
+  },
+  "store": {
+    "address": "0x40000000",
+    "rights": ["read", "write"],
+    "holders": ["service"]
+  }
+}
