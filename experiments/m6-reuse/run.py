@@ -1,4 +1,4 @@
-"""Check the M5.1 read service's contract file, rebuild its ELF and reuse it in a job queue."""
+"""Check the M5.1 read service's contract, rebuild it and reuse it in a job queue."""
 
 import argparse
 from hashlib import sha256
@@ -12,9 +12,9 @@ import sys
 import tempfile
 
 from authority import M51, differences, loaded, read
-from build import M50, build, rust
+from build import M50, M52, build, build_fixtures, rust
+from fixtures import EDITS, REQUESTS, check_run
 from history import VALUES, history
-from jobs import ANSWERS, REQUESTS, expected
 from observe import capture, inject_resume_failure
 from policy import inspect, require
 
@@ -24,6 +24,9 @@ CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
 # The Linux linker writes another label into the file. The loaded bytes are the same.
 LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
+ROLES = VALUES["ROLES"]
+PROGRAMS = {"read": ROLES, "claim": ROLES, "queue": ROLES | {"A": "a.elf", "B": "b.elf"}}
+B_DONE = 0x20006c  # pinned B ELF init return
 EXPECTED = {
     "clean": [],
     "notify": ["A slot 11: unlisted notification to service, badge 0x8, rights send"],
@@ -33,8 +36,11 @@ EXPECTED = {
 
 
 def sources():
+    used = ("m1-verified-read/src/demo.rs", "m2-microkit-boot/serial_observer.py",
+            "m4.0-platform/run.py", "m5.1-values/run.py", "m5.1-values/observe.py",
+            "m5.2-adversarial/run.py", "m5.2-adversarial/probe.rs")
     paths = [CONTRACT, *HERE.glob("*.py"), *(HERE / "queue").glob("[!.]*"),
-             HERE.parent / "m5.1-values/observe.py", HERE.parent / "m5.2-adversarial/run.py"]
+             *(HERE.parent / name for name in used)]
     return M51["sources"]() | {str(path.relative_to(ROOT)): sha(path) for path in paths}
 
 
@@ -46,7 +52,7 @@ def check_identity(identity):
 
 def check():
     check_identity(json.loads(CONTRACT.read_text())["identity"])
-    for test in ("test_authority.py", "test_jobs.py"):
+    for test in ("test_authority.py", "test_jobs.py", "test_fixtures.py"):
         subprocess.run([sys.executable, "-B", str(HERE / test), "-v"], check=True, timeout=60)
     print("PASS M6 offline checks. The contract names the pinned sources. No image checked.")
 
@@ -121,7 +127,37 @@ def compare(directory):
     print("PASS M6.1 contract matches the installed M5.1 rights; acceptance OPEN")
 
 
-def accept(directory, elfs, record, contract, kernel):
+def start(m40_path, directory, name):
+    """Check the M4.0 and M5.1 records and open a new evidence directory."""
+    contract = json.loads(CONTRACT.read_text())
+    check_identity(contract["identity"])
+    record = json.loads((directory / "record.json").read_text())
+    check_record(directory, record, contract["identity"]["service.elf"])
+    m40 = runpy.run_path(str(HERE.parent / "m4.0-platform/run.py"))
+    require(M51["check_m40"](m40_path, m40) == record["m40"], "M5.1 used another M4.0 record")
+    observed = json.loads((directory / "observe.json").read_text())
+    require(observed["record_sha256"] == sha(directory / "record.json"),
+            "observations belong to another M5.1 record")
+    evidence_root = ROOT / ".evidence" / name
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    evidence = Path(tempfile.mkdtemp(dir=evidence_root))
+    print("Evidence", evidence.relative_to(ROOT))
+    return contract, record, observed, m40, evidence
+
+
+def save(evidence, before, record, observed, tools, rustc, **more):
+    """Write and return the build record, with the digest of every file it made."""
+    require(all(record[name] == digest for name, digest in tools.items()),
+            "SDK or kernel differs from the M5.1 record")
+    made = dict(sources=before, m40=record["m40"], m51_record_sha256=observed["record_sha256"],
+                tools=tools, rustc=rustc, **more,
+                artifacts={str(path.relative_to(evidence)): sha(path)
+                           for path in sorted(evidence.rglob("*")) if path.is_file()})
+    (evidence / "record.json").write_text(json.dumps(made, indent=2) + "\n")
+    return made
+
+
+def accept(directory, elfs, record, observed, contract, kernel):
     """Run the unmodified M5 checks and the contract comparison on one image."""
     loader = (directory / "loader.img").read_bytes()
     for address, _, _, code in loaded(directory / "service.elf")[1]:
@@ -135,82 +171,63 @@ def accept(directory, elfs, record, contract, kernel):
     captured = capture(directory, record["m40"]["qemu"], M51["PRIORITIES"], elfs)
     found = differences(contract, read(directory, record["m40"]["qemu"]))
     require(not found, "; ".join(found))
+    require(json.loads(json.dumps(captured["installed"])) == observed["clean"]["installed"],
+            "installed rights differ from the M5.1 record")
     return captured
 
 
-def check_history(seen, observed):
-    """Compare one run with the brief, the contract's answers and the M5.1 store."""
-    for role, requests in REQUESTS.items():
-        calls = [call for call in seen["calls"] if call["caller"] == role]
-        asked = [(VALUES["REQUEST_TAG"], tenant | key << 8) for tenant, key in requests]
-        require([call["request"] for call in calls] == asked, f"{role}: other requests")
-        replies = [call["reply"] for call in calls]
-        require(replies == [(VALUES["RESPONSE_TAG"], *answer) for answer in ANSWERS[role]],
-                f"{role}: other replies {replies}")
-        result = expected([reply[1:] for reply in replies])
-        require(seen["results"][role] == result,
-                f"{role}: QUEUE_RESULT is {seen['results'][role]}, expected {result}")
-    require(seen["trace_count"] == len(seen["calls"]), "service counted other calls")
-    require(sha256(bytes.fromhex(seen["store"])).hexdigest()
-            == observed["history"]["store_prefix_sha256"], "store differs from the M5.1 run")
+def ends(directory, workload):
+    """Return each client's end address, result array and the array's length in words."""
+    def exported(role, done, array, words):
+        found = VALUES["symbols"](directory / PROGRAMS[workload][role], (done, array))
+        return found[done], found[array], words
+
+    if workload == "queue":
+        return {role: exported(role, "queue_done", "QUEUE_RESULT", 12) for role in "AB"}
+    results = VALUES["M51O"]["TRACE_VA"], 16  # the same in both M5.1 clients
+    a = ((VALUES["M51O"]["A_DONE"], *results) if workload == "read"
+         else exported("A", "M5_DONE", "M5_RESULTS", 8))
+    return dict(A=a, B=(B_DONE, *results))
+
+
+def finish(directory, record, evidence, made, **results):
+    """Recheck every input and image, then write observe.json."""
+    check_record(directory, record, M51["PINS"]["service.elf"])
+    require(sources() == made["sources"] and all(sha(evidence / name) == digest
+                                                 for name, digest in made["artifacts"].items()),
+            "source or image changed during the run")
+    (evidence / "observe.json").write_text(json.dumps(dict(
+        record_sha256=sha(evidence / "record.json"), **results), indent=2) + "\n")
 
 
 def queue(m40_path, directory):
     before = sources()
-    contract = json.loads(CONTRACT.read_text())
-    service = contract["identity"]["service.elf"]
-    check_identity(contract["identity"])
-    record = json.loads((directory / "record.json").read_text())
-    check_record(directory, record, service)
-    m40 = runpy.run_path(str(HERE.parent / "m4.0-platform/run.py"))
-    require(M51["check_m40"](m40_path, m40) == record["m40"], "M5.1 used another M4.0 record")
-    observed = json.loads((directory / "observe.json").read_text())
-    require(observed["record_sha256"] == sha(directory / "record.json"),
-            "observations belong to another M5.1 record")
-    evidence_root = ROOT / ".evidence/m63-queue"
-    evidence_root.mkdir(parents=True, exist_ok=True)
-    evidence = Path(tempfile.mkdtemp(dir=evidence_root))
-    print("Evidence", evidence.relative_to(ROOT))
+    contract, record, observed, m40, evidence = start(m40_path, directory, "m63-queue")
     tools, rustc = build(evidence, m40_path, m40, directory / "clean/service.elf")
-    require(all(record[name] == digest for name, digest in tools.items()),
-            "SDK or kernel differs from the M5.1 record")
-    artifacts = {str(path.relative_to(evidence)): sha(path)
-                 for path in sorted(evidence.rglob("*")) if path.is_file()}
-    require(artifacts["clean/service.elf"] == service
+    made = save(evidence, before, record, observed, tools, rustc)
+    artifacts = made["artifacts"]
+    require(artifacts["clean/service.elf"] == contract["identity"]["service.elf"]
             and artifacts["restored/loader.img"] == artifacts["clean/loader.img"],
             "another service ELF, or the restored image differs")
-    (evidence / "record.json").write_text(json.dumps(dict(
-        sources=before, m40=record["m40"], m51_record_sha256=observed["record_sha256"],
-        tools=tools, rustc=rustc, artifacts=artifacts), indent=2) + "\n")
 
     qemu, kernel = record["m40"]["qemu"], (evidence / "kernel.elf").read_bytes()
-    names = VALUES["ROLES"]
-    first = accept(directory / "clean", names, record, contract, kernel)
-    second = accept(evidence / "clean", names | {"A": "a.elf", "B": "b.elf"},
-                    record, contract, kernel)
+    # Both must have the installed rights in the M5.1 record.
+    first = accept(directory / "clean", ROLES, record, observed, contract, kernel)
+    second = accept(evidence / "clean", PROGRAMS["queue"], record, observed, contract, kernel)
     installed = second["installed"]
-    require(first["installed"] == installed, "the two workloads have different installed rights")
-    require(json.loads(json.dumps(installed)) == observed["clean"]["installed"],
-            "installed rights differ from the M5.1 record")
     failures = [inject_resume_failure(evidence / "clean", qemu, i, installed, M51["PRIORITIES"])
                 for i in range(4)]
-    clients = {}
-    for role, elf in (("A", "a.elf"), ("B", "b.elf")):
-        found = VALUES["symbols"](evidence / "clean" / elf, ("queue_done", "QUEUE_RESULT"))
-        clients[role] = found["queue_done"], found["QUEUE_RESULT"], 12
+    clients = ends(evidence / "clean", "queue")
     # Each history first requires its image to install the checked rights.
     seen, again = (history(evidence / image, qemu, installed, clients)
                    for image in ("clean", "restored"))
-    check_history(seen, observed)
+    check_run("original", "queue", seen)
+    require(sha256(bytes.fromhex(seen["store"])).hexdigest()
+            == observed["history"]["store_prefix_sha256"], "store differs from the M5.1 run")
     require(again == seen, "restored image behaves differently")
 
-    check_record(directory, record, service)
-    require(sources() == before and all(sha(evidence / name) == digest
-                                        for name, digest in artifacts.items()),
-            "source or image changed during the run")
-    (evidence / "observe.json").write_text(json.dumps(dict(
-        record_sha256=sha(evidence / "record.json"), m51=first, queue=second,
-        resume_failures=failures, clean=seen, restored=again), indent=2) + "\n")
+    finish(directory, record, evidence, made, m51=first, queue=second,
+           resume_failures=failures, clean=seen, restored=again)
     for name in ("a.elf", "b.elf", "service.elf", "loader.img", "capdl.json"):
         print(f"{name:12} {artifacts['clean/' + name]}")
     print("M5.1 and queue: same service bytes, generated rights and installed snapshot")
@@ -221,6 +238,55 @@ def queue(m40_path, directory):
     print("PASS M6.3 the queue uses the unchanged service with the same rights; acceptance OPEN")
 
 
+def show(workload, seen):
+    """Print one table row: each call in service order, then the jobs each queue admitted."""
+    for call in seen["calls"]:
+        word, (_, status, value) = call["request"][1], call["reply"]
+        print(f"  {call['caller']}:{'AB'[word & 255]}{word >> 8} {status},{value}", end="")
+    admitted = ", ".join(f"{role} {words[4]}" for role, words in seen["results"].items())
+    print(f"  admitted {admitted}" if workload == "queue" else "")
+
+
+def fixtures(m40_path, directory):
+    before = sources()
+    contract, record, observed, m40, evidence = start(m40_path, directory, "m64-fixtures")
+    tools, rustc = build_fixtures(evidence, m40_path, m40, directory / "clean")
+    made = save(evidence, before, record, observed, tools, rustc,
+                edits={name: change and [hex(word) for word in change]
+                       for name, change in EDITS.items()})
+    artifacts = made["artifacts"]
+    require(artifacts["original-read/loader.img"] == M51["PINS"]["loader.img"]
+            and tuple(artifacts[f"original-claim/{name}"] for name in (
+                "loader.img", "A.elf", "service.elf", "capdl.json")) == M52["PINS"]["forged_b0"],
+            "original images are not the pinned M5.1 and M5.2 images")
+
+    kernel, setups, seen = (evidence / "kernel.elf").read_bytes(), {}, {}
+    print("Each call as caller:cell status,value. Status 0 is Denied, 1 Missing, 2 Value.")
+    for fixture in EDITS:
+        for workload in REQUESTS:
+            name = f"{fixture}-{workload}"
+            print(f"{name:16}", end="", flush=True)
+            setups[name] = accept(evidence / name, PROGRAMS[workload], record, observed,
+                                  contract, kernel)
+            seen[name] = history(evidence / name, record["m40"]["qemu"],
+                                 setups[name]["installed"], ends(evidence / name, workload))
+            check_run(fixture, workload, seen[name])
+            show(workload, seen[name])
+    # Everything A asked, received and recorded.
+    view = {name: ([call for call in run["calls"] if call["caller"] == "A"], run["results"]["A"])
+            for name, run in seen.items()}
+    require(all(view[f"original-{workload}"] == view[f"b0_absent-{workload}"]
+                for workload in ("claim", "queue")), "A's denial depends on B0")
+    require(all(artifacts[f"original-{workload}/loader.img"]
+                == artifacts[f"repeated-{workload}/loader.img"]
+                and seen[f"original-{workload}"] == seen[f"repeated-{workload}"]
+                for workload in REQUESTS), "the repeated original fixture differs")
+
+    finish(directory, record, evidence, made, setups=setups, histories=seen)
+    print("PASS M6.4 only the changed cell differs and A's denial does not depend on B0; "
+          "acceptance OPEN")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./kuzelan m6", description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -228,9 +294,11 @@ def main():
     actions.add_parser("rebuild", help="rebuild the service from the pinned SDK and compiler")
     live = actions.add_parser("contract", help="compare the images of an M5.1 record")
     live.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
-    reuse = actions.add_parser("queue", help="build and observe the job queue on the service")
-    reuse.add_argument("--m40", type=Path, required=True, help="M4.0 evidence directory")
-    reuse.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
+    for name, text in (("queue", "build and observe the job queue on the service"),
+                       ("fixtures", "run both applications with changed tables")):
+        reuse = actions.add_parser(name, help=text)
+        reuse.add_argument("--m40", type=Path, required=True, help="M4.0 evidence directory")
+        reuse.add_argument("--record", type=Path, required=True, help="M5.1 evidence directory")
     args = parser.parse_args()
     if args.action == "check":
         check()
@@ -238,6 +306,8 @@ def main():
         rebuild()
     elif args.action == "queue":
         queue(args.m40.resolve(), args.record.resolve())
+    elif args.action == "fixtures":
+        fixtures(args.m40.resolve(), args.record.resolve())
     else:
         compare(args.record.resolve())
 

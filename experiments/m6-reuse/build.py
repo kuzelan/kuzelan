@@ -1,4 +1,4 @@
-"""Build the job queue on the pinned SDK and restricted kernel with a given service ELF."""
+"""Build the M6 images on the pinned SDK and restricted kernel with a given service ELF."""
 
 from pathlib import Path
 import platform
@@ -8,11 +8,13 @@ import subprocess
 import tempfile
 
 from authority import EXPERIMENTS, M51
+from fixtures import EDITS, edit
 from policy import require
 
 QUEUE = EXPERIMENTS / "m6-reuse/queue"
 M50 = runpy.run_path(str(EXPERIMENTS / "m5.0-layout/run.py"))
-rust = runpy.run_path(str(EXPERIMENTS / "m5.2-adversarial/run.py"))["rust"]
+M52 = runpy.run_path(str(EXPERIMENTS / "m5.2-adversarial/run.py"))
+rust = M52["rust"]
 sha = M51["sha"]
 
 
@@ -42,32 +44,61 @@ def prepare(work, m40_path, m40):
     return m2, sdk, board
 
 
-def image(m2, sdk, directory, a, b, service, xml):
-    """Build one image from three ELFs and a system description."""
+def image(m2, sdk, directory, programs, description):
+    """Build one image from a system description and the programs it names."""
     directory.mkdir()
     monitor = sdk / "board" / m2["BOARD"] / "release/elf/monitor.elf"
-    for source, name in ((a, "a.elf"), (b, "b.elf"), (service, "service.elf"),
-                         (monitor, "monitor.elf")):
+    for name, source in (programs | {"monitor.elf": monitor}).items():
         shutil.copyfile(source, directory / name)
-    (directory / "queue.system").write_text(xml)
+    shutil.copyfile(description, directory / description.name)
     subprocess.run(
-        [sdk / "bin/microkit", "queue.system", "--board", m2["BOARD"], "--config", "release",
+        [sdk / "bin/microkit", description.name, "--board", m2["BOARD"], "--config", "release",
          "-o", "loader.img", "-r", "report.txt", "--capdl-json", "capdl.json"],
         cwd=directory, env=m2["ENV"], check=True, capture_output=True, text=True, timeout=60)
 
 
+def queue_programs(m2, board, work):
+    programs = {"a.elf": work / "a.elf", "b.elf": work / "b.elf"}
+    for tenant in "ab":
+        rust(m2, board, QUEUE / "queue.rs", programs[f"{tenant}.elf"], cfg=f'tenant="{tenant}"')
+    return programs
+
+
+def tools(m2, sdk, board, evidence):
+    """Keep the kernel ELF. Return the digest of each tool used and the compiler version."""
+    shutil.copyfile(board / "elf/sel4.elf", evidence / "kernel.elf")
+    return dict(sdk_archive=sha(m2["ARCHIVE"]), builder=sha(sdk / "bin/microkit"),
+                kernel=sha(board / "elf/sel4.elf"),
+                initialiser=sha(board / "elf/initialiser.elf"),
+                monitor=sha(board / "elf/monitor.elf")), m2["run"]("rustc", "-vV")
+
+
 def build(evidence, m40_path, m40, service):
-    """Build the queue twice, as clean and restored. Return the digest of each tool used."""
+    """Build the queue twice, as clean and restored."""
+    with tempfile.TemporaryDirectory(dir=evidence) as tmp:
+        m2, sdk, board = prepare(Path(tmp), m40_path, m40)
+        programs = queue_programs(m2, board, Path(tmp)) | {"service.elf": service}
+        for name in ("clean", "restored"):
+            image(m2, sdk, evidence / name, programs, QUEUE / "queue.system")
+        return tools(m2, sdk, board, evidence)
+
+
+def build_fixtures(evidence, m40_path, m40, accepted):
+    """Build three workloads on each fixture's service. `accepted` holds the M5.1 programs."""
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
         work = Path(tmp)
         m2, sdk, board = prepare(work, m40_path, m40)
-        a, b = work / "a.elf", work / "b.elf"
-        rust(m2, board, QUEUE / "queue.rs", a, cfg='tenant="a"')
-        rust(m2, board, QUEUE / "queue.rs", b, cfg='tenant="b"')
-        for name in ("clean", "restored"):
-            image(m2, sdk, evidence / name, a, b, service, (QUEUE / "queue.system").read_text())
-        shutil.copyfile(board / "elf/sel4.elf", evidence / "kernel.elf")
-        return dict(sdk_archive=sha(m2["ARCHIVE"]), builder=sha(sdk / "bin/microkit"),
-                    kernel=sha(board / "elf/sel4.elf"),
-                    initialiser=sha(board / "elf/initialiser.elf"),
-                    monitor=sha(board / "elf/monitor.elf")), m2["run"]("rustc", "-vV")
+        rust(m2, board, EXPERIMENTS / "m5.2-adversarial/probe.rs", work / "probe.elf",
+             {"M5_CASE": "forged_b0"})
+        clients = {name: accepted / name for name in ("A.elf", "B.elf")}
+        system = M51["HERE"] / "system.xml"
+        workloads = {"read": (clients, system),
+                     "claim": (clients | {"A.elf": work / "probe.elf"}, system),
+                     "queue": (queue_programs(m2, board, work), QUEUE / "queue.system")}
+        for fixture, change in EDITS.items():
+            service = work / f"{fixture}.elf"
+            service.write_bytes(edit((accepted / "service.elf").read_bytes(), change))
+            for workload, (programs, description) in workloads.items():
+                image(m2, sdk, evidence / f"{fixture}-{workload}",
+                      programs | {"service.elf": service}, description)
+        return tools(m2, sdk, board, evidence)
