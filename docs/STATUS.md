@@ -8,15 +8,15 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
-**27 December 2026 · M6.2 candidate based on `4f65c4e`.** `./kuzelan m6 rebuild`
+**27 December 2026 · M6.2 candidate at `ca37ebf`, based on `4f65c4e`.** `./kuzelan m6 rebuild`
 compiles the M5 read service from source. The pinned Apple Silicon host reproduced
 the exact file. An emulated Linux container on the same Mac and a hosted Linux machine
 reproduced every [loaded byte](verification/M6.2.md) in a file with another digest,
-because the Linux linker writes a different label. Each system has one pinned file. The
+because the Linux linker writes a different label. macOS and Linux each have one pinned file. The
 [plan](verification/M6-plan.md#change-to-the-m62-gate) records that this changed the
 gate after the result was known. A [second review](verification/M6.2.md#second-review)
 found that the command printed the loaded-bytes digest without requiring it. It now
-requires it on both. The M1 proof and its row-swap control were replayed. The compiler,
+requires it on macOS and Linux. The M1 proof and its row-swap control were replayed. The compiler,
 linker, Microkit library and the adapter around `read` remain trusted. M6.3–M6.5 are
 open. Next run `./kuzelan m6 rebuild` and `./kuzelan m1 all` after M1 and M2 setup.
 

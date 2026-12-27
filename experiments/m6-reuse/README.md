@@ -48,7 +48,7 @@ Can someone else build the same service from source? Start with the prerequisite
 
 `m2 setup` also requires the pinned QEMU version, although the rebuild does not use it.
 
-`rebuild` prints the compiler, SDK and source digests, compiles the service and requires the pinned file for that host and the same loaded bytes on both. The Linux file differs from the accepted one by a linker label that is never loaded.
+`rebuild` prints the compiler version and the SDK and source digests, compiles the service and requires the pinned file for that host and the same loaded bytes on both. The Linux file differs from the accepted one by a linker label that is never loaded.
 
 `m1 all` replays the proof of `read`. It then swaps the two tenants' rows in a copy and requires the proof to fail.
 
