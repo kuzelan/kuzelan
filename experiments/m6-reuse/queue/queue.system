@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two job queue instances, A and B, on the unchanged read service. -->
+<system>
+    <memory_region name="store" size="0x1000" />
+
+    <protection_domain name="service" priority="3" budget="1000" period="10000" fpu="false">
+        <program_image path="service.elf" />
+        <map mr="store" vaddr="0x40000000" perms="rw" />
+    </protection_domain>
+
+    <protection_domain name="A" priority="2" budget="1000" period="10000" fpu="false">
+        <program_image path="a.elf" />
+    </protection_domain>
+
+    <protection_domain name="B" priority="1" budget="1000" period="10000" fpu="false">
+        <program_image path="b.elf" />
+    </protection_domain>
+
+    <!-- The service tells its callers apart by its own channel id: 3 is A and 4 is B. -->
+    <channel>
+        <end pd="A" id="1" pp="true" notify="false" />
+        <end pd="service" id="3" notify="false" />
+    </channel>
+    <channel>
+        <end pd="B" id="1" pp="true" notify="false" />
+        <end pd="service" id="4" notify="false" />
+    </channel>
+</system>
