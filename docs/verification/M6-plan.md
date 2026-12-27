@@ -64,7 +64,7 @@ A separate automated session does this work. It has not seen the M5 clients.
 | The [M1 milestone](../milestones/M1.md) and [M5 acceptance assessment](M5-acceptance-assessment.md) as text, without the pages they link to | The observers, policy checks, this plan and the specification review |
 | A short description of the job queue, including its result array and the deliberate claim to B | |
 
-The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open.
+The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open. The lead [accepted it for this milestone](M6.3.md#who-wrote-the-queue) on 27 December 2026.
 
 ## What each new image must re-establish
 
@@ -76,8 +76,10 @@ The M1 proof needs these six premises. The [M5 map](M5-plan.md#m1-assumptions-on
 | Optional one-key grant | Compiled into the same service bytes. Confirm those bytes in the image. |
 | Table ownership and no writes during a read | Read the mappings again. Same service bytes. Setup authority stays trusted. |
 | Only two untrusted request bytes | Same service bytes. A malformed request from the new client is not part of the gate. |
-| Reply to the current caller | Observe each reply on the new image. Overlapping calls are not repeated, so that part is withheld. |
+| Reply to the current caller | Observe each reply on the new image. The observer does not record overlap, so that part is withheld. |
 | Sequential read result | Same `read` source. Compare compiled results with the fixtures. |
+
+The reply row was corrected after the M6.3 run. It first said that overlapping calls would not be repeated. A separate debugger probe of the queue image found [overlap](M6.3.md#which-premises-carry-over), but the gate does not record it.
 
 ## Two layouts
 

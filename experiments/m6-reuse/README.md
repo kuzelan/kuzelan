@@ -53,3 +53,25 @@ Can someone else build the same service from source? Start with the prerequisite
 `m1 all` replays the proof of `read`. It then swaps the two tenants' rows in a copy and requires the proof to fail.
 
 A pass shows that this source produces the tested bytes. It does not show that the compiler is correct, and the proof still covers only `read`. See the [verification record](../../docs/verification/M6.2.md).
+
+## M6.3 · Run the job queue
+
+Does a different application work on the same service with the same rights? A developer who had only the contract and a [small package](queue/PACKAGE.md) wrote a [job queue](queue/APPLICATION.md). Their [source](queue/queue.rs), [system description](queue/queue.system) and [log](queue/LOG.md) are kept as delivered.
+
+This needs Apple Silicon, Xcode's command line tools and the fresh M4.0 and M5.1 records from [M6.1](#m61--check-the-contract). The two records must belong together:
+
+```sh
+env -u PYTHONPATH ./kuzelan m6 queue --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH
+```
+
+The command builds two queue programs from one source and combines them with the service file from the M5.1 record. It then:
+
+1. requires every loaded service byte in both boot images
+2. runs the unmodified M5 checks and the contract comparison on both
+3. requires the two installed snapshots to be equal
+4. records each request and reply at the service
+5. compares each queue's result with a separate calculation from the brief
+
+A should admit 11 jobs and B 22. A's claim to B must be denied. Results go to a new private directory under `.evidence/m63-queue/`.
+
+A pass covers these two images under one schedule. It does not check overlapping calls or requests made after the queue finishes, and it does not prove the queue. See the [verification record](../../docs/verification/M6.3.md).

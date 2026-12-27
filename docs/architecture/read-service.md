@@ -39,12 +39,16 @@ Any other service ELF is a different component, even if its source looks the sam
 
 ## Calling it
 
-Make a protected procedure call on your channel to the service.
+Make a protected procedure call on your channel to the service. The words below are message registers 0 and 1. With the required channel `id="1"`, the call capability is in slot 75.
+
+The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must make the system call itself.
 
 | Direction | Label | Words | Content |
 | --- | --- | --- | --- |
 | Request | `0x4b5` | 1 | Bits 0–7 hold the claimed tenant (A is 0, B is 1). Bits 8–15 hold the key. All higher bits are zero. |
 | Reply | `0x4b6` | 2 | Status word, then value word |
+
+A valid reply has this label, exactly two words, no capabilities and one of the three rows in the [status table](#what-it-does). Its value fits in 32 bits. Treat anything else as a broken reply, and do not use its words.
 
 The kernel tells the service which channel was used, and that alone decides who the caller is. The claimed tenant must match the caller. It never grants anything.
 
@@ -53,7 +57,7 @@ The kernel tells the service which channel was used, and that alone decides who 
 | A | 3 | 0 and 2 | Key 0 is 11, key 1 is 111, key 2 is empty |
 | B | 4 | 0 | Key 0 is 22, key 1 is 222, key 2 is empty |
 
-Every other combination of caller, tenant and key is Denied. So is a call on any other channel, and a request with the wrong label, the wrong length or a non-zero high bit.
+Every other combination of caller, tenant and key is Denied. B asking for its own key 2 is Denied, although that cell is empty. So is a call on any other channel, and a request with the wrong label, the wrong length or a non-zero high bit.
 
 - **Do not attach capabilities.** Without the Grant right, the kernel drops one that resolves and handles the request normally. If the slot number does not resolve, the kernel faults the caller. The request never arrives and the caller does not run again. When the slot number does resolve, the kernel also clears the tag bits that announced the capability. The service never sees them and [does not deny the request](../verification/M5.2.md).
 - **Use a call, not a send.** The service processes a plain send and spends time on it, but the answer is lost.
@@ -91,6 +95,7 @@ The **Proved** and **Tested** rows are results. The [claim labels](../verificati
 | **Tested** in M5 on this ELF | A0, B0 and A2. Eight denials sent by A. The kernel dropping offered capabilities that resolve. |
 | **Tested** in M5 on rebuilt variants | A2 holding [zero and the largest `u32`](../verification/M5.1-values.md). [Four denials](../verification/M5.2.md) with A's grant removed or changed. Each ELF differs from this one in a table row or a grant, so these runs do not test this binary. |
 | **Tested** in [M6.1](../verification/M6.1.md) on the accepted M5.1 image | The capability slots of A, B and the service, and which components map the store page, before any of them runs. |
+| **Tested** in M6 with a second application | [A0, B0, A2 and A's denied claim to B0](../verification/M6.3.md), with the same installed rights. |
 | **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. The loaded bytes and the name written by the image builder. These were review probes, not acceptance runs. |
 | **Read in source only** | Denial of the remaining combinations of caller, tenant and key, and of a call on another channel. Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
 | **Unverified** | Response time. A caller flooding the service. A service fault with a caller blocked. Cancellation during a call. The compiler, IPC path and kernel as an implementation of any of this. |
@@ -101,12 +106,13 @@ The proof is only useful if its inputs are right. The [M1 assumption map](../ver
 
 1. Declare the channel with `id="1"` and `pp="true"` on your end, and `notify="false"` on both ends. Use service channel 3 for A and 4 for B.
 2. Declare a 4 KiB memory region and map it at `0x40000000`, read and write, in the service only. The service fills it at startup.
-3. Check the reply label and length before you read the two words.
+3. Check that the reply is [valid](#calling-it) before you use its words.
 4. Treat Denied, Missing and Value(0) as three different results.
 5. Bound the value yourself. Any `u32` can arrive, including 4,294,967,295.
-6. Have the final image inspected. A correct read does not show that the permissions are correct.
+6. Test zero, large and broken replies yourself. The pinned table never returns them.
+7. Have the final image inspected. A correct read does not show that the permissions are correct.
 
-The current permission check accepts a narrow range of clients. Two rows are more than that: Microkit fixes the [order of the priorities](#limits), and M5 tested isolation only with floating point disabled. The rest are limits of the check, not of the service.
+The current permission check also accepts only a narrow range of clients, so read this table before you write the system description. Two rows are more than that: Microkit fixes the [order of the priorities](#limits), and M5 tested isolation only with floating point disabled. The rest are limits of the check, not of the service. ELF file names are free.
 
 | Property | Required |
 | --- | --- |
