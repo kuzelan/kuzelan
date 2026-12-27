@@ -64,7 +64,7 @@ A separate automated session does this work. It has not seen the M5 clients.
 | The [M1 milestone](../milestones/M1.md) and [M5 acceptance assessment](M5-acceptance-assessment.md) as text, without the pages they link to | The observers, policy checks, this plan and the specification review |
 | A short description of the job queue, including its result array and the deliberate claim to B | |
 
-The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open.
+The package sits outside the repository. Every question, guess and rejected build is recorded. This tests whether the written package is enough. It is weaker than reuse by another person, which stays open. The lead [accepted it for this milestone](M6.3.md#who-wrote-the-queue) on 27 December 2026.
 
 ## What each new image must re-establish
 
