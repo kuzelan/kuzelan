@@ -18,9 +18,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
-# SHA-256 of the service's entry point, then each segment's address, flags,
-# memory size, length and bytes. The linker's name in the file varies by host.
-LOADED = "1621185ee3bf2e8d16ddb4aa416ddd21589f67956dafa871a5437cfc920c78d4"
+# The Linux linker writes another label into the file. The loaded bytes are the same.
+LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
 EXPECTED = {
     "clean": [],
     "notify": ["A slot 11: unlisted notification to service, badge 0x8, rights send"],
@@ -59,6 +58,7 @@ def rebuild():
     require(archive.is_file() and sha(archive) == m2["HOSTS"][host][2],
             "missing or changed SDK, run ./kuzelan m2 setup")
     rustc = dict(line.split(": ", 1) for line in m2["run"]("rustc", "-vV").splitlines()[1:])
+    require(rustc["release"] == m2["RUST"], "unexpected Rust version")
     with tempfile.TemporaryDirectory(prefix="kuzelan-") as tmp:
         work, elf = Path(tmp), Path(tmp) / "service.elf"
         release = work / m2["SDK"] / "board" / m2["BOARD"] / "release"
@@ -72,15 +72,13 @@ def rebuild():
                 "LLVM": rustc["LLVM version"], "SDK archive": sha(archive)}
         rows |= {path.name: sha(path) for path in (
             release / "lib/libmicrokit.a", release / "lib/microkit.ld",
-            M51["HERE"] / "service.rs", M51["M1_CORE"], elf)}
+            M51["HERE"] / "service.rs", M51["M1_CORE"], M51["M1_CORE"].with_name("demo.rs"), elf)}
         rows["loaded bytes"] = sha256(code).hexdigest()
     for name, value in rows.items():
         print(f"{name:13} {value}")
-    require(rows["loaded bytes"] == LOADED, "rebuilt service has other loaded bytes")
-    if rows["service.elf"] != identity["service.elf"]:
-        require(host != ("Darwin", "arm64"), "rebuilt service.elf is not the pinned file")
-        print("service.elf differs from the pinned file. Only its loaded bytes match.")
-    print("PASS M6.2 rebuilt the pinned loaded bytes of the service from source; "
+    pinned = identity["service.elf"] if host[0] == "Darwin" else LINUX_SERVICE
+    require(rows["service.elf"] == pinned, "rebuilt service.elf is not the pinned file")
+    print("PASS M6.2 rebuilt the pinned service file for this host from source; "
           "the proof still covers only read")
 
 

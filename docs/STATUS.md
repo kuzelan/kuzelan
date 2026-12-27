@@ -12,7 +12,7 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 `./kuzelan m6 rebuild` compiled the M5 read service from source on two hosts. The
 pinned Apple Silicon host reproduced the exact file. Linux reproduced every
 [loaded byte](verification/M6.2.md) in a file with another digest, because its
-linker writes a different label. The [plan](verification/M6-plan.md#change-to-the-m62-gate)
+linker writes a different label. Each host now has one pinned file. The [plan](verification/M6-plan.md#change-to-the-m62-gate)
 records that this changed the gate after the result was known. The M1 proof and its
 row-swap control were replayed. The compiler, linker, Microkit library and the
 adapter around `read` remain trusted. M6.3–M6.5 are open. Next run
