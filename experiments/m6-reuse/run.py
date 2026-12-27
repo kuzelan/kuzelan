@@ -22,6 +22,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CONTRACT = HERE / "contract.json"
 sha = M51["sha"]
+IDENTITY = {"service.elf", "experiments/m5.1-read/service.rs",
+            "experiments/m1-verified-read/src/core.rs", "experiments/m1-verified-read/src/demo.rs"}
 # The Linux linker writes another label into the file. The loaded bytes are the same.
 LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
 ROLES = VALUES["ROLES"]
@@ -45,6 +47,7 @@ def sources():
 
 
 def check_identity(identity):
+    require(set(identity) == IDENTITY, "contract identity has missing or extra entries")
     for name, digest in identity.items():
         pinned = M51["PINS"][name] if name == "service.elf" else sha(ROOT / name)
         require(pinned == digest, f"contract names another {name}")
@@ -93,8 +96,9 @@ def rebuild():
 
 def check_record(directory, record, service):
     require(record["sources"] == M51["sources"](), "M5.1 record has other sources")
-    require(record["artifacts"]["clean"]["loader.img"] == M51["PINS"]["loader.img"],
-            "M5.1 record has another clean image")
+    for image in ("clean", "restored"):
+        require(record["artifacts"][image]["loader.img"] == M51["PINS"]["loader.img"],
+                f"M5.1 record has another {image} image")
     for image in EXPECTED:
         for file, digest in record["artifacts"][image].items():
             require(sha(directory / image / file) == digest, f"{image}/{file} changed")
@@ -124,7 +128,7 @@ def compare(directory):
                   qemu_sha256=record["m40"]["qemu"], images=images)
     (evidence / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Evidence", evidence.relative_to(ROOT))
-    print("PASS M6.1 contract matches the installed M5.1 rights; acceptance OPEN")
+    print("PASS M6.1 permission file matches the installed M5.1 rights; acceptance OPEN")
 
 
 def start(m40_path, directory, name):

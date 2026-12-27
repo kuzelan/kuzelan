@@ -3,11 +3,13 @@
 import copy
 import json
 from pathlib import Path
+import runpy
 import unittest
 
 from authority import differences, named
 
-CONTRACT = json.loads((Path(__file__).resolve().parent / "contract.json").read_text())
+HERE = Path(__file__).resolve().parent
+CONTRACT = json.loads((HERE / "contract.json").read_text())
 CALL_B = "endpoint to service, badge 0x8000000000000004, rights send, grant_reply"
 CALL_A = CALL_B.replace("0004", "0003")
 
@@ -62,6 +64,14 @@ class Differences(unittest.TestCase):
         self.actual["store"][0]["rights"] = ["read"]
         self.expect("service: unlisted store mapping at 0x40000000, rights read",
                     "service: missing store mapping at 0x40000000, rights read, write")
+
+    def test_missing_identity_is_refused(self):
+        check_identity = runpy.run_path(str(HERE / "run.py"))["check_identity"]
+        check_identity(CONTRACT["identity"])
+        for name in CONTRACT["identity"]:
+            rest = {key: value for key, value in CONTRACT["identity"].items() if key != name}
+            with self.subTest(name), self.assertRaises(ValueError):
+                check_identity(rest)
 
 
 if __name__ == "__main__":

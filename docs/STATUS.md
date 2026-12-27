@@ -47,6 +47,8 @@ now states its interface, limits and permissions, and [Decision 0023](decisions/
 explains the choice of component. A [new check](verification/M6.1.md) read the
 installed rights of the M5.1 image and found no difference from the handwritten
 permission file. It named an added notification right and an added store mapping.
+A [second review](verification/M6.1.md#second-review) found that the check did not
+notice changed slot numbering. It now does, and the contract is corrected in two places.
 The kernel, initialiser, monitor, image builder and debugger remain trusted. No
 second application exists yet, and only the M1 `read` source is proved.
 [M6.2–M6.5](verification/M6-plan.md) are open. Accepting M6 as a whole also needs a
