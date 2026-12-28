@@ -52,6 +52,14 @@ A counterexample can complete an investigation with a negative result. It cannot
 
 For example, [M3.2j–m](M3-scheduling.md#assumption-review) derives setup eligibility, retains examples outside the supported fault and clock model and leaves kernel correspondence explicit. [M3.2n–q](M3-single.md) eliminates this ordering premise for one user thread.
 
+## Mistakes, not sabotage
+
+The person who runs a check and their machine are trusted. Anyone who can swap a file during a run can also edit the runner or its output, so these checks cannot stop them. Digests and repeated checks are there to catch mistakes: a stale record, another compiler, the wrong file or an edit made while a check runs.
+
+A review finding that needs someone to change files on purpose during a run is out of scope. Report it only if an ordinary mistake could give the same false pass.
+
+This rule covers the test machine only. Tenants, callers, their messages and the permissions they hold stay untrusted, and every claim about them still needs its deliberate faults. A reviewer still repeats a result and does not rely on the author's logs.
+
 ## Working with incomplete dependencies
 
 A missing upstream proof limits the claim that depends on it. Continue with an explicit model, synthetic tests or a comparison of designs when these can answer a narrower question. Preserve the original acceptance criteria. Describe the assumption, its provider, what could falsify it and the strongest conclusion still blocked. Record any failed assumption even if all local proof obligations pass.
