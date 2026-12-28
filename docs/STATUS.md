@@ -8,10 +8,10 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
-**28 December 2026 · M6 candidate at `a375d9c`, based on `61fce2c`.** All five steps are
+**28 December 2026 · M6 candidate at `63f605e`, based on `61fce2c`.** All five steps are
 merged and were [checked as one piece](milestones/M6.md#whole-milestone-check). A run of
 `61fce2c` from a new checkout passed. The review found no wrong result in the recorded
-runs. The commands now require the recorded boot images. M6.3 to M6.5 also compare every
+runs. M6.3 to M6.5 now require the recorded boot images and service files, and compare every
 loaded byte of the service in memory. All six commands run on Python 3.10, as the
 instructions say. The images and results did not change. A separate reviewer repeated
 them on the same Mac, with the same digests. The claim is still a tested one, for one
