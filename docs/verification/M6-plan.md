@@ -1,7 +1,7 @@
 ---
 title: M6 · Reuse plan and falsifiers
 type: verification
-status: proposed
+status: partial
 tags: [capabilities, formal-verification, sel4, testing]
 milestones: [M1, M5, M6]
 ---
@@ -23,7 +23,7 @@ The baseline is the accepted [M5.1 image](M5.1.md) on upstream seL4 `8ba0f98` wi
 | M1 `read` source | Same bytes | The implementation proof of that function, given its inputs. It says nothing about the linked ELF. |
 | Linked service ELF | Same bytes | None by itself. M5 observed it in other images. |
 | Kernel, initialiser, monitor | Same bytes | Source review in the M5 records. No implementation proof covers this configuration. |
-| Clients, system description, loader | New | None. Startup, installed rights and reads must be observed again. |
+| Clients, system description, loader | New files. The system description declares the same components, rights and budgets as M5.1. | None. Startup, installed rights and reads must be observed again. |
 
 ## Gates and what would refute them
 
@@ -33,7 +33,7 @@ The baseline is the accepted [M5.1 image](M5.1.md) on upstream seL4 `8ba0f98` wi
 | M6.2 | A reviewer starting from an empty `.tools` directory rebuilds the service, replays the M1 proof and its row-swap control, and records every difference. The pinned Apple Silicon host must reproduce the exact file. A Linux host must produce one pinned file with the same loaded bytes. | Any other file on either host, different loaded bytes between them, a passing proof on the swapped row, or an input the instructions did not name |
 | M6.3 | A developer working only from the [listed package](#what-the-independent-developer-receives) writes the job queue. Both images contain every loaded byte of the same service ELF. The unmodified M5 checks and the permission file accept both. | A needed service change, a client that repeats the M5 client, an excess right, or a premise in the table below left without an answer |
 | M6.4 | Both images run the same fixtures. A0 is 11, B0 is 22 and A2 is Missing. Setting A0 to zero changes only A0, and the job queue then admits no jobs. A's claim to B is denied with B0 present and absent, with identical replies. The original fixture is repeated. | Any other result, a denial that depends on B0, or a job queue that treats Missing, Denied and Value(0) alike |
-| M6.5 | The job-queue image gains one unauthorised call capability with the service ELF unchanged. The permission check names its holder, slot, object, badge and rights. The clean image is rebuilt and repeated. | An accepted image, a badge other than B's, a rejection for another reason, or a digest mismatch presented as detection |
+| M6.5 | The job-queue image gains one unauthorised call capability with the service ELF unchanged. The permission check names its holder, slot, object, badge and rights. The clean image is rebuilt and repeated. | An accepted image, a badge other than B's, a rejection for another reason, or a digest mismatch presented as detection. (The badge was added on 27 December 2026. The first M6.5 run already required it.) |
 
 A failed boot, missing sample or changed input leaves a gate unknown. It never counts as a denial.
 

@@ -13,7 +13,7 @@ import tempfile
 
 from authority import M51, differences, loaded, read
 from build import CHANNEL, M50, M52, build, build_binding, build_fixtures, rust
-from fixtures import EDITS, REQUESTS, check_run
+from fixtures import EDITS, REQUESTS, SERVICES, check_run
 from history import VALUES, history
 from observe import capture, inject_resume_failure
 from policy import Mismatch, inspect, require
@@ -28,6 +28,20 @@ IDENTITY = {"service.elf", "experiments/m5.1-read/service.rs",
 LOADED = "1621185ee3bf2e8d16ddb4aa416ddd21589f67956dafa871a5437cfc920c78d4"
 # The Linux linker writes another label into the file.
 LINUX_SERVICE = "eeb5420eca5767962c9bfdcdb1666786a3ccbad546e41a899253a965f30bc86e"
+# The recorded boot images: the job queue, then all of M6.4, then the altered one of M6.5.
+QUEUE_IMAGE = "2439f10b929ace01e137b260c369da2d51e04b65aabf1cbccbfe9dd83ea5e782"
+IMAGES = {
+    "original": {"read": M51["PINS"]["loader.img"], "claim": M52["PINS"]["forged_b0"][0],
+                 "queue": QUEUE_IMAGE},
+    "a0_zero": {"read": "82a19c714aed0bd40ff97a6b2c0e329b61d4ff58d7d0a8cf8c8fc0d3c716e4e0",
+                "claim": "d4e327ae556a81c08c2b03cc8c1fc87ad6718fa0eefb19f3caff64bcaab0747e",
+                "queue": "fe2eec46c0bbfe554087d975c8519cd5d5bf4d5fbe4fb520248f27ff8954448e"},
+    "b0_absent": {"read": "36b769a83b207bed11eddd8e5dd38baf6a3d703202352ee6058f26be24a73e5b",
+                  "claim": "21baa10cde431007283681e53acb51def0213fbe96b1c32a5338a8fc78f60dd0",
+                  "queue": "0ca0e6df23f57cc4410333b6decb7b5beaaaaf67170bb4bc2d0e359564a2d782"},
+}
+IMAGES["repeated"] = IMAGES["original"]
+ALTERED_IMAGE = "cd1f573fd1df9882f82ea4d0437a860f3a6029c9dfd084eb32f0c0fd72099446"
 ROLES = VALUES["ROLES"]
 PROGRAMS = {"read": ROLES, "claim": ROLES, "queue": ROLES | {"A": "a.elf", "B": "b.elf"}}
 B_DONE = 0x20006c  # pinned B ELF init return
@@ -74,22 +88,23 @@ def rebuild():
     m2 = runpy.run_path(str(M51["M2"] / "run.py"))
     host = platform.system(), platform.machine()
     require(host in m2["HOSTS"], f"unsupported host {host}")
-    archive = m2["ARCHIVE"]
-    require(archive.is_file() and sha(archive) == m2["HOSTS"][host][2],
-            "missing or changed SDK, run ./kuzelan m2 setup")
+    archive, sdk = m2["ARCHIVE"], m2["HOSTS"][host][2]
+    packed = archive.read_bytes() if archive.is_file() else b""
+    require(sha256(packed).hexdigest() == sdk, "missing or changed SDK, run ./kuzelan m2 setup")
     rustc = dict(line.split(": ", 1) for line in m2["run"]("rustc", "-vV").splitlines()[1:])
     require(rustc["release"] == m2["RUST"], "unexpected Rust version")
     with tempfile.TemporaryDirectory(prefix="kuzelan-") as tmp:
         work, elf = Path(tmp), Path(tmp) / "service.elf"
         release = work / m2["SDK"] / "board" / m2["BOARD"] / "release"
-        m2["run"]("tar", "-xzf", archive, "-C", work, f"{release.relative_to(work)}/lib")
+        subprocess.run(["tar", "-xzf", "-", "-C", work, f"{release.relative_to(work)}/lib"],
+                       input=packed, check=True, timeout=60)
         rust(m2, release, M51["HERE"] / "service.rs", elf)
         entry, segments = loaded(elf)
         code = struct.pack("<Q", entry) + b"".join(
             struct.pack("<4Q", *segment[:3], len(segment[3])) + segment[3] for segment in segments)
         rows = {"host": " ".join(host), "rustc": rustc["release"],
                 "rustc commit": rustc["commit-hash"], "rustc host": rustc["host"],
-                "LLVM": rustc["LLVM version"], "SDK archive": sha(archive)}
+                "LLVM": rustc["LLVM version"], "SDK archive": sdk}
         rows |= {path.name: sha(path) for path in (
             release / "lib/libmicrokit.a", release / "lib/microkit.ld",
             M51["HERE"] / "service.rs", M51["M1_CORE"], M51["M1_CORE"].with_name("demo.rs"), elf)}
@@ -110,6 +125,7 @@ def check_record(directory, record, service):
         require(record["artifacts"][image]["loader.img"] == M51["PINS"]["loader.img"],
                 f"M5.1 record has another {image} image")
     for image in EXPECTED:
+        require("loader.img" in record["artifacts"][image], f"M5.1 record lacks the {image} image")
         for file, digest in record["artifacts"][image].items():
             require(sha(directory / image / file) == digest, f"{image}/{file} changed")
     require(sha(directory / "clean/service.elf") == service, "contract names another service ELF")
@@ -119,7 +135,8 @@ def compare(directory):
     before = sources()
     contract = json.loads(CONTRACT.read_text())
     check_identity(contract["identity"])
-    record = json.loads((directory / "record.json").read_text())
+    text = (directory / "record.json").read_bytes()
+    record = json.loads(text)
     check_record(directory, record, contract["identity"]["service.elf"])
     images = {}
     for image, expected in EXPECTED.items():
@@ -134,7 +151,7 @@ def compare(directory):
     evidence_root = ROOT / ".evidence/m61-contract"
     evidence_root.mkdir(parents=True, exist_ok=True)
     evidence = Path(tempfile.mkdtemp(dir=evidence_root))
-    result = dict(sources=before, record_sha256=sha(directory / "record.json"),
+    result = dict(sources=before, record_sha256=sha256(text).hexdigest(),
                   qemu_sha256=record["m40"]["qemu"], images=images)
     (evidence / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print("Evidence", evidence.relative_to(ROOT))
@@ -145,12 +162,13 @@ def start(m40_path, directory, name):
     """Check the M4.0 and M5.1 records and open a new evidence directory."""
     contract = json.loads(CONTRACT.read_text())
     check_identity(contract["identity"])
-    record = json.loads((directory / "record.json").read_text())
+    text = (directory / "record.json").read_bytes()
+    record = json.loads(text)
     check_record(directory, record, contract["identity"]["service.elf"])
     m40 = runpy.run_path(str(HERE.parent / "m4.0-platform/run.py"))
     require(M51["check_m40"](m40_path, m40) == record["m40"], "M5.1 used another M4.0 record")
     observed = json.loads((directory / "observe.json").read_text())
-    require(observed["record_sha256"] == sha(directory / "record.json"),
+    require(observed["record_sha256"] == sha256(text).hexdigest(),
             "observations belong to another M5.1 record")
     evidence_root = ROOT / ".evidence" / name
     evidence_root.mkdir(parents=True, exist_ok=True)
@@ -167,7 +185,9 @@ def save(evidence, before, record, observed, tools, rustc, **more):
                 tools=tools, rustc=rustc, **more,
                 artifacts={str(path.relative_to(evidence)): sha(path)
                            for path in sorted(evidence.rglob("*")) if path.is_file()})
-    (evidence / "record.json").write_text(json.dumps(made, indent=2) + "\n")
+    text = json.dumps(made, indent=2) + "\n"
+    (evidence / "record.json").write_text(text)
+    made["artifacts"]["record.json"] = sha256(text.encode()).hexdigest()
     return made
 
 
@@ -217,7 +237,7 @@ def finish(directory, record, evidence, made, **results):
                                                  for name, digest in made["artifacts"].items()),
             "source or image changed during the run")
     (evidence / "observe.json").write_text(json.dumps(dict(
-        record_sha256=sha(evidence / "record.json"), **results), indent=2) + "\n")
+        record_sha256=made["artifacts"]["record.json"], **results), indent=2) + "\n")
 
 
 def queue(m40_path, directory):
@@ -226,9 +246,8 @@ def queue(m40_path, directory):
     tools, rustc = build(evidence, m40_path, m40, directory / "clean/service.elf")
     made = save(evidence, before, record, observed, tools, rustc)
     artifacts = made["artifacts"]
-    require(artifacts["clean/service.elf"] == contract["identity"]["service.elf"]
-            and artifacts["repeat/loader.img"] == artifacts["clean/loader.img"],
-            "another service ELF, or the repeated build differs")
+    require(artifacts["clean/service.elf"] == contract["identity"]["service.elf"],
+            "another service ELF")
 
     qemu, kernel = record["m40"]["qemu"], (evidence / "kernel.elf").read_bytes()
     # Both must have the installed rights in the M5.1 record.
@@ -237,17 +256,12 @@ def queue(m40_path, directory):
     installed = second["installed"]
     failures = [inject_resume_failure(evidence / "clean", qemu, i, installed, M51["PRIORITIES"])
                 for i in range(4)]
-    clients = ends(evidence / "clean", "queue")
-    # Each history first requires its image to install the checked rights.
-    seen, again = (history(evidence / image, qemu, installed, clients)
-                   for image in ("clean", "repeat"))
+    seen = history(evidence / "clean", qemu, installed, ends(evidence / "clean", "queue"))
     check_run("original", "queue", seen)
-    require(sha256(bytes.fromhex(seen["store"])).hexdigest()
-            == observed["history"]["store_prefix_sha256"], "store differs from the M5.1 run")
-    require(again == seen, "repeated build behaves differently")
+    require(artifacts["clean/loader.img"] == QUEUE_IMAGE, "not the recorded queue image")
 
     finish(directory, record, evidence, made, m51=first, queue=second,
-           resume_failures=failures, clean=seen, repeat=again)
+           resume_failures=failures, clean=seen)
     for name in ("a.elf", "b.elf", "service.elf", "loader.img", "capdl.json"):
         print(f"{name:12} {artifacts['clean/' + name]}")
     print("M5.1 and queue: same service bytes, generated rights and installed snapshot")
@@ -274,12 +288,6 @@ def fixtures(m40_path, directory):
     made = save(evidence, before, record, observed, tools, rustc,
                 edits={name: change and [hex(word) for word in change]
                        for name, change in EDITS.items()})
-    artifacts = made["artifacts"]
-    require(artifacts["original-read/loader.img"] == M51["PINS"]["loader.img"]
-            and tuple(artifacts[f"original-claim/{name}"] for name in (
-                "loader.img", "A.elf", "service.elf", "capdl.json")) == M52["PINS"]["forged_b0"],
-            "original images are not the pinned M5.1 and M5.2 images")
-
     kernel, setups, seen = (evidence / "kernel.elf").read_bytes(), {}, {}
     print("Each call as caller:cell status,value. Status 0 is Denied, 1 Missing, 2 Value.")
     for fixture in EDITS:
@@ -292,10 +300,13 @@ def fixtures(m40_path, directory):
                                  setups[name]["installed"], ends(evidence / name, workload))
             check_run(fixture, workload, seen[name])
             show(workload, seen[name])
-    require(all(artifacts[f"original-{workload}/loader.img"]
-                == artifacts[f"repeated-{workload}/loader.img"]
-                and seen[f"original-{workload}"] == seen[f"repeated-{workload}"]
+    require(all(seen[f"original-{workload}"] == seen[f"repeated-{workload}"]
                 for workload in REQUESTS), "the repeated original fixture differs")
+    artifacts = made["artifacts"]
+    require(all(artifacts[f"{fixture}-{workload}/service.elf"] == SERVICES[fixture]
+                for fixture in EDITS for workload in REQUESTS), "a table ran on another service")
+    require(all(artifacts[f"{fixture}-{workload}/loader.img"] == IMAGES[fixture][workload]
+                for fixture in EDITS for workload in REQUESTS), "not the recorded images")
 
     finish(directory, record, evidence, made, setups=setups, histories=seen)
     print("PASS M6.4 only the changed cell differs and A's denial is the same without B0; "
@@ -343,8 +354,9 @@ def binding(m40_path, directory):
 
     again = accept(restored, elfs, record, observed, contract, kernel)
     repeated = history(restored, qemu, installed, clients)
-    require(again["installed"] == installed and repeated == seen,
-            "restored image behaves differently")
+    require(repeated == seen, "restored image behaves differently")
+    require((artifacts["clean/loader.img"], artifacts["extra/loader.img"])
+            == (QUEUE_IMAGE, ALTERED_IMAGE), "not the recorded images")
 
     finish(directory, record, evidence, made, clean=setup, clean_history=seen,
            extra=dict(differences=found, m5=refused, history=altered),

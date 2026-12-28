@@ -66,11 +66,12 @@ env -u PYTHONPATH ./kuzelan m6 queue --m40 .evidence/m40-build/FRESH --record .e
 
 The command builds two queue programs from one source and combines them with the service file from the M5.1 record. It then:
 
-1. requires every loaded service byte in both boot images
+1. requires every loaded service byte in both boot images, and in the queue image's memory before any program runs
 2. runs the unmodified M5 checks and the contract comparison on both
 3. requires both installed snapshots to equal the one in the M5.1 record
 4. records each request and reply at the service
 5. compares each queue's result with a separate calculation from the brief
+6. requires the recorded queue image, so another program needs its own record
 
 A should admit 11 jobs and B 22. A's claim to B must be denied. Results go to a new private directory under `.evidence/m63-queue/`.
 

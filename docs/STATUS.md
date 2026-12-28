@@ -8,6 +8,19 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
+**28 December 2026 · M6 accepted as a scoped tested result at `63f605e`, based on
+`61fce2c`.** The lead [accepted all five steps](milestones/M6.md#acceptance-record).
+They were [checked as one piece](milestones/M6.md#whole-milestone-check). A run of
+`61fce2c` from a new checkout passed. The review found no wrong result in the recorded
+runs. M6.3 to M6.5 now require the recorded boot images and compare every loaded byte of
+the service in memory. All six commands run on Python 3.10, as the instructions say. The
+images and results did not change. A separate reviewer repeated the macOS commands on
+the same Mac and got the same published file and image digests. The claim is still a
+tested one, for one graph and one schedule for each image, and only the source of `read`
+is proved. The kernel, initialiser, monitor, image builder and debugger remain trusted.
+M7 remains proposed. To repeat M6, follow the
+[experiment page](../experiments/m6-reuse/README.md).
+
 **27 December 2026 · M6.5 candidate at `e7eea5b`, based on `9ec60c4`.** The new
 `./kuzelan m6 binding` gives A a second call capability that carries B's identity.
 The service, both queues and every ordinary read stay the same. The permission check

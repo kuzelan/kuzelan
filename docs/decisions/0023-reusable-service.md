@@ -1,7 +1,7 @@
 ---
 title: Decision 0023 · Reuse the linked M5 read service
 type: decision
-status: proposed
+status: accepted
 tags: [architecture, capabilities, formal-verification, sel4]
 milestones: [M1, M5, M6]
 ---

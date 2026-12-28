@@ -3,7 +3,7 @@
 import struct
 
 from jobs import DENIED, MISSING, REQUESTS as QUEUE_REQUESTS, UNSET, VALUE, expected
-from authority import require
+from authority import M51, require
 
 # init writes the table. Each edit is an address, the instruction there and its replacement.
 EDITS = {
@@ -11,6 +11,13 @@ EDITS = {
     "a0_zero": (0x200020, 0x5280016b, 0x5280000b),  # A0's value: mov w11, #11 becomes #0
     "b0_absent": (0x20002c, 0xd2800028, 0xd2800008),  # B0's tag: mov x8, #1 becomes #0
     "repeated": None,
+}
+# The service file each table must run on.
+SERVICES = {
+    "original": M51["PINS"]["service.elf"],
+    "a0_zero": "aab2e3c6b4edb84cff50228030189d3bd130ea7365ded7dd5989310615f6bbb9",
+    "b0_absent": "842bdd5e82a071b3167fc207a768a2598d1c34dcaabad8a782831ebd356006e8",
+    "repeated": M51["PINS"]["service.elf"],
 }
 REQUEST_TAG, REPLY_TAG = 0x4b5 << 12 | 1, 0x4b6 << 12 | 2
 # Each caller's requests in order, as claimed tenant and key.
@@ -60,7 +67,7 @@ def recorded(workload, answers):
 
 def check_run(fixture, workload, seen):
     """Compare one run with the answers, client results and store page written above."""
-    answers = {role: [ANSWERS[fixture][role, *request] for request in asked]
+    answers = {role: [ANSWERS[fixture][(role, *request)] for request in asked]
                for role, asked in REQUESTS[workload].items()}
     for role, asked in REQUESTS[workload].items():
         calls = [call for call in seen["calls"] if call["caller"] == role]
