@@ -98,7 +98,7 @@ The **Proved** and **Tested** rows are results. The [claim labels](../verificati
 | **Tested** in M6 on edited copies | [A0 holding zero, and B0 absent](../verification/M6.4.md), with the same denial of A's claim to B0. Each copy differs from this ELF in one instruction word. |
 | **Tested** in M6 with a second application | [A0, B0, A2 and A's denied claim to B0](../verification/M6.3.md), with the same installed rights. |
 | **Tested** in [M6.5](../verification/M6.5.md) on an edited job queue image | A second call capability with B's badge in A is named by the permission check. Ordinary reads do not reveal it. |
-| **Tested** in M6.3 to M6.5 on every image they observe | Every loaded byte of the service in memory equals its file, before any program runs. For the edited copies, the file is the copy. |
+| **Tested** on the job queue's image in M6.3 and on every image in M6.4 and M6.5 | Every loaded byte of the service in memory equals its file, before any program runs. For the edited copies, the file is the copy. |
 | **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. Denial of one call on another channel. The name written by the image builder. These were review probes, not acceptance runs. |
 | **Read in source only** | Denial of the remaining combinations of caller, tenant and key, and of calls on the other unused channels. Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
 | **Unverified** | Response time. A caller flooding the service. A service fault with a caller blocked. Cancellation during a call. The compiler, IPC path and kernel as an implementation of any of this. |
