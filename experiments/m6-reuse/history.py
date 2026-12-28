@@ -1,7 +1,8 @@
 """Record every request the read service receives and every reply it returns.
 
-The service ELF is the same in every image, so its addresses are pinned here. All
-programs share virtual addresses, so each stop is matched to a thread as well.
+The service's code is the same in every image, except for one word of `init` in the
+changed fixtures, so its addresses are pinned here. All programs share virtual
+addresses, so each stop is matched to a thread as well.
 """
 
 import runpy

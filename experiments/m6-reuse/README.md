@@ -68,10 +68,31 @@ The command builds two queue programs from one source and combines them with the
 
 1. requires every loaded service byte in both boot images
 2. runs the unmodified M5 checks and the contract comparison on both
-3. requires the two installed snapshots to be equal
+3. requires both installed snapshots to equal the one in the M5.1 record
 4. records each request and reply at the service
 5. compares each queue's result with a separate calculation from the brief
 
 A should admit 11 jobs and B 22. A's claim to B must be denied. Results go to a new private directory under `.evidence/m63-queue/`.
 
 A pass covers these two images under one schedule. It does not check overlapping calls or requests made after the queue finishes, and it does not prove the queue. See the [verification record](../../docs/verification/M6.3.md).
+
+## M6.4 · Change the stored values
+
+Do both applications see exactly the change that was made, and nothing about the other tenant? This uses the same two records and prerequisites as M6.3:
+
+```sh
+env -u PYTHONPATH ./kuzelan m6 fixtures --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH
+```
+
+The table is compiled into the service. The command makes two copies of the accepted service, each with one instruction word changed. It builds three images for each table: the M5.1 clients, the M5.2 client that claims B's cell, and the job queue.
+
+| Table | Expected change |
+| --- | --- |
+| Original | A0 is 11, B0 is 22, A2 is missing. The queue admits 11 and 22 jobs. |
+| A0 is zero | A0 reads as zero. A's queue admits no jobs. |
+| B0 is absent | B0 is missing. B's queue uses its default of four jobs. |
+| Original again | Same bytes and same results as the first time |
+
+A's claim to B must be denied every time, with the same reply. Results go to a new private directory under `.evidence/m64-fixtures/`. Its `record.json` lists every digest.
+
+A pass covers these tables under one schedule. It does not test response time or a queue whose own limit is denied. See the [verification record](../../docs/verification/M6.4.md).

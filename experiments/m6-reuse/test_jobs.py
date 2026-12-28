@@ -2,16 +2,16 @@
 
 import unittest
 
-from jobs import ANSWERS, DENIED, MISSING, UNSET, VALUE, expected
+from jobs import DENIED, MISSING, UNSET, VALUE, expected
 
 REST = [(MISSING, 0), (DENIED, 0)]
 
 
 class Expected(unittest.TestCase):
     def test_original_fixture(self):
-        self.assertEqual(expected(ANSWERS["A"]), (2, 2, 11, 1, 11, 29, 66, 2, 1, 0, 0, 0))
+        self.assertEqual(expected([(VALUE, 11), *REST]), (2, 2, 11, 1, 11, 29, 66, 2, 1, 0, 0, 0))
         # B admits 1-14, 16-19 and 21-24.
-        self.assertEqual(expected(ANSWERS["B"]), (2, 2, 22, 1, 22, 18, 265, 2, *[UNSET] * 4))
+        self.assertEqual(expected([(VALUE, 22)]), (2, 2, 22, 1, 22, 18, 265, 2, *[UNSET] * 4))
 
     def test_zero_pauses(self):
         self.assertEqual(expected([(VALUE, 0), *REST]), (2, 2, 0, 2, 0, 40, 0, 0, 1, 0, 0, 0))

@@ -8,6 +8,17 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
+**27 December 2026 · M6.4 candidate at `2217a13`, based on `15978a9`.** The new
+`./kuzelan m6 fixtures` runs both applications on [three tables](verification/M6.4.md).
+Setting A0 to zero or removing B0 changed only that cell. A's claim to B got the
+same denial with B0 present and absent. The original images were built again and
+matched. The changed services are copies of the accepted file with one instruction
+replaced. These tables do not reach every rule of the queue. The record lists
+the gaps, and the lead accepted them for this step. The lead also decided to judge
+M6.1 on the corrected contract. Neither step is accepted yet. The kernel,
+initialiser, monitor, image builder and debugger remain trusted. M6.5 is open. Next, after fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 fixtures --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
+
 **27 December 2026 · M6.3 candidate at `5956db0`, based on `efe8066`.** A developer who saw only
 a [small package](verification/M6-plan.md#what-the-independent-developer-receives)
 built around the service contract wrote a job queue. The new

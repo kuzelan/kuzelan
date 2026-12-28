@@ -4,8 +4,6 @@ DENIED, MISSING, VALUE = 0, 1, 2
 UNSET = 2**64 - 1
 # Each tenant's requests in order, as claimed tenant and key.
 REQUESTS = {"A": [(0, 0), (0, 2), (1, 0)], "B": [(1, 0)]}
-# The service contract's answers from the original table.
-ANSWERS = {"A": [(VALUE, 11), (MISSING, 0), (DENIED, 0)], "B": [(VALUE, 22)]}
 
 
 def expected(answers):
