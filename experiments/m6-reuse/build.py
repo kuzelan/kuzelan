@@ -84,12 +84,11 @@ def tools(m2, sdk, board, evidence):
 
 
 def build(evidence, m40_path, m40, service):
-    """Build the queue twice, as clean and repeat."""
+    """Build the queue on the given service."""
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
         m2, sdk, board = prepare(Path(tmp), m40_path, m40)
         programs = queue_programs(m2, board, Path(tmp)) | {"service.elf": service}
-        for name in ("clean", "repeat"):
-            image(m2, sdk, evidence / name, programs, QUEUE / "queue.system")
+        image(m2, sdk, evidence / "clean", programs, QUEUE / "queue.system")
         return tools(m2, sdk, board, evidence)
 
 

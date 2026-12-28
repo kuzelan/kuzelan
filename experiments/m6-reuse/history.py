@@ -11,7 +11,7 @@ import socket
 import subprocess
 import time
 
-from authority import EXPERIMENTS, M51
+from authority import EXPERIMENTS, M51, loaded
 from observe import (PPTR_BASE, START_THREADS, Remote, Walker, breakpoint, core_registers,
                      current, entry_authority, installed, qemu_command)
 from policy import Mismatch, require
@@ -88,6 +88,13 @@ def history(directory, qemu_sha, baseline, clients, altered=False):
             else:
                 snapshot = installed(remote, priorities=M51["PRIORITIES"])
                 require(snapshot == baseline, "installed snapshot differs from the checked one")
+            remote.ok("Qqemu.PhyMemMode:1")
+            memory = Walker(remote.read)
+            for address, _, _, code in loaded(directory / "service.elf")[1]:
+                page = snapshot["children"]["service"]["space"][address]["pa"]
+                require(memory.fetch(page, len(code)) == code,
+                        f"service in memory differs from its file at {address:#x}")
+            remote.ok("Qqemu.PhyMemMode:0")
             calls = follow(remote, snapshot["children"],
                            {role: end for role, (end, _, _) in clients.items()})
             remote.ok("Qqemu.PhyMemMode:1")
