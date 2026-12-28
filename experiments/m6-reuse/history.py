@@ -5,6 +5,7 @@ changed fixtures, so its addresses are pinned here. All programs share virtual
 addresses, so each stop is matched to a thread as well.
 """
 
+import copy
 import runpy
 import socket
 import subprocess
@@ -12,7 +13,7 @@ import time
 
 from authority import EXPERIMENTS, M51
 from observe import (PPTR_BASE, START_THREADS, Remote, Walker, breakpoint, core_registers,
-                     current, installed, qemu_command)
+                     current, entry_authority, installed, qemu_command)
 from policy import Mismatch, require
 
 VALUES = runpy.run_path(str(EXPERIMENTS / "m5.1-values/observe.py"))
@@ -62,8 +63,13 @@ def follow(remote, children, ends):
     raise Mismatch(f"{sorted(waiting)} did not finish within {STOPS} stops")
 
 
-def history(directory, qemu_sha, baseline, clients):
-    """Boot an image and watch the service. Each client is its end address, array and length."""
+def history(directory, qemu_sha, baseline, clients, altered=False):
+    """Boot an image and watch the service. Each client is its end address, array and length.
+
+    In the altered M6.5 image, A also holds B's call capability in slot 76. The M5 installed
+    check refuses it, so entry_authority compares the four baseline threads instead. It does
+    not look for other threads or timeout endpoints, or check periods and budgets.
+    """
     command = qemu_command(qemu_sha) + ["-icount", "shift=0,align=off,sleep=off"]
     client, guest = socket.socketpair()
     with client, guest, subprocess.Popen(command, cwd=directory, stdin=guest,
@@ -74,8 +80,14 @@ def history(directory, qemu_sha, baseline, clients):
             remote.deadline = time.monotonic() + 90
             remote.stop("?")
             breakpoint(remote, START_THREADS)
-            snapshot = installed(remote, priorities=M51["PRIORITIES"])
-            require(snapshot == baseline, "installed snapshot differs from the checked one")
+            if altered:
+                snapshot = copy.deepcopy(baseline)
+                snapshot["children"]["A"]["leaf"][76] = baseline["children"]["B"]["leaf"][75]
+                for role in snapshot["children"]:
+                    entry_authority(remote, snapshot, role)
+            else:
+                snapshot = installed(remote, priorities=M51["PRIORITIES"])
+                require(snapshot == baseline, "installed snapshot differs from the checked one")
             calls = follow(remote, snapshot["children"],
                            {role: end for role, (end, _, _) in clients.items()})
             remote.ok("Qqemu.PhyMemMode:1")

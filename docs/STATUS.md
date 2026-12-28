@@ -8,6 +8,21 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 
 # Project status
 
+**27 December 2026 · M6.5 candidate at `e7eea5b`, based on `9ec60c4`.** The new
+`./kuzelan m6 binding` gives A a second call capability that carries B's identity.
+The service, both queues and every ordinary read stay the same. The permission check
+[named the capability](verification/M6.5.md) and found nothing else. In a separate
+probe the unchanged service gave B's value to A through it, so the proof of `read`
+does not protect against a wrong binding. The original image was built again and
+matched. The altered image is an edited file, because the pinned builder refuses
+this fault. The comparison alone [misses other faults](verification/M6.5.md#limits) that
+the M5 check refuses. The kernel, initialiser, monitor and debugger remain trusted.
+[M6.1–M6.5](milestones/M6.md#progress) now have candidate records. Next the lead
+reviews them. The [two-layout run](verification/M6-plan.md#two-layouts) is deferred, so
+M6 covers the shared kernel only.
+After fresh M4.0 and M5.1 records, run
+`env -u PYTHONPATH ./kuzelan m6 binding --m40 .evidence/m40-build/FRESH --record .evidence/m51-read/FRESH`.
+
 **27 December 2026 · M6.4 candidate at `2217a13`, based on `15978a9`.** The new
 `./kuzelan m6 fixtures` runs both applications on [three tables](verification/M6.4.md).
 Setting A0 to zero or removing B0 changed only that cell. A's claim to B got the

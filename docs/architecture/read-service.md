@@ -41,7 +41,7 @@ Any other service ELF is a different component, even if its source looks the sam
 
 Make a protected procedure call on your channel to the service. The words below are message registers 0 and 1. With the required channel `id="1"`, the call capability is in slot 75.
 
-The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must make the system call itself.
+The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must either make the system call itself or use the separate [rust-sel4](https://github.com/seL4/rust-sel4) library. M6 tested only the first.
 
 | Direction | Label | Words | Content |
 | --- | --- | --- | --- |
@@ -97,8 +97,9 @@ The **Proved** and **Tested** rows are results. The [claim labels](../verificati
 | **Tested** in [M6.1](../verification/M6.1.md) on the accepted M5.1 image | The capability slots of A, B and the service, and which components map the store page, before any of them runs. |
 | **Tested** in M6 on edited copies | [A0 holding zero, and B0 absent](../verification/M6.4.md), with the same denial of A's claim to B0. Each copy differs from this ELF in one instruction word. |
 | **Tested** in M6 with a second application | [A0, B0, A2 and A's denied claim to B0](../verification/M6.3.md), with the same installed rights. |
-| **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. The loaded bytes and the name written by the image builder. These were review probes, not acceptance runs. |
-| **Read in source only** | Denial of the remaining combinations of caller, tenant and key, and of a call on another channel. Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
+| **Tested** in [M6.5](../verification/M6.5.md) on an edited job queue image | A second call capability with B's badge in A is named by the permission check. Ordinary reads do not reveal it. |
+| **Observed** in scratch runs | A capability whose slot does not resolve, a plain send, and denials of B's requests for A's keys 0 and 2 and for its own keys 1, 2 and 3. Denial of one call on another channel. The loaded bytes and the name written by the image builder. These were review probes, not acceptance runs. |
+| **Read in source only** | Denial of the remaining combinations of caller, tenant and key, and of calls on the other unused channels. Rejection of a delivered capability on this image. The monitor not replying after a service fault. |
 | **Unverified** | Response time. A caller flooding the service. A service fault with a caller blocked. Cancellation during a call. The compiler, IPC path and kernel as an implementation of any of this. |
 
 The proof is only useful if its inputs are right. The [M1 assumption map](../verification/M5-plan.md#m1-assumptions-on-the-clean-m51-path) names who supplies each one. [The plan](../verification/M6-plan.md#what-each-new-image-must-re-establish) says how a new image rechecks them.

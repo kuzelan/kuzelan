@@ -42,7 +42,7 @@ The M6.1 check cannot find a behaviour that the prose leaves out. Two other test
 ## Choices made before coding
 
 - **Reusable unit.** The unit is the linked service ELF. [Decision 0023](../decisions/0023-reusable-service.md) gives the reasons.
-- **Permission check.** The accepted M5 generated and installed checks run unmodified. They reject an extra capability without naming its slot. M6 therefore adds a small comparison that walks each capability table itself and compares it with the handwritten permission file. It does not use the output of the M5 check, because that check has already enforced the same values. Both checks share one decoder, so a decoder error could mislead both.
+- **Permission check.** The accepted M5 generated and installed checks run unmodified. They reject an extra capability without saying what it is. (Corrected after M6.5. This first said that they do not name its slot, but the generated check does.) M6 therefore adds a small comparison that walks each capability table itself and compares it with the handwritten permission file. It does not use the output of the M5 check, because that check has already enforced the same values. Both checks share one decoder, so a decoder error could mislead both.
 - **Fixtures.** The table rows are compiled into the service's `init`, so a changed fixture needs a different service ELF. Recompiling can move other code. Each M6.4 fixture is instead a copy of the accepted ELF with one instruction word changed. The build requires exactly that difference and gives the copy its own digest. The debugger never writes the table.
 - **First workload.** The accepted M5.1 clients never claim B. M6.4 uses the M5.2 client that does. The job queue must make one deliberate claim to B so both images exercise the same denial.
 - **Unauthorised binding.** M6.5 gives A a second call capability with B's badge. Every ordinary read still works, so only a permission check can find it. The pinned builder refuses to produce that graph. The image is therefore built with an unused badge, and one byte of its embedded specification is changed. The generated graph still shows the unused badge, so only the installed check counts as detection.
@@ -51,7 +51,7 @@ The M6.1 check cannot find a behaviour that the prose leaves out. Two other test
 
 ## Change to the M6.2 gate
 
-The first version of this plan said that any different ELF digest would refute M6.2. A Linux build then gave a different digest. The two files differ in one linker label that is never loaded, and [a stock-kernel image built from each](M6.2.md#the-one-difference) is the same. The gate now pins one file for each host and requires the same loaded bytes in both. It was changed after the result was known, so it is recorded here. The gate also said "an empty tool cache". It now names the `.tools` directory, because Docker and the host keep caches of their own. The identity in the [contract](../architecture/read-service.md#identity) stays the exact file.
+The first version of this plan said that any different ELF digest would refute M6.2. A Linux build then gave a different digest. The two files differ in one linker label that is never loaded, and [a stock-kernel image built from each](M6.2.md#the-one-difference) is the same. The gate now pins one file for each host and requires the same loaded bytes in both. It was changed after the result was known, so it is recorded here. The lead accepted the new rule on 27 December 2026. The gate also said "an empty tool cache". It now names the `.tools` directory, because Docker and the host keep caches of their own. The identity in the [contract](../architecture/read-service.md#identity) stays the exact file.
 
 ## What the independent developer receives
 
@@ -85,7 +85,7 @@ The reply row was corrected after the M6.3 run. It first said that overlapping c
 
 The milestone also asks for a change of transport where both layouts exist. The M4 virtual-machine layout exists, but its clients do not issue calls. The host debugger carries each request, and the service there is a different binary. The replies also conflict: in [M4](../../experiments/m4.2-enforcement/ingress.rs) the word 2 means Missing, and here status 2 means Value. The job queue binary cannot stay fixed across the two.
 
-M6.1–M6.5 are assessed on the shared kernel only. The cross-layout run is open, and accepting M6 as a whole needs the lead's decision on it.
+M6.1–M6.5 are assessed on the shared kernel only. On 27 December 2026 the lead deferred the cross-layout run, so M6 can be accepted without it. M6 therefore makes no claim that the service behaves the same on the virtual-machine layout. A later run would first need clients that can call between virtual machines, and an adapter with one set of reply codes. [M7](../milestones/M7.md) already asks for one request history to be repeated on both layouts where they are available.
 
 ## Retained M5 limits
 
