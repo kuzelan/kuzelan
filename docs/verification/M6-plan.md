@@ -1,7 +1,7 @@
 ---
 title: M6 · Reuse plan and falsifiers
 type: verification
-status: proposed
+status: partial
 tags: [capabilities, formal-verification, sel4, testing]
 milestones: [M1, M5, M6]
 ---

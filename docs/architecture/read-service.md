@@ -1,7 +1,7 @@
 ---
 title: Read service contract
 type: architecture
-status: proposed
+status: accepted
 tags: [capabilities, isolation, sel4, storage]
 milestones: [M1, M5, M6]
 ---
