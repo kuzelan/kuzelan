@@ -33,7 +33,7 @@ The reply to a denied request never says why, and it is the same whether or not 
 | Policy source | [`core.rs`](../../experiments/m1-verified-read/src/core.rs), SHA-256 `f76ef68f0e8fb3cbaad567984f0360365c994fb8db8ce1a94e9df523b260ac7b` |
 | Fixtures compiled with it | [`demo.rs`](../../experiments/m1-verified-read/src/demo.rs), SHA-256 `5cbd872d8473459f8039e12d3c3b1f9848705b1cf77e0b716ba7cb66fb46cf07`. `core.rs` includes this file, but the linked service uses nothing from it. |
 | Runtime | Microkit 2.4.0, `qemu_virt_aarch64`, release configuration, on the [restricted seL4 kernel](../verification/M4.0.md) |
-| Compiler | Rust 1.100.1 for `aarch64-unknown-none-softfloat` |
+| Compiler | Rust 1.100.1 for `aarch64-unknown-none-softfloat`, on Apple Silicon macOS. A Linux host [produces another file](../verification/M6.2.md#the-one-difference) with the same loaded bytes. |
 
 Any other service ELF is a different component, even if its source looks the same. In the accepted image, every loaded byte of the file is unchanged. The image builder also wrote the protection domain's name, `service`, into memory that the file leaves as zero.
 
@@ -41,7 +41,7 @@ Any other service ELF is a different component, even if its source looks the sam
 
 Make a protected procedure call on your channel to the service. The words below are message registers 0 and 1. With the required channel `id="1"`, the call capability is in slot 75.
 
-The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to, so a Rust client must either make the system call itself or use the separate [rust-sel4](https://github.com/seL4/rust-sel4) library. M6 tested only the first.
+The SDK provides this call as `microkit_ppcall`, an inline C function. It has no symbol to link to. The Rust client in M6 makes the system call itself. The register layout is in the SDK headers `sel4/sel4_arch/syscalls.h`, `sel4/syscall.h` and `sel4/shared_types_gen.h`. The SDK library also needs the client to define `init` and `notified`, even with notifications off.
 
 | Direction | Label | Words | Content |
 | --- | --- | --- | --- |
