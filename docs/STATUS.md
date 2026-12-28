@@ -14,10 +14,10 @@ merged and were [checked as one piece](milestones/M6.md#whole-milestone-check). 
 runs. M6.3 to M6.5 now require the recorded boot images and compare every loaded byte of
 the service in memory. All six commands run on Python 3.10, as the instructions say. The
 images and results did not change. A separate reviewer repeated the macOS commands on
-the same Mac and got the same published digests. The claim is still a tested one, for
-one graph and one schedule for each image, and only the source of `read` is proved. The
-kernel, initialiser, monitor, image builder and debugger remain trusted. Next the lead
-decides whether to accept M6. To repeat it, follow the
+the same Mac and got the same published file and image digests. The claim is still a
+tested one, for one graph and one schedule for each image, and only the source of `read`
+is proved. The kernel, initialiser, monitor, image builder and debugger remain trusted.
+Next the lead decides whether to accept M6. To repeat it, follow the
 [experiment page](../experiments/m6-reuse/README.md).
 
 **27 December 2026 · M6.5 candidate at `e7eea5b`, based on `9ec60c4`.** The new
