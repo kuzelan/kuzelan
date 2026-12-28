@@ -6,7 +6,7 @@ Prefer existing seL4 ecosystem components when their documented guarantees and l
 
 ## Worktrees
 
-Use a separate Git worktree and branch for each new change. Check the current upstream `main` and existing worktrees before choosing the base. Preserve local changes and private evidence in their original worktrees. Keep generated results under the active worktree’s ignored `.evidence/`. Changes to `main` go through a pull request. The approval requirements above still apply.
+Use a separate Git worktree and branch for each new change. Check the current upstream `main` and existing worktrees before choosing the base. Preserve local changes and private evidence in their original worktrees. Keep generated results under the active worktree’s ignored `.evidence/`. Changes to `main` go through a pull request. The lead [accepts a result by merging it](docs/verification/README.md#acceptance-by-merge), so write its documents as they should read after the merge. The approval requirements above still apply.
 
 ## Small changes
 

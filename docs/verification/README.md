@@ -95,4 +95,15 @@ For proposed studies use the [research method](../ROADMAP.md#research-method). Q
 4. Record lead and independent checks separately, fixes, retests, residual risks and a verdict of complete, partial or blocked. Keep raw logs and binaries outside tracked source. Link sanitised evidence or provide enough information to regenerate it.
 5. When a boundary changes, explain which evidence remains applicable. For seL4, record kernel revision, hardware, scheduler, configuration, drivers, boot assumptions and the dated coverage comparison separately from boot observations.
 
+### Acceptance by merge
+
+The lead accepts a result by merging its reviewed pull request. No separate sign-off or later status edit is needed.
+
+- **Write for the merge.** The documents in the pull request say what will be true once it is merged, for example `status: accepted`. Until then they are a proposal, whatever they say.
+- **Name the claim.** The pull request states the result proposed for acceptance, its evidence, its limits and what stays open. The merge accepts that and nothing more. If it proposes no result, the merge accepts none.
+- **Finish the reviews first.** Passing checks and reviews do not accept a result. Only the merge does.
+- **Steps and milestones.** Merging a step accepts that step. A milestone is accepted by the pull request that proposes it as a whole, after its review.
+
+Results merged before this rule keep the state that their own records give.
+
 The [engineering rules](../../AGENTS.md) govern review and proof integrity. Changes to deployment permissions, interfaces or the code under proof need evidence at the changed boundary.
