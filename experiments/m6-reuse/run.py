@@ -13,7 +13,7 @@ import tempfile
 
 from authority import M51, differences, loaded, read
 from build import CHANNEL, M50, M52, build, build_binding, build_fixtures, rust
-from fixtures import EDITS, REQUESTS, check_run
+from fixtures import EDITS, REQUESTS, SERVICES, check_run
 from history import VALUES, history
 from observe import capture, inject_resume_failure
 from policy import Mismatch, inspect, require
@@ -302,7 +302,10 @@ def fixtures(m40_path, directory):
             show(workload, seen[name])
     require(all(seen[f"original-{workload}"] == seen[f"repeated-{workload}"]
                 for workload in REQUESTS), "the repeated original fixture differs")
-    require(all(made["artifacts"][f"{fixture}-{workload}/loader.img"] == IMAGES[fixture][workload]
+    artifacts = made["artifacts"]
+    require(all(artifacts[f"{fixture}-{workload}/service.elf"] == SERVICES[fixture]
+                for fixture in EDITS for workload in REQUESTS), "a table ran on another service")
+    require(all(artifacts[f"{fixture}-{workload}/loader.img"] == IMAGES[fixture][workload]
                 for fixture in EDITS for workload in REQUESTS), "not the recorded images")
 
     finish(directory, record, evidence, made, setups=setups, histories=seen)
