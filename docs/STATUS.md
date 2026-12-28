@@ -9,10 +9,10 @@ milestones: [K0, M1, M2, M2.5, M2.6, M2.7, M3, M4, M5, M6, M7, M8, M9, M10, M11,
 # Project status
 
 **28 December 2026 · M6 candidate at `5f875e7`, based on `61fce2c`.** All five steps are
-merged and were [checked as one piece](milestones/M6.md#whole-milestone-check). A run from
-a new checkout passed. The review found no wrong result. The commands now tie each
-result to the exact files they checked and compare the whole service in memory. They
-also run on Python 3.10, as the instructions say. The images and results did not change. The
+merged and were [checked as one piece](milestones/M6.md#whole-milestone-check). A run of `61fce2c`
+from a new checkout passed. The review found no wrong result in the recorded runs. The
+commands now require the recorded boot images. M6.3 to M6.5 also compare every loaded byte
+of the service in memory. All six commands run on Python 3.10, as the instructions say. The images and results did not change. The
 claim is still a tested one, for one graph and one schedule for each image, and only the
 source of `read` is proved. The kernel, initialiser, monitor, image builder and debugger remain
 trusted. Next the lead decides whether to accept M6. To repeat it, follow the
