@@ -20,6 +20,8 @@ Kuzelan has completed its [initial open-source research review](docs/milestones/
 
 The seL4 community has produced machine-checked mathematical proofs of correctness and security properties for [specific kernel configurations](https://docs.sel4.systems/projects/sel4/verified-configurations.html). We build on that [ongoing research](https://sel4.systems/Research/), reuse existing work where its assumptions fit and aim to contribute improvements upstream.
 
+[Kuzelan Kernel](https://github.com/kuzelan/kernel) is a separate, early experiment. It asks whether we can prove, down to the machine instructions, that a small RISC-V kernel keeps two clients apart. It uses no seL4 code, inherits no seL4 proofs and does not run yet.
+
 ### Reusable services with checkable guarantees
 
 Imagine choosing a pre-built storage service, message broker or resource allocator and getting a precise statement of what it does, [the permissions it requires](docs/decisions/0010-permission-contract.md), the conditions it relies on and a way to check the proof yourself.
